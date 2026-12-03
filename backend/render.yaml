@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: motoja-conchal-backend
+    name: pochidrivers-backend
     env: node
     plan: free
     rootDir: backend
