@@ -73,7 +73,7 @@ function cashHarness(ride) {
     clearDriverProofCache() {}, driverAvailability: { job: (k, id, st) => released.push([k, id, st]) }, driverAvailabilitySocket: { publishAll() {} },
     app: { post: (p, ...h) => { routes[p] = h.at(-1); } } });
   vm.runInContext(slice('const DEBT_MIN_DRIVER_SHARE', 'function isOutOfConchal('), ctx);
-  vm.runInContext(slice('// Cliente pagou em dinheiro (ou Pix direto ao motoboy)', '// Avisa o motoboy que perdeu a corrida por atraso'), ctx);
+  vm.runInContext(slice('// Cliente pagou em dinheiro direto ao motoboy', '// Avisa o motoboy que perdeu a corrida por atraso'), ctx);
   const call = async (body) => {
     const out = { status: 200 }; let failure;
     const res = { status: (c) => { out.status = c; return res; }, json: (d) => { out.data = d; return res; } };

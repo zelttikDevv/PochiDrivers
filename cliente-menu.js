@@ -1,21 +1,14 @@
-// Telas do menu do cliente: Motoristas, Minhas corridas, Indique e ganhe e Ajuda.
+// Telas do menu do cliente: Motoristas, Minhas corridas e Ajuda.
 // Uso: MotojaClienteMenu.configurar({ backend, token, pedirLogin, pedirDeNovo, whatsapp, tabelas, authHeaders })
-//      MotojaClienteMenu.abrir("motoristas" | "corridas" | "indique" | "ajuda")
+//      MotojaClienteMenu.abrir("motoristas" | "corridas" | "ajuda")
 (function () {
   "use strict";
   let cfg = {};
-  const INDICACAO = "motoJaIndicacao";
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const reais = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const estrelas = (n) => `<span class="mjm-stars" style="--p:${Math.max(0, Math.min(100, Number(n || 0) * 20))}%">★★★★★</span>`;
   const msDe = (v) => (typeof v === "number" ? v : v?._seconds ? v._seconds * 1000 : v?.seconds ? v.seconds * 1000 : Date.parse(v || "") || 0);
   const dataHora = (ms) => (ms ? new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
-
-  // Link de indicacao (?indicacao=CODIGO): guarda para enviar no cadastro.
-  try {
-    const code = new URLSearchParams(location.search).get("indicacao");
-    if (code && /^[A-Za-z0-9]{6}$/.test(code)) localStorage.setItem(INDICACAO, code.toUpperCase());
-  } catch (_) {}
 
   function injectStyle() {
     if (document.getElementById("mjm-style")) return;
@@ -50,11 +43,6 @@
       .mjm-rota{font-size:.84rem;color:#d6dae2;line-height:1.4}.mjm-rota b{color:#ff9a00}
       .mjm-motoboy{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:#aeb4c3}
       .mjm-acoes{display:flex;gap:8px}.mjm-acoes .mjm-btn{flex:1;padding:10px;font-size:.86rem}
-      .mjm-codigo{padding:18px;border-radius:18px;text-align:center;background:linear-gradient(145deg,rgba(255,154,0,.18),rgba(255,106,0,.08));border:1px solid rgba(255,154,0,.45)}
-      .mjm-codigo span{display:block;color:#ffd39a;font-size:.78rem;font-weight:800}
-      .mjm-codigo strong{display:block;font-size:2.2rem;letter-spacing:6px;margin:6px 0;color:#fff}
-      .mjm-passos{margin:0;padding-left:20px;display:grid;gap:6px;color:#d6dae2;font-size:.88rem;line-height:1.4}
-      .mjm-amigo{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:.88rem}
       .mjm-faq details{border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);padding:0 14px}
       .mjm-faq summary{cursor:pointer;padding:14px 0;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:10px}
       .mjm-faq summary::after{content:"+";color:#ff9a00;font-size:1.2rem;line-height:1}.mjm-faq details[open] summary::after{content:"−"}
@@ -154,31 +142,6 @@
     }
   }
 
-  // ---------- Indique e ganhe ----------
-  async function indique() {
-    if (!exigeConta("Para indicar amigos e concorrer, entre ou crie sua conta.", "indique")) return;
-    const body = sheet("Indique e ganhe");
-    try {
-      const d = await api("/api/customers/me/referral", true);
-      const texto = `Peça mototáxi e entregas pelo app Nexus MotoJá em Conchal, Aguaí, Engenheiro Coelho e Araras. Cadastre-se pelo meu link: ${d.link}`;
-      const mesNome = new Date().toLocaleDateString("pt-BR", { month: "long" });
-      body.innerHTML = `<div class="mjm-codigo"><span>SEU CÓDIGO</span><strong>${esc(d.codigo)}</strong><button type="button" class="mjm-btn verde" data-mjm-share style="width:100%">Compartilhar no WhatsApp</button><button type="button" class="mjm-btn cinza" data-mjm-copiar style="width:100%;margin-top:8px">Copiar link</button></div>
-        <div class="mjm-resumo"><div><span>Participações em ${esc(mesNome)}</span><strong>${d.participacoesMes}</strong></div><div><span>Amigos que já andaram</span><strong>${d.totalAndaram}</strong></div></div>
-        <div><strong>Como funciona</strong><ol class="mjm-passos" style="margin-top:8px"><li>Mande seu link para os amigos.</li><li>O amigo se cadastra no app pelo seu link.</li><li>Quando ele fizer a <b>primeira corrida</b>, você ganha <b>1 participação</b> no sorteio de <b>1 corrida grátis</b> do mês.</li><li>Quanto mais amigos andarem, mais chances você tem.</li></ol></div>
-        <div><strong>Seus indicados</strong><div style="display:grid;gap:8px;margin-top:8px">${(d.amigos || []).length ? d.amigos.map((a) => `<div class="mjm-amigo"><span>${esc(a.nome)}</span><span class="mjm-chip ${a.andou ? "ok" : "wait"}">${a.andou ? "✅ Já andou" : "Cadastrou · falta a 1ª corrida"}</span></div>`).join("") : '<div class="mjm-vazio">Ninguém se cadastrou pelo seu link ainda.</div>'}</div></div>`;
-      body.querySelector("[data-mjm-share]").onclick = () => {
-        if (navigator.share) navigator.share({ title: "Nexus MotoJá", text: texto }).catch(() => {});
-        else location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
-      };
-      body.querySelector("[data-mjm-copiar]").onclick = async (e) => {
-        try { await navigator.clipboard.writeText(d.link); e.target.textContent = "Link copiado ✓"; } catch (_) { prompt("Copie seu link:", d.link); }
-      };
-    } catch (e) {
-      if (e.login) { fechar(); return cfg.pedirLogin?.("Sua sessão expirou. Entre de novo para ver suas indicações.", "indique"); }
-      body.innerHTML = `<div class="mjm-vazio">${esc(e.message)}</div>`;
-    }
-  }
-
   // ---------- Ajuda ----------
   function tabelaHtml(t) {
     if (!t) return "";
@@ -205,14 +168,12 @@
   }
 
   function abrir(tela) {
-    ({ motoristas, corridas, indique, ajuda })[tela]?.();
+    ({ motoristas, corridas, ajuda })[tela]?.();
   }
 
   window.MotojaClienteMenu = {
     configurar: (options) => { cfg = { ...cfg, ...options }; },
     abrir,
     fechar,
-    indicacaoPendente: () => { try { return localStorage.getItem(INDICACAO) || ""; } catch (_) { return ""; } },
-    limparIndicacao: () => { try { localStorage.removeItem(INDICACAO); } catch (_) {} },
   };
 })();

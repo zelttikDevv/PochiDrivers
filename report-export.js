@@ -23,8 +23,7 @@
       ['Chamadas canceladas', d.chamadasCanceladas], ['Chamadas expiradas', d.chamadasExpiradas],
       ['Entregas cobradas (R$)', d.totalGasto], ['Valor reservado (R$)', d.totalReservado],
       ['Motoboys receberam (R$)', d.totalMotoboy], ['MotoJá nas entregas (R$)', d.totalApp],
-      ['Ativações de diária (R$)', d.totalDiarias], ['Entregas + ativações (R$)', d.totalDebitado],
-      ['Critério', 'Chamadas criadas no período; situação na geração. Ativações de diária separadas por dia.'],
+      ['Critério', 'Chamadas criadas no período; situação na geração.'],
       ['Lotes', 'Uma chamada pode conter várias entregas. Endereços nas notas não possuem distância calculada.']
     ];
   }
@@ -48,17 +47,13 @@
     const excelDate = ms => ({ t: 'n', v: (ms - 10800000) / 86400000 + 25569, z: 'dd/mm/yyyy hh:mm' });
     if (d.geradoEm) summary.B3 = excelDate(d.geradoEm);
     summary['!cols'] = [{ wch: 33 }, { wch: 100 }];
-    [11, 12, 13, 14, 15, 16].forEach(index => { const cell = summary['B' + (index + 1)]; if (cell) cell.z = '"R$" #,##0.00'; });
+    [11, 12, 13, 14].forEach(index => { const cell = summary['B' + (index + 1)]; if (cell) cell.z = '"R$" #,##0.00'; });
     const details = XLSX.utils.aoa_to_sheet([headers, ...detailRows(d)]);
     details['!cols'] = [21, 27, 26, 36, 28, 12, 21, 28, 21, 21, 22, 18, 18, 18, 18, 60, 70].map(wch => ({ wch }));
     details['!autofilter'] = { ref: details['!ref'] };
     (d.ultimas || []).forEach((item, index) => { for (const [col, field] of [['A', 'criadaEm'], ['I', 'aceitaEm'], ['J', 'finalizadaEm']]) if (item[field]) details[col + (index + 2)] = excelDate(item[field]); });
     for (let row = 2; row <= (d.ultimas || []).length + 1; row++) for (const col of ['K', 'L', 'M', 'N', 'O']) if (details[col + row]) details[col + row].z = '"R$" #,##0.00';
-    const plans = XLSX.utils.aoa_to_sheet([['Dia da ativação', 'Valor da diária (R$)', 'Ativada em'], ...(d.diarias || []).map(plan => [text(plan.dia), plan.valor, date(plan.ativadoEm)])]);
-    plans['!cols'] = [{ wch: 20 }, { wch: 24 }, { wch: 24 }];
-    (d.diarias || []).forEach((plan, index) => { if (plan.ativadoEm) plans['C' + (index + 2)] = excelDate(plan.ativadoEm); });
-    for (let row = 2; row <= (d.diarias || []).length + 1; row++) if (plans['B' + row]) plans['B' + row].z = '"R$" #,##0.00';
-    XLSX.utils.book_append_sheet(workbook, summary, 'Resumo'); XLSX.utils.book_append_sheet(workbook, details, 'Chamadas'); XLSX.utils.book_append_sheet(workbook, plans, 'Diárias');
+    XLSX.utils.book_append_sheet(workbook, summary, 'Resumo'); XLSX.utils.book_append_sheet(workbook, details, 'Chamadas');
     return workbook;
   }
   async function logoImage() {
@@ -96,8 +91,8 @@
       }
     }
     page(); line('Resumo do período', { bold: true, size: 12 }); y += 2;
-    summaryRows(d).slice(3, 17).forEach(([label, value], index) => line(label.replace(' (R$)', '') + ': ' + (index >= 8 ? cash(value) : value)));
-    y += 3; line('Chamadas criadas no período; situação na geração. Ativações de diária separadas por dia.', { size: 9 });
+    summaryRows(d).slice(3, 15).forEach(([label, value], index) => line(label.replace(' (R$)', '') + ': ' + (index >= 8 ? cash(value) : value)));
+    y += 3; line('Chamadas criadas no período; situação na geração.', { size: 9 });
     line('Um lote representa uma chamada e pode conter várias entregas.', { size: 9 });
     y += 5; line('Detalhes das chamadas', { bold: true, size: 12 });
     if (!(d.ultimas || []).length) line('Nenhuma chamada neste período.');
@@ -112,10 +107,6 @@
       line('Retirada: ' + text(row.retirada), { size: 9 }); line('Destino: ' + destination(row), { size: 9 });
       y += 2; pdf.setDrawColor(230); pdf.line(left, y, 195, y); y += 4;
     });
-    if ((d.diarias || []).length) {
-      y += 4; line('Ativações do plano diário', { bold: true, size: 12 });
-      d.diarias.forEach(plan => line(text(plan.dia) + ' | ' + cash(plan.valor) + ' | ' + date(plan.ativadoEm)));
-    }
     const pages = pdf.getNumberOfPages();
     for (let index = 1; index <= pages; index++) { pdf.setPage(index); pdf.setFontSize(8); pdf.setTextColor(100); pdf.text('MotoJá | Uso interno da empresa', left, 290); pdf.text(index + ' / ' + pages, 195, 290, { align: 'right' }); }
     return pdf;

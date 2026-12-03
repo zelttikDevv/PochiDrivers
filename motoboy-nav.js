@@ -1143,11 +1143,7 @@
     try {
       const leitor = await carregarLeitorNota();
       leitura = await leitor.lerEndereco(arquivo, {
-        backend: cfg.backend,
-        cpf: cfg.prova?.driverCpf,
-        prova: cfg.prova,
-        aoProgresso: (p) => progresso(`📷 Lendo a nota no celular... ${Math.round(p * 100)}%`),
-        aoReserva: () => progresso('📷 Não achei o endereço na foto. Tentando a leitura reserva...')
+        aoProgresso: (p) => progresso(`📷 Lendo a nota no celular... ${Math.round(p * 100)}%`)
       });
     } catch (_) {
       leitura.aviso = 'Não consegui abrir o leitor agora. Confira a internet ou digite o endereço.';

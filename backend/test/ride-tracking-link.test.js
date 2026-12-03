@@ -30,7 +30,7 @@ test('the WhatsApp tracking link opens on the MotoJa site and only its own ride'
 
 test('from 26/10/2026 the motoboy gets at least R$ 5,00 per ride; older rides keep 25%', () => {
   const ctx = vm.createContext({ Math, Number, Date, money: (v) => Math.round(Number(v || 0) * 100) / 100 });
-  vm.runInContext(slice('function rideSplit(km)', 'function carFare(') + slice('// Desde 26/10/2026 o motoboy recebe pelo menos', 'function isOutOfConchal('), ctx);
+  vm.runInContext(slice('function rideSplit(km)', '// Desde 26/10/2026 o motoboy recebe pelo menos') + slice('// Desde 26/10/2026 o motoboy recebe pelo menos', 'function isOutOfConchal('), ctx);
   const novo = Date.UTC(2026, 9, 26, 15);
   const antigo = Date.UTC(2026, 9, 20, 15);
   assert.equal(ctx.rideSplitAmounts(6.5, 2, novo).driverAmount, 5);

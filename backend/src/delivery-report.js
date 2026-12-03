@@ -5,7 +5,7 @@ export function deliveryReportQuantity(job = {}) {
   return Number.isInteger(count) && count >= 1 && count <= 30 ? count : 1;
 }
 
-export function buildCompanyDeliveryReport(jobs, plans, { timestampMs, money, deliverySplit, bairroFromAddress }, range) {
+export function buildCompanyDeliveryReport(jobs, { timestampMs, money, deliverySplit, bairroFromAddress }, range) {
   const neighborhoodLabel = item => {
     const value = String(item.bairroEntrega || bairroFromAddress(item.entregaEncontrada || item.entrega) || '').trim().slice(0, 120);
     return !value || /^(?:brasil|brazil|conchal|s[aã]o paulo|sp|[\d\s.-]+)$/i.test(value) ? 'Bairro não informado' : value;
@@ -32,7 +32,6 @@ export function buildCompanyDeliveryReport(jobs, plans, { timestampMs, money, de
   }).sort((a, b) => b.criadaEm - a.criadaEm || String(a.id).localeCompare(String(b.id)));
   const completed = rows.filter(row => row.status === 'finalizada');
   const sum = (items, field) => money(items.reduce((total, row) => total + Number(row[field] || 0), 0));
-  const dailyPlans = plans.filter(plan => plan.status === 'ativo').map(plan => ({ dia: plan.dia, valor: money(plan.valor), ativadoEm: timestampMs(plan.ativadoEm) }));
   const neighborhoods = new Map();
   completed.forEach(row => {
     const item = neighborhoods.get(row.bairroEntrega) || { bairro: row.bairroEntrega, quantidade: 0, total: 0 };
@@ -48,8 +47,8 @@ export function buildCompanyDeliveryReport(jobs, plans, { timestampMs, money, de
     chamadasPendentes: rows.filter(row => row.status === 'pendente').length,
     faturaveis: completed.length, totalGasto: sum(completed, 'cobrado'), totalReservado: sum(rows, 'reservado'),
     totalMotoboy: sum(completed, 'valorMotoboy'), totalApp: sum(completed, 'valorApp'),
-    totalDiarias: sum(dailyPlans, 'valor'), totalDebitado: money(sum(completed, 'cobrado') + sum(dailyPlans, 'valor')),
-    diarias: dailyPlans, porBairro: [...neighborhoods.values()].sort((a, b) => b.quantidade - a.quantidade),
+    totalDebitado: sum(completed, 'cobrado'),
+    porBairro: [...neighborhoods.values()].sort((a, b) => b.quantidade - a.quantidade),
     ultimas: rows
   };
 }

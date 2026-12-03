@@ -217,7 +217,7 @@ test('login do cliente: 1 consulta (lista de aparelhos primeiro), guardado ate o
   const ctx = vm.createContext({ db, Map, String, Number, Date: { now: () => t }, hashSecret: (v) => `h:${v}`,
     admin: { firestore: { FieldValue: { delete: () => 'DEL', arrayUnion: (...v) => v } } } });
   vm.runInContext(slice('const DOC_WRITE_SETTLE_MS', '// Corridas/entregas em andamento: pela memoria'), ctx);
-  vm.runInContext(slice('const customerSessionCache = new Map();', 'function carCustomerProfileComplete('), ctx);
+  vm.runInContext(slice('const customerSessionCache = new Map();', 'function clearDriverProofCache('), ctx);
   assert.equal((await ctx.findCustomerSession('velho')).customerId, '19999338422');
   assert.deepEqual(consultas, ['sessionTokenHashes'], 'achou na lista: uma consulta so');
   await ctx.findCustomerSession('velho');
@@ -250,7 +250,7 @@ test('motoboys ativos no espelho: sem a foto do documento na memoria, e avisar c
   assert.deepEqual([drivers.size, drivers.docs[0].id], [1, '11122233344']);
   assert.deepEqual(db.queries, [], 'nenhuma consulta: antes relia todos os motoboys a cada chamada e a cada 20 s');
   assert.match(source, /async function availableDriverTokens\(accepts = \(\) => true\) \{\n  const drivers = await activeDriverDocs\(\);/);
-  assert.match(source, /const drivers = onlyReserved \? \[\] : \(await activeDriverDocs\(\)\)\.docs/);
+  assert.match(source, /const drivers = \(await activeDriverDocs\(\)\)\.docs \|\| \[\];/);
 });
 
 test('chat da entrega: nada novo = nao le mensagens; login da loja guardado', () => {

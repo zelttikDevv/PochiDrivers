@@ -13,7 +13,7 @@ import { attachDriverAvailability } from './driver-availability-socket.js';
 import { createOfferAlerts } from './offer-alert.js';
 import { createCallPushDispatcher, callOfferExpiry, reconcileCallOffers } from './driver-call-alerts.js';
 import { createDriverTelegram } from './driver-telegram.js';
-import { publicDriverCard, publicDriverId, sortPublicDrivers, referralCode, normalizeReferralCode, monthKey } from './customer-menu.js';
+import { publicDriverCard, publicDriverId, sortPublicDrivers } from './customer-menu.js';
 import { reachedPickup, lateCancelState, lateCancelBlocker, waitCancelState, waitCancelBlocker } from './ride-late.js';
 import { createCallStore, CALL_RING_MS } from './ride-call.js';
 import { iosAlert, driverPlatform } from './ios-push.js';
@@ -23,7 +23,6 @@ import { createDbUsage, instrumentFirestore, quotaDayKey, FREE_READS_PER_DAY, FR
 import { parseRating, ratingBlocker, ratingSummary, driverRatingView, RATING_TAGS } from './ride-rating.js';
 import { validateLocation } from './tracking-policy.js';
 import { isUnsentLegacyImport, integrationDeliveryId } from './integration-state.js';
-import { createSupportAutomation, enrichSupportMessage, SUPPORT_PHONE, chooseDriverGroup, brazilPhone } from './support-automation.js';
 import { addressSearchVariants, addressFeatureMatches, streetNumber } from './address-search.js';
 import { createGeocodeSearch } from './geocode-search.js';
 import { osrmRouteSteps } from './route-steps.js';
@@ -31,7 +30,7 @@ import { provaPorGps, mensagemSemProva, codigoChegada, CODIGO_CHEGADA_TENTATIVAS
 import { cidadeDeForaDoEndereco } from './pickup-outside.js';
 
 const searchMapAddress = createGeocodeSearch();
-import { prepareQuickDelivery, quickDeliveryFare, planFare } from './quick-delivery.js';
+import { prepareQuickDelivery, quickDeliveryFare } from './quick-delivery.js';
 import { deliveryReportQuantity, buildCompanyDeliveryReport } from './delivery-report.js';
 import { companyProfileUpdate } from './company-profile.js';
 import { protectedDelivery, deliveryHeld, completionReason, assertCompanyDelivery } from './delivery-completion.js';
@@ -39,15 +38,9 @@ import { safeDepositCheckout, assertDepositPayment, assertDepositCompany, deposi
 import { createLearnedAddresses, newlyDelivered, sanitizeStops, stopsSummary } from './delivery-stops.js';
 import { GAZETTEER_CITIES, gazetteerCityKey, gazetteerFor } from './conchal-gazetteer.js';
 import { SERVED_CITIES, SERVED_CITIES_TEXT, noServedCities, onlyServedCity } from './served-cities.js';
-import { REPASSE_POR_ENTREGA, entregaEmpresaNoRepasse, entregasDaChamada, repasseSemanal, semanaDe, semanaValida } from './representantes.js';
-import { createWhatsappBooking, BOOKING_CITIES } from './whatsapp-booking.js';
 import { createCustomerCards, repasseUpdate } from './customer-cards.js';
 import { createDriverSessions, driverSessionValid, legacyProofAllowed } from './driver-sessions.js';
 import { DRIVER_TERMS_VERSION, driverTermsError, driverTermsMissing, driverTermsRecord, driverTermsStatus } from './driver-terms.js';
-import { createGeminiReceiptReader, createGeminiSupport, reserveGeminiQuota, reserveSupportAiQuota, GEMINI_DEFAULT_MODEL, GEMINI_MODELS } from './gemini-support.js';
-import { createOpenRouterSupport, createSupportAiChain, OPENROUTER_FREE_MODEL } from './openrouter-support.js';
-import { buscarResumoFood } from './food-summary.js';
-import { ehPedidoFood, posicaoParaFood, ACOES_FOOD, FOOD_OFFER_MS, idOfertaFood, pedidoDaOferta, avaliacaoFood, avisoFood, chamarFood, chaveFoodConfere, foodConfigurado, motoboyParaFood, pushEntregaFood, textoGrupoFood, eventoGanhoFood, pushChatFood } from './food-bridge.js';
 
 const PORT = Number(process.env.PORT || 10000);
 const DRIVER_PERCENT = Number(process.env.DRIVER_PERCENT || 0.7);
@@ -69,17 +62,11 @@ const COMPANY_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const SUPPORT_SESSION_MS = 12 * 60 * 60 * 1000;
 const CUSTOMER_SESSION_MS = 90 * 24 * 60 * 60 * 1000;
 const CUSTOMER_OTP_MS = 10 * 60 * 1000;
-const CAR_CUSTOMER_OTP_MS = 15 * 60 * 1000;
 const CUSTOMER_VERIFICATION_MS = 20 * 60 * 1000;
-const CAR_CUSTOMER_SESSION_MS = 90 * 24 * 60 * 60 * 1000;
-const CAR_RIDE_EXPIRE_MS = Number(process.env.CAR_RIDE_EXPIRE_MINUTES || 8) * 60 * 1000;
-const CAR_DRIVER_PERCENT = Math.max(0.5, Math.min(0.95, Number(process.env.CAR_DRIVER_PERCENT || 0.8)));
 const CUSTOMER_FREE_RIDES = Math.max(1, Number(process.env.CUSTOMER_FREE_RIDES || 3));
 const CUSTOMER_REGISTRATION_ENFORCED = String(process.env.CUSTOMER_REGISTRATION_ENFORCED || '').toLowerCase() === 'true';
-const CAR_FREE_RIDES = Math.max(1, Number(process.env.CAR_FREE_RIDES || 3));
 const MP_OAUTH_STATE_MS = 10 * 60 * 1000;
 const driverProofCache = new Map();
-const carDriverCache = new Map();
 const ADMIN_STATE_CACHE_MS = 2 * 60 * 1000;
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
 let adminStateCache = null;
@@ -178,32 +165,6 @@ function rideSplit(km) {
   };
 }
 
-function carFare(km, date = new Date()) {
-  const distance = Number(km || 0);
-  if (!Number.isFinite(distance) || distance <= 0) {
-    return { period: rideFarePeriod(date), rate: 0, total: 0 };
-  }
-  const period = rideFarePeriod(date);
-  const rate = period === 'madrugada' ? 8.2 : period === 'noite' ? 6.2 : 4.2;
-  return { period, rate, total: money(distance * rate) };
-}
-
-function carFareLabel(fare = {}) {
-  const labels = { dia: 'Dia', noite: 'Noite', madrugada: 'Madrugada' };
-  return `${labels[fare.period] || 'Dia'} - R$ ${Number(fare.rate || 0).toFixed(2).replace('.', ',')}/km`;
-}
-
-function carRideSplit(total) {
-  const amount = money(total);
-  const driverAmount = money(amount * CAR_DRIVER_PERCENT);
-  return {
-    driverPercent: CAR_DRIVER_PERCENT,
-    appPercent: money(1 - CAR_DRIVER_PERCENT),
-    driverAmount,
-    appFee: money(Math.max(0, amount - driverAmount))
-  };
-}
-
 // Desde 26/10/2026 o motoboy recebe pelo menos R$ 5,00 por corrida: na faixa de
 // ate 3 km (R$ 6,50) o app fica com R$ 1,50. Corridas anteriores seguem os 25%.
 const RIDE_DRIVER_MIN = 5;
@@ -222,9 +183,9 @@ function rideSplitAmounts(total, km, createdAtMs = Date.now()) {
   };
 }
 
-// Corrida paga em dinheiro (ou Pix direto ao motoboy): a corrida finaliza na hora e a taxa
-// do app vira saldo devedor do motoboy, descontado da proxima corrida paga pelo Mercado Pago
-// (igual a 99). O motoboy fica sempre com pelo menos 30% da corrida em que o desconto entra.
+// Corrida paga em dinheiro direto ao motoboy: a corrida finaliza na hora e a taxa
+// do app vira saldo devedor do motoboy, descontado da proxima corrida paga pelo Mercado Pago.
+// O motoboy fica sempre com pelo menos 30% da corrida em que o desconto entra.
 const DEBT_MIN_DRIVER_SHARE = 0.3;
 function debtCollectAmount(debtCents, total, appFee) {
   const debt = Math.max(0, Math.round(Number(debtCents) || 0));
@@ -266,131 +227,24 @@ function isOutOfConchal(value) {
   return !!text && !text.includes('conchal');
 }
 
-const DAILY_PLAN_TYPE = 'Plano Diario MotoJa Pro';
-const DAILY_PLAN_PRICE = 70;
-const DAILY_PLAN_DELIVERY_FEE = 4;
-const DAILY_PLAN_APP_FEE = 1;
-const HALF_PLAN_TYPE = 'Plano Meio Periodo MotoJa';
-const HALF_PLAN_PRICE = 40;
-const HALF_PLAN_DELIVERY_FEE = 5.5;
-const HALF_PLAN_APP_FEE = 1.5;
-const HALF_PLAN_DURATION_MS = 5 * 60 * 60 * 1000;
-// Plano Diario = o expediente da loja: abre ao ativar e fecha quando a empresa toca em
-// "Finalizar expediente". Se esquecer, fecha sozinho a meia-noite.
 const COMPANY_DELIVERY_RATE_PER_KM = 2.5;
 
 function todayKeySaoPaulo(date = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(date);
 }
 
-function dailyPlanRef(companyId, dayKey = todayKeySaoPaulo()) {
-  return db.collection('empresas').doc(companyId).collection('planosDiarios').doc(dayKey);
-}
-
-// Plano Diario Pro vale ate a empresa finalizar o expediente (ou a meia-noite). Ativacoes antigas
-// (sem planoDiarioExpiraEmMs) continuam valendo ate o fim do dia delas.
-function dailyPlanActivation(company = {}, now = Date.now()) {
-  const until = Number(company.planoDiarioExpiraEmMs || 0);
-  if (until) return until > now ? { until, planDocId: String(company.planoDiarioAtivacaoId || '') } : null;
-  const today = todayKeySaoPaulo(new Date(now));
-  if (company.planoDiarioAtivoDia === today) return { until: Date.parse(`${today}T23:59:59.999-03:00`), planDocId: today };
-  return null;
-}
-
-// Fim automatico do expediente: a proxima meia-noite de Brasilia (03:00 UTC, sem horario de verao).
-function dailyPlanEndMs(now = Date.now()) {
-  const day = new Date(now);
-  let end = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 3);
-  if (end <= now) end += 24 * 60 * 60 * 1000;
-  return end;
-}
-
-function dailyPlanInactiveError(message = 'O Plano Diario MotoJa Pro nao esta ativo agora. Abra o expediente por R$ 70,00 para liberar a taxa de R$ 4,00.') {
-  const error = new Error(message);
-  error.status = 403;
-  error.code = 'plano_diario_inativo';
-  return error;
-}
-
-// Confere o Plano Diario na transacao e marca a entrega com a ativacao e o motoboy reservado.
-async function attachDailyPlan(tx, delivery, companyId, companyRef, company, message) {
-  const activation = dailyPlanActivation(company);
-  if (!activation || !activation.planDocId) throw dailyPlanInactiveError(message);
-  const planSnap = await tx.get(companyRef.collection('planosDiarios').doc(activation.planDocId));
-  if (planSnap.exists && planSnap.data()?.status && planSnap.data().status !== 'ativo') throw dailyPlanInactiveError(message);
-  delivery.planoDiario = true;
-  delivery.planoDiarioDia = activation.planDocId.slice(0, 10);
-  delivery.planoDiarioExpiraEmMs = activation.until;
-  applyPlanDriver(delivery, companyId, activation.planDocId, planSnap.exists ? planSnap.data() : {});
-  return activation;
-}
-
-async function assertQuickDailyPlanRenewable(tx, delivery, companyId) {
-  if (delivery.entregaNaNota && isHalfPlanDelivery(delivery.tipoEntrega)) {
-    if (Number(delivery.meioPeriodoExpiraEmMs || 0) <= Date.now()) {
-      const error = halfPlanInactiveError('O Plano Meio Periodo deste chamado venceu. Ative de novo e crie uma nova chamada.');
-      error.code = 'plano_diario_vencido';
-      throw error;
-    }
-    return;
-  }
-  if (!delivery.entregaNaNota || !isDailyPlanDelivery(delivery.tipoEntrega)) return;
-  if (delivery.planoDiarioExpiraEmMs) {
-    if (Number(delivery.planoDiarioExpiraEmMs) <= Date.now()) {
-      const error = new Error('O Plano Diario deste chamado venceu. Ative de novo e crie uma nova chamada.');
-      error.status = 403;
-      error.code = 'plano_diario_vencido';
-      throw error;
-    }
-    return;
-  }
-  const day = todayKeySaoPaulo();
-  if (delivery.planoDiarioDia !== day) {
-    const error = new Error('A diaria deste chamado venceu. Ative o plano de hoje e crie uma nova chamada.');
-    error.status = 403;
-    error.code = 'plano_diario_vencido';
-    throw error;
-  }
-  const plan = await tx.get(dailyPlanRef(companyId, day));
-  if (!plan.exists || plan.data().status !== 'ativo') {
-    const error = new Error('O Plano Diario MotoJa Pro nao esta ativo hoje.');
-    error.status = 403;
-    error.code = 'plano_diario_inativo';
-    throw error;
-  }
-}
-
 function isFixedFoodDelivery(type) {
   return /lanche|comida|pizza|pastel|acai|sorvete|marmita|farmacia/i.test(String(type || ''));
 }
 
-function isDailyPlanDelivery(type) {
-  return normalizeText(type).includes('plano diario motoja pro');
-}
-
-function isHalfPlanDelivery(type) {
-  return normalizeText(type).includes('meio periodo motoja');
-}
-
-function halfPlanActiveUntil(company = {}, now = Date.now()) {
-  const until = Number(company.meioPeriodoExpiraEmMs || 0);
-  return until > now ? until : 0;
-}
-
-// Taxa avulsa (R$ 6,50 / R$ 16,00). Os planos sao opcionais: o limite de 5
-// entregas (depois so com plano) fica DESLIGADO por padrao. Para religar,
-// defina TAXA_AVULSA_LIMITE=on no Render. Ligado: cada ativacao de plano zera
-// o contador e abre um novo ciclo de 5 entregas.
+// Taxa avulsa (R$ 6,50 / R$ 16,00). O limite de 5 entregas fica DESLIGADO por
+// padrao. Para religar, defina TAXA_AVULSA_LIMITE=on no Render.
 const TAXA_AVULSA_LIMITE = 5;
 const TAXA_AVULSA_ATIVA = typeof process !== 'undefined' && process.env?.TAXA_AVULSA_LIMITE === 'on';
 
-function companyPlanActive(company = {}, now = Date.now()) {
-  return !!dailyPlanActivation(company, now) || !!halfPlanActiveUntil(company, now);
-}
-
 function taxaAvulsaStatus(company = {}, now = Date.now()) {
   const usadas = Math.max(0, Math.floor(Number(company.taxaAvulsaUsadas || 0)));
-  const planoAtivo = companyPlanActive(company, now);
+  const planoAtivo = false;
   if (!TAXA_AVULSA_ATIVA) return { ativo: false, usadas, limite: TAXA_AVULSA_LIMITE, restantes: null, planoAtivo, bloqueado: false };
   return {
     ativo: true,
@@ -404,7 +258,7 @@ function taxaAvulsaStatus(company = {}, now = Date.now()) {
 
 function usesTaxaAvulsa(delivery = {}) {
   const type = delivery.tipoEntrega;
-  return isFixedFoodDelivery(type) && !isDailyPlanDelivery(type) && !isHalfPlanDelivery(type);
+  return isFixedFoodDelivery(type);
 }
 
 function consumeTaxaAvulsa(company, delivery) {
@@ -414,8 +268,8 @@ function consumeTaxaAvulsa(company, delivery) {
   const stops = deliveryStopCount(delivery.paradas);
   if (stops > status.restantes) {
     const error = new Error(status.restantes === 0
-      ? 'Voce ja usou as 5 entregas na taxa avulsa. Para continuar chamando motoboy, ative o Plano Meio Periodo (R$ 40,00) ou o Plano Diario Pro (R$ 70,00).'
-      : `Restam ${status.restantes} entrega(s) na taxa avulsa e esta chamada tem ${stops}. Diminua os pontos ou ative o Plano Meio Periodo ou o Plano Diario Pro.`);
+      ? 'Voce ja usou as 5 entregas na taxa avulsa.'
+      : `Restam ${status.restantes} entrega(s) na taxa avulsa e esta chamada tem ${stops}. Diminua os pontos.`);
     error.status = 403;
     error.code = 'taxa_avulsa_bloqueada';
     throw error;
@@ -427,54 +281,9 @@ function taxaAvulsaResetFields(company = {}) {
   return { taxaAvulsaUsadas: 0, taxaAvulsaCiclo: Number(company.taxaAvulsaCiclo || 0) + 1 };
 }
 
-// Planos ativados pelas empresas ficam espelhados em planosAtivados para o
-// painel do dono. O dono pode reservar as entregas do plano para um motoboy:
-// enquanto o plano vale, so esse motoboy ve, recebe aviso e aceita essas entregas.
-function planActivationKey(companyId, planDocId) {
-  return `${onlyDigits(companyId)}_${String(planDocId || '').replace(/[^0-9a-z-]/gi, '')}`;
-}
-
-function planActivationRef(key) {
-  return db.collection('planosAtivados').doc(key);
-}
-
-function mirrorPlanActivation(tx, companyId, company, planDocId, plan) {
-  driverPlansCache.clear();
-  const daily = plan.tipo !== 'meio_periodo';
-  tx.set(planActivationRef(planActivationKey(companyId, planDocId)), {
-    empresaId: onlyDigits(companyId),
-    empresa: cleanText(company.empresa || '', 120),
-    planoDocId: planDocId,
-    tipo: daily ? 'diario' : 'meio_periodo',
-    tipoEntrega: plan.tipoEntrega,
-    dia: plan.dia,
-    valor: plan.valor,
-    ativadoEmMs: plan.ativadoEmMs || Date.now(),
-    expiraEmMs: plan.expiraEmMs || Date.parse(`${plan.dia}T23:59:59.999-03:00`),
-    ativadoEm: admin.firestore.FieldValue.serverTimestamp()
-  }, { merge: true });
-}
-
-// Copia o motoboy reservado do plano para a entrega criada durante o plano.
-function applyPlanDriver(delivery, companyId, planDocId, plan = {}) {
-  delivery.planoAtivacaoChave = planActivationKey(companyId, planDocId);
-  const cpf = onlyDigits(plan.motoboyExclusivoCpf);
-  if (cpf.length === 11) {
-    delivery.motoboyExclusivoCpf = cpf;
-    delivery.motoboyExclusivoNome = cleanText(plan.motoboyExclusivoNome || '', 80);
-  }
-}
-
 function deliveryReservedForOther(delivery = {}, driverCpf = '') {
   const reserved = onlyDigits(delivery.motoboyExclusivoCpf);
   return reserved.length === 11 && reserved !== onlyDigits(driverCpf);
-}
-
-function halfPlanInactiveError(message = 'O Plano Meio Periodo MotoJa nao esta ativo agora. Ative por R$ 40,00 para liberar a taxa de R$ 5,50.') {
-  const error = new Error(message);
-  error.status = 403;
-  error.code = 'plano_diario_inativo';
-  return error;
 }
 
 function isSpecialFoodDestination(value) {
@@ -589,39 +398,6 @@ function deliveryDestinations(delivery = {}) {
   ];
 }
 
-// Planos (diario e meio periodo): taxa de Conchal ou de distrito por ponto.
-function planDeliveryAmounts(delivery = {}) {
-  const plan = planFare(delivery.tipoEntrega);
-  if (!plan) return null;
-  if (delivery.entregaNaNota === true) {
-    return { fare: quickDeliveryFare(delivery), appFee: quickDeliveryFare(delivery, true) };
-  }
-  const destinations = deliveryDestinations(delivery);
-  let fare = 0;
-  let appFee = 0;
-  for (let index = 0; index < deliveryStopCount(delivery.paradas); index += 1) {
-    const district = isSpecialFoodDestination(destinations[index] || '');
-    fare += district ? plan.districtFare : plan.fare;
-    appFee += district ? plan.districtAppFee : plan.appFee;
-  }
-  return { fare: money(fare), appFee: money(appFee) };
-}
-
-function planDeliverySplit(delivery, flatAppFee) {
-  const total = money(delivery.valor);
-  // Chamadas criadas antes da tabela por distrito nao tem planoAppFee: mantem a taxa antiga.
-  const recorded = Number(delivery.planoAppFee);
-  const appFee = money(Math.min(total, Number.isFinite(recorded) && delivery.planoAppFee !== null && delivery.planoAppFee !== undefined
-    ? recorded
-    : flatAppFee * deliveryStopCount(delivery.paradas)));
-  return {
-    appFee,
-    driverAmount: money(Math.max(0, total - appFee)),
-    appPercent: total ? money(appFee / total) : 0,
-    driverPercent: total ? money((total - appFee) / total) : 0
-  };
-}
-
 function fixedFoodDeliveryFare(delivery = {}) {
   if (delivery.entregaNaNota === true) return quickDeliveryFare(delivery);
   const deliveryStops = deliveryStopCount(delivery.paradas);
@@ -666,8 +442,6 @@ function deliverySplit(delivery = {}) {
       driverPercent: total ? money(50 / total) : 0
     };
   }
-  if (isDailyPlanDelivery(delivery.tipoEntrega)) return planDeliverySplit(delivery, DAILY_PLAN_APP_FEE);
-  if (isHalfPlanDelivery(delivery.tipoEntrega)) return planDeliverySplit(delivery, HALF_PLAN_APP_FEE);
   if (isFixedFoodDelivery(delivery.tipoEntrega)) {
     const appFee = fixedFoodDeliveryAppFee(delivery);
     return {
@@ -692,14 +466,10 @@ function isPricedDeliveryType(type) {
 }
 
 function expectedDeliveryFare(distanceKm, stops = 1, type = '', delivery = {}) {
-  if (delivery.entregaNaNota === true && (isFixedFoodDelivery(type) || isDailyPlanDelivery(type) || isHalfPlanDelivery(type))) return quickDeliveryFare(delivery);
+  if (delivery.entregaNaNota === true && isFixedFoodDelivery(type)) return quickDeliveryFare(delivery);
   const distance = Number(distanceKm || 0);
   const deliveryStops = deliveryStopCount(stops);
   if (!Number.isFinite(distance) || distance <= 0) return 0;
-
-  if (isDailyPlanDelivery(type) || isHalfPlanDelivery(type)) {
-    return planDeliveryAmounts({ ...delivery, paradas: deliveryStops, tipoEntrega: type }).fare;
-  }
 
   if (isFixedFoodDelivery(type)) {
     return fixedFoodDeliveryFare({ ...delivery, paradas: deliveryStops, tipoEntrega: type });
@@ -1271,23 +1041,6 @@ async function dispatchCapturedOrder(companyId, company, orderRef, captured, con
       error.code = 'saldo_insuficiente';
       throw error;
     }
-    if (isDailyPlanDelivery(delivery.tipoEntrega)) {
-      await attachDailyPlan(tx, delivery, companyId, db.collection('empresas').doc(companyId), latestCompany, 'O Plano Diario precisa estar ativo agora. O pedido ficou na fila.');
-    }
-    if (isHalfPlanDelivery(delivery.tipoEntrega)) {
-      const until = halfPlanActiveUntil(latestCompany);
-      if (!until) throw halfPlanInactiveError('O Plano Meio Periodo precisa estar ativo agora. O pedido ficou na fila.');
-      delivery.meioPeriodo = true;
-      delivery.meioPeriodoAtivacaoId = latestCompany.meioPeriodoAtivacaoId || '';
-      delivery.meioPeriodoExpiraEmMs = until;
-      if (delivery.meioPeriodoAtivacaoId) {
-        const halfSnap = await tx.get(db.collection('empresas').doc(companyId).collection('planosDiarios').doc(delivery.meioPeriodoAtivacaoId));
-        applyPlanDriver(delivery, companyId, delivery.meioPeriodoAtivacaoId, halfSnap.exists ? halfSnap.data() : {});
-      }
-    }
-    if (isDailyPlanDelivery(delivery.tipoEntrega) || isHalfPlanDelivery(delivery.tipoEntrega)) {
-      delivery.planoAppFee = planDeliveryAmounts(delivery).appFee;
-    }
     const taxaAvulsa = consumeTaxaAvulsa(latestCompany, delivery);
     if (taxaAvulsa) {
       delivery.taxaAvulsaContada = taxaAvulsa.contadas;
@@ -1551,11 +1304,10 @@ function driverEarningsRef(driverCpf) {
   return db.collection('resumosMotoboy').doc(onlyDigits(driverCpf));
 }
 
-// Economia do banco: o Inicio do motoboy pede o resumo de ganhos e os planos a cada 2 min.
-// Guarda por 15 min e apaga na hora em que um ganho e registrado ou um plano muda.
+// Economia do banco: o Inicio do motoboy pede o resumo de ganhos a cada 2 min.
+// Guarda por 15 min e apaga na hora em que um ganho e registrado.
 const driverSummaryCache = new Map();
 const DRIVER_SUMMARY_CACHE_MS = 15 * 60 * 1000;
-const driverPlansCache = new Map();
 function forgetDriverSummary(driverCpf = '') {
   const cpf = String(driverCpf || '').replace(/\D/g, '');
   if (!cpf) { driverSummaryCache.clear(); return; }
@@ -1594,18 +1346,15 @@ function earningPaymentFields(kind, job = {}) {
 
 function driverEarningEvent(kind, serviceId, job = {}, finishedAtMs = Date.now()) {
   const isDelivery = kind === 'entrega';
-  const isCar = kind === 'carro';
   const split = isDelivery
     ? deliverySplit(job)
-    : isCar
-      ? carRideSplit(job.valor)
-      : rideSplitAmounts(job.pagamento?.total || job.valor, job.km, timestampMs(job.criadaEm));
+    : rideSplitAmounts(job.pagamento?.total || job.valor, job.km, timestampMs(job.criadaEm));
   const driverAmount = money(job.ganhoMotoboy ?? job.valorMotoboy ?? split.driverAmount);
   return {
     serviceId: String(serviceId || '').slice(0, 120),
     tipo: isDelivery ? 'entrega' : 'corrida',
-    modalidade: isCar ? 'carro' : isDelivery ? 'entrega' : 'moto',
-    titulo: cleanText(isDelivery ? (job.empresa || 'Empresa') : isCar ? (job.passageiroNome || 'Passageiro') : (job.nome || 'Cliente'), 100),
+    modalidade: isDelivery ? 'entrega' : 'moto',
+    titulo: cleanText(isDelivery ? (job.empresa || 'Empresa') : (job.nome || 'Cliente'), 100),
     origem: cleanText(isDelivery ? job.retirada : job.origem, 180),
     destino: cleanText(isDelivery ? job.entrega : job.destino, 180),
     quantidadeEntregas: isDelivery ? deliveryReportQuantity(job) : 0,
@@ -1711,10 +1460,9 @@ async function rebuildDriverEarnings(driverCpf) {
   const totalSnap = await totalRef.get();
   if (Number(totalSnap.data()?.versaoHistorico || 0) >= 2) return;
 
-  const [ridesSnap, deliveriesSnap, carRidesSnap] = await Promise.all([
+  const [ridesSnap, deliveriesSnap] = await Promise.all([
     db.collection('corridas').where('motoboyCpf', '==', cpf).where('status', '==', 'finalizada').limit(500).get(),
-    db.collection('entregas').where('motoboyCpf', '==', cpf).where('status', '==', 'finalizada').limit(500).get(),
-    db.collection('corridasCarro').where('motoristaCpf', '==', cpf).where('status', '==', 'finalizada').limit(500).get()
+    db.collection('entregas').where('motoboyCpf', '==', cpf).where('status', '==', 'finalizada').limit(500).get()
   ]);
   const events = [];
   ridesSnap.docs.forEach((docSnap) => {
@@ -1728,15 +1476,6 @@ async function rebuildDriverEarnings(driverCpf) {
         ? manualDeliveryPerformedAtMs(job)
         : timestampMs(job.finalizadaEm) || Date.now();
       events.push(driverEarningEvent('entrega', docSnap.id, job, finishedAtMs));
-    }
-  });
-  carRidesSnap.docs.forEach((docSnap) => {
-    const job = docSnap.data() || {};
-    if (job.status === 'finalizada') {
-      const finishedAtMs = job.finalizadaPeloDonoEm
-        ? timestampMs(job.iniciadaEm) || timestampMs(job.aceitaEm) || timestampMs(job.criadaEm) || Date.now()
-        : timestampMs(job.finalizadaEm) || Date.now();
-      events.push(driverEarningEvent('carro', docSnap.id, job, finishedAtMs));
     }
   });
 
@@ -1983,7 +1722,7 @@ async function adminCollection(name, { limit = 500, orderField = '', updatedFiel
   }
   return list;
 }
-// Consultas pequenas do painel (contagens, planos, indicacoes): guardadas por 15 min.
+// Consultas pequenas do painel (contagens): guardadas por 15 min.
 const adminSmallCache = new Map();
 async function adminCached(key, ttlMs, load) {
   const saved = adminSmallCache.get(key);
@@ -2080,7 +1819,6 @@ function supportAlertVersion(job = {}) {
 
 function supportOperation(kind, id, job = {}) {
   const isDelivery = kind === 'entrega';
-  const isCar = kind === 'carro';
   const alertVersion = supportAlertVersion(job);
   const receiverPhone = isDelivery ? onlyDigits(job.telefoneRecebedor).slice(0, 11) : '';
   const extraStops = Array.isArray(job.pontosExtras)
@@ -2094,18 +1832,18 @@ function supportOperation(kind, id, job = {}) {
   const criadaEmMs = timestampMs(job.criadaEm) || timestampMs(job.aceitaEm) || Date.now();
   const aceitaEmMs = timestampMs(job.aceitaEm) || 0;
   const isStale = (Date.now() - criadaEmMs) > (2 * 60 * 60 * 1000);
-  const loc = isCar ? job.motoristaLocalizacao : job.motoboyLocalizacao;
+  const loc = job.motoboyLocalizacao;
   const latitude = typeof loc?.latitude === 'number' ? loc.latitude : null;
   const longitude = typeof loc?.longitude === 'number' ? loc.longitude : null;
   const localizacaoAtualizadaEmMs = timestampMs(job.localizacaoAtualizadaEm) || 0;
 
   return {
     id,
-    tipo: isDelivery ? 'entrega' : isCar ? 'carro' : 'corrida',
+    tipo: isDelivery ? 'entrega' : 'corrida',
     status: cleanText(job.status, 30),
-    titulo: cleanText(isDelivery ? job.empresa : isCar ? job.passageiroNome : job.nome, 100) || (isDelivery ? 'Empresa' : 'Cliente'),
-    responsavel: cleanText(isDelivery ? job.responsavel : isCar ? job.passageiroNome : job.nome, 100),
-    telefonePrincipal: onlyDigits(isDelivery ? (job.telefoneContato || job.telefoneEmpresa) : isCar ? job.passageiroTelefone : job.telefoneCliente).slice(0, 11),
+    titulo: cleanText(isDelivery ? job.empresa : job.nome, 100) || (isDelivery ? 'Empresa' : 'Cliente'),
+    responsavel: cleanText(isDelivery ? job.responsavel : job.nome, 100),
+    telefonePrincipal: onlyDigits(isDelivery ? (job.telefoneContato || job.telefoneEmpresa) : job.telefoneCliente).slice(0, 11),
     recebedor: cleanText(job.recebedor, 100),
     telefoneRecebedor: receiverPhone,
     origem: cleanText(isDelivery ? job.retirada : job.origem, 180),
@@ -2113,9 +1851,9 @@ function supportOperation(kind, id, job = {}) {
     tipoEntrega: isDelivery ? cleanText(job.tipoEntrega, 100) : '',
     paradas: isDelivery ? Math.max(1, Number(job.paradas || 1)) : 1,
     pontosExtras: extraStops,
-    motoboy: cleanText(isCar ? job.motorista : job.motoboy, 100),
-    motoboyCpf: onlyDigits(isCar ? job.motoristaCpf : job.motoboyCpf),
-    telefoneMotoboy: onlyDigits(isCar ? job.motoristaTelefone : job.motoboyTelefone).slice(0, 11),
+    motoboy: cleanText(job.motoboy, 100),
+    motoboyCpf: onlyDigits(job.motoboyCpf),
+    telefoneMotoboy: onlyDigits(job.motoboyTelefone).slice(0, 11),
     valor: money(job.pagamento?.total || job.valor || job.saldoReservado || 0),
     latitude,
     longitude,
@@ -2193,29 +1931,6 @@ function safeEqual(a, b) {
 
 function hashSecret(value) {
   return crypto.createHash('sha256').update(String(value || '')).digest('hex');
-}
-
-function createCarQuoteToken(payload = {}) {
-  const key = process.env.DATA_ENCRYPTION_KEY || ownerPasswordValue();
-  if (!key) throw new Error('DATA_ENCRYPTION_KEY nao configurada para assinar tarifas do CarroJa.');
-  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const signature = crypto.createHmac('sha256', String(key)).update(body).digest('base64url');
-  return `${body}.${signature}`;
-}
-
-function verifyCarQuoteToken(token) {
-  const key = process.env.DATA_ENCRYPTION_KEY || ownerPasswordValue();
-  const [body, signature] = String(token || '').split('.');
-  if (!key || !body || !signature) return null;
-  const expected = crypto.createHmac('sha256', String(key)).update(body).digest('base64url');
-  if (!safeEqual(signature, expected)) return null;
-  try {
-    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (!payload || Number(payload.expiresAtMs || 0) < Date.now()) return null;
-    return payload;
-  } catch (_error) {
-    return null;
-  }
 }
 
 // Keep the existing IV.tag.ciphertext format so stored records remain compatible.
@@ -2467,19 +2182,6 @@ async function issueCustomerSession(ref, { revokeOthers = false } = {}) {
   return token;
 }
 
-async function issueCarCustomerSession(ref) {
-  const token = `v2.${ref.id}.${crypto.randomBytes(32).toString('hex')}`;
-  const now = Date.now();
-  await ref.set({
-    sessionTokenHash: hashSecret(token),
-    sessionIssuedAtMs: now,
-    sessionExpiresAtMs: now + CAR_CUSTOMER_SESSION_MS,
-    ultimoLoginEm: admin.firestore.FieldValue.serverTimestamp(),
-    atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-  }, { merge: true });
-  return token;
-}
-
 function customerProfileComplete(data = {}) {
   return !!(
     data.whatsappVerificadoEm
@@ -2529,173 +2231,6 @@ async function loadCustomerSession(value, hash) {
   return { customerSnap, customer, customerId: customerSnap.id };
 }
 
-function carCustomerProfileComplete(data = {}) {
-  return !!(
-    data.whatsappVerificadoEm
-    && data.cpfHash
-    && validBirthDate(data.dataNascimento)
-    && validDriverPhoto(data.fotoCliente)
-    && data.passwordHash
-    && data.passwordSalt
-    && data.status !== 'bloqueada'
-  );
-}
-
-function publicCarCustomer(data = {}, id = '') {
-  return {
-    id,
-    nome: cleanText(data.nome, 80),
-    telefoneCliente: onlyDigits(data.telefoneCliente || id).slice(0, 11),
-    fotoCliente: validDriverPhoto(data.fotoCliente) || '',
-    cpfFinal: onlyDigits(data.cpfFinal).slice(-4),
-    dataNascimento: data.dataNascimento || '',
-    cadastroCompleto: carCustomerProfileComplete(data)
-  };
-}
-
-async function findCarCustomerSession(token) {
-  const value = String(token || '').trim();
-  if (!value) return null;
-  let customerSnap = null;
-  const parts = value.split('.');
-  if (parts.length === 3 && parts[0] === 'v2' && /^\d{10,11}$/.test(parts[1])) {
-    const direct = await db.collection('carroClientes').doc(parts[1]).get();
-    if (!direct.exists || !safeEqual(direct.data()?.sessionTokenHash || '', hashSecret(value))) return null;
-    customerSnap = direct;
-  } else {
-    const snap = await db.collection('carroClientes').where('sessionTokenHash', '==', hashSecret(value)).limit(1).get();
-    if (snap.empty) return null;
-    customerSnap = snap.docs[0];
-  }
-  const customer = customerSnap.data() || {};
-  const expiresAt = Number(customer.sessionExpiresAtMs || 0);
-  if ((expiresAt && expiresAt <= Date.now()) || customer.status === 'bloqueada') return null;
-  return { customerSnap, customer, customerId: customerSnap.id };
-}
-
-async function assertCarCustomer(req, res, next) {
-  try {
-    const header = String(req.header('authorization') || '');
-    const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
-    const session = await findCarCustomerSession(token);
-    if (!session || !carCustomerProfileComplete(session.customer)) {
-      return res.status(401).json({ error: 'sessao_carroja_invalida', message: 'Entre novamente no CarroJa.' });
-    }
-    req.carCustomer = session.customer;
-    req.carCustomerId = session.customerId;
-    req.carCustomerSnap = session.customerSnap;
-    return next();
-  } catch (error) {
-    return next(error);
-  }
-}
-
-async function completedCarCustomerRides(deviceId) {
-  if (!deviceId) return 0;
-  const byDevice = await db.collection('corridasCarro')
-    .where('clienteDeviceId', '==', deviceId)
-    .where('status', '==', 'finalizada')
-    .limit(CAR_FREE_RIDES)
-    .get();
-  return byDevice.size;
-}
-
-async function resolveCarCustomerOrGuest(req, res, next, enforceFreeRideLimit) {
-  try {
-    const header = String(req.header('authorization') || '');
-    const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
-    const session = await findCarCustomerSession(token);
-    if (session && carCustomerProfileComplete(session.customer)) {
-      req.carCustomer = session.customer;
-      req.carCustomerId = session.customerId;
-      req.carCustomerSnap = session.customerSnap;
-      req.carCustomerAuthenticated = true;
-      return next();
-    }
-    // Guest mode — check device id and free rides
-    const deviceId = validDeviceId(req.body?.deviceId || req.query?.deviceId || req.header('x-device-id') || '');
-    if (!deviceId) {
-      return res.status(401).json({ error: 'sessao_carroja_invalida', message: 'Entre novamente no CarroJa.' });
-    }
-    const completedRides = enforceFreeRideLimit ? await completedCarCustomerRides(deviceId) : 0;
-    if (enforceFreeRideLimit && completedRides >= CAR_FREE_RIDES) {
-      return res.status(403).json({
-        error: 'cadastro_cliente_obrigatorio',
-        message: `Voce ja completou ${CAR_FREE_RIDES} corrida(s). Faca seu cadastro para continuar usando o CarroJa.`,
-        completedRides,
-        freeRideLimit: CAR_FREE_RIDES,
-        registrationRequired: true
-      });
-    }
-    req.carCustomer = null;
-    req.carCustomerId = null;
-    req.carCustomerSnap = null;
-    req.carCustomerAuthenticated = false;
-    req.carGuestDeviceId = deviceId;
-    req.carGuestCompletedRides = completedRides;
-    return next();
-  } catch (error) {
-    return next(error);
-  }
-}
-
-function assertCarCustomerOrGuest(req, res, next) {
-  return resolveCarCustomerOrGuest(req, res, next, true);
-}
-
-function assertCarCustomerOrGuestAccess(req, res, next) {
-  return resolveCarCustomerOrGuest(req, res, next, false);
-}
-
-function carRideBelongsToRequester(ride = {}, req) {
-  if (req.carCustomerAuthenticated) return String(ride.passageiroId || '') === String(req.carCustomerId || '');
-  return !!req.carGuestDeviceId && validDeviceId(ride.clienteDeviceId) === req.carGuestDeviceId;
-}
-
-function carDriverStatus(driver = {}) {
-  const car = driver.carro && typeof driver.carro === 'object' ? driver.carro : driver;
-  const status = String(car.status || '');
-  if (status === 'aprovado' || status === 'bloqueado') return status;
-  return car.modelo || car.placa || status ? 'aguardando_aprovacao' : 'nao_cadastrado';
-}
-
-function publicCarDriver(driver = {}, cpf = '', carProfile = null) {
-  const car = carProfile || driver.carro || {};
-  return {
-    cpf: onlyDigits(cpf || driver.cpf),
-    nome: cleanText(driver.nome, 80),
-    telefone: onlyDigits(driver.telefone).slice(0, 11),
-    fotoMotoboy: validDriverPhoto(driver.fotoMotoboy) || '',
-    status: carDriverStatus(car),
-    online: car.online === true && carDriverStatus(car) === 'aprovado',
-    modelo: cleanText(car.modelo, 80),
-    ano: cleanText(car.ano, 4),
-    placa: cleanText(car.placa, 8).toUpperCase(),
-    cor: cleanText(car.cor, 40),
-    cidadeBase: cleanText(car.cidadeBase, 80),
-    fotoCarro: validDriverPhoto(car.fotoCarro) || '',
-    crlvCadastrado: !!validDriverDocument(car.crlvFoto),
-    mercadoPagoConectado: !!driver.mercadoPago?.accessToken,
-    motivoBloqueio: cleanText(car.motivoBloqueio, 180)
-  };
-}
-
-async function getCarDriverProfile(driverCpf, fallbackDriver = null) {
-  const cpf = onlyDigits(driverCpf);
-  const cached = carDriverCache.get(cpf);
-  if (cached && cached.expiresAt > Date.now() && savedAfterLastWrite(carDriverWrittenAt, cpf, cached.at || 0)) return cached.car;
-  const snap = await db.collection('carroMotoristas').doc(cpf).get();
-  const car = snap.exists ? snap.data() || {} : fallbackDriver?.carro || {};
-  carDriverCache.set(cpf, { car, at: Date.now(), expiresAt: Date.now() + DRIVER_PROOF_CACHE_MS });
-  return car;
-}
-
-function clearCarDriverCache(driverCpf = '') {
-  const cpf = onlyDigits(driverCpf);
-  if (cpf) carDriverCache.delete(cpf);
-  else carDriverCache.clear();
-}
-
 function clearDriverProofCache(driverCpf = '') {
   const cpf = onlyDigits(driverCpf);
   // Sem motoboy definido nao apaga nada (antes apagava o guardado de todos e cada um relia o banco).
@@ -2705,21 +2240,6 @@ function clearDriverProofCache(driverCpf = '') {
       driverProofCache.delete(key);
     }
   }
-}
-
-async function getApprovedCarDriver(driverCpf, body = {}) {
-  const driver = await getDriverWithProof(driverCpf, body);
-  const car = await getCarDriverProfile(driverCpf, driver);
-  const status = carDriverStatus(car);
-  if (status !== 'aprovado') {
-    const error = new Error(status === 'bloqueado'
-      ? 'Seu cadastro de carro foi bloqueado pelo dono.'
-      : 'Seu cadastro de carro ainda aguarda aprovacao do dono.');
-    error.status = 403;
-    error.code = status === 'bloqueado' ? 'carro_bloqueado' : 'carro_aguardando_aprovacao';
-    throw error;
-  }
-  return { ...driver, carro: car };
 }
 
 async function completedCustomerRides(deviceId) {
@@ -2822,7 +2342,7 @@ async function findCompanySession(token) {
 
 // Economia do banco: o painel da empresa pergunta pedidos/saldo a cada 30 s. Nas consultas so
 // de leitura (GET) a sessao fica guardada por 10 min (antes 45 s), mas cai na hora em que o
-// servidor grava o cadastro da empresa (saldo, entrega, plano). Acoes sempre conferem no banco.
+// servidor grava o cadastro da empresa (saldo, entrega). Acoes sempre conferem no banco.
 const companySessionCache = new Map();
 const COMPANY_SESSION_CACHE_MS = 10 * 60 * 1000;
 async function cachedCompanySession(token, readOnly) {
@@ -3047,73 +2567,6 @@ function standaloneDeliveryCode() {
 
 const STANDALONE_DELIVERY_CODE_MAX_ATTEMPTS = 5;
 
-function carRidePublicData(ride = {}) {
-  const routeGeometry = Array.isArray(ride.routeGeometry)
-    ? ride.routeGeometry.slice(0, 700).map((point) => [Number(point?.[0]), Number(point?.[1])])
-      .filter(([lat, lon]) => validCoordinate({ lat, lon }))
-    : [];
-  return {
-    clientRequestId: String(ride.clientRequestId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80),
-    origem: cleanText(ride.origem, 300),
-    origemEncontrada: cleanText(ride.origemEncontrada || ride.origem, 300),
-    origemLat: Number(ride.origemLat || 0),
-    origemLon: Number(ride.origemLon || 0),
-    destino: cleanText(ride.destino, 300),
-    destinoEncontrado: cleanText(ride.destinoEncontrado || ride.destino, 300),
-    destinoLat: Number(ride.destinoLat || 0),
-    destinoLon: Number(ride.destinoLon || 0),
-    cidadeOperacao: cleanText(ride.cidadeOperacao, 80),
-    observacao: cleanText(ride.observacao, 240),
-    routeGeometry,
-    pagamentoModo: ['dinheiro', 'pix', 'mercadopago'].includes(String(ride.pagamentoModo || ''))
-      ? String(ride.pagamentoModo)
-      : 'pix'
-  };
-}
-
-function carRideForCustomer(id, ride = {}) {
-  const car = ride.carro || {};
-  return {
-    id,
-    status: String(ride.status || ''),
-    origem: cleanText(ride.origemEncontrada || ride.origem, 300),
-    origemLat: Number(ride.origemLat || 0),
-    origemLon: Number(ride.origemLon || 0),
-    destino: cleanText(ride.destinoEncontrado || ride.destino, 300),
-    destinoLat: Number(ride.destinoLat || 0),
-    destinoLon: Number(ride.destinoLon || 0),
-    routeGeometry: Array.isArray(ride.routeGeometry) ? ride.routeGeometry : [],
-    km: Number(ride.km || 0),
-    valor: money(ride.valor),
-    tarifaPeriodo: String(ride.tarifaPeriodo || ''),
-    tarifaPorKm: Number(ride.tarifaPorKm || 0),
-    tarifaLabel: String(ride.tarifaLabel || ''),
-    motorista: cleanText(ride.motorista, 80),
-    motoristaFoto: validDriverPhoto(ride.motoristaFoto) || '',
-    motoristaTelefone: onlyDigits(ride.motoristaTelefone).slice(0, 11),
-    carro: ride.motoristaCpf ? {
-      modelo: cleanText(car.modelo, 80),
-      placa: cleanText(car.placa, 8).toUpperCase(),
-      cor: cleanText(car.cor, 40),
-      foto: validDriverPhoto(car.fotoCarro) || ''
-    } : null,
-    motoristaLocalizacao: ['aceita', 'motorista_chegou', 'em_andamento'].includes(ride.status)
-      ? serializeFirestore(ride.motoristaLocalizacao || null)
-      : null,
-    rastreamentoAtivo: ride.rastreamentoAtivo === true,
-    pagamento: ride.pagamento ? {
-      status: String(ride.pagamento.status || ''),
-      valido: ride.pagamento.valido === true,
-      initPoint: String(ride.pagamento.initPoint || ''),
-      total: money(ride.pagamento.total || ride.valor || 0)
-    } : null,
-    criadaEmMs: timestampMs(ride.criadaEm),
-    aceitaEmMs: timestampMs(ride.aceitaEm),
-    iniciadaEmMs: timestampMs(ride.iniciadaEm),
-    finalizadaEmMs: timestampMs(ride.finalizadaEm)
-  };
-}
-
 function deliveryPublicData(delivery) {
   return {
     entregaNaNota: delivery.entregaNaNota === true,
@@ -3230,12 +2683,6 @@ async function notifyTelegramAboutRide(rideId, ride) {
 }
 
 async function notifyTelegramAboutDelivery(deliveryId, delivery) {
-  // Entrega do plano com motoboy fixo: ele aceita sozinho e o grupo recebe o aviso
-  // de que ela ja tem motoboy (so ele ve e pega no app).
-  if (onlyDigits(delivery.motoboyExclusivoCpf).length === 11) {
-    const auto = await autoAcceptPlanDelivery(deliveryId);
-    return auto.accepted ? auto.telegram : { sent: false, skipped: auto.reason };
-  }
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = telegramGroupChat(deliveryOperatingCity(delivery));
   if (!token || !chatId) return { sent: false, skipped: true };
@@ -3299,11 +2746,10 @@ const db = admin.firestore();
 // Medidor de consumo do banco (painel do dono) e espelho ao vivo das corridas/entregas
 // em andamento: as listas que os apps pedem toda hora saem da memoria, nao do banco.
 const dbUsage = createDbUsage();
-const CAR_LIVE_STATUSES = ['pendente', 'aceita', 'motorista_chegou', 'em_andamento'];
 const liveJobs = createLiveJobs({
   db,
   // Motoboys ativos tambem: cada chamada (e cada repeticao do alerta, a cada 20 s) relia TODOS.
-  watch: { corridas: ['pendente', 'aceita', 'retirada'], entregas: ['pendente', 'aceita', 'retirada'], corridasCarro: CAR_LIVE_STATUSES, motoboys: ['ativo'] },
+  watch: { corridas: ['pendente', 'aceita', 'retirada'], entregas: ['pendente', 'aceita', 'retirada'], motoboys: ['ativo'] },
   // A foto do documento da moto (ate 550 KB) nao e usada pelos avisos: fica fora da memoria.
   transform: { motoboys: ({ crlvFoto, ...driver }) => ({ ...driver, crlvCadastrado: !!crlvFoto }) },
   onReads: (n) => dbUsage.reads(n, 'espelho ao vivo (corridas, entregas e motoboys)'),
@@ -3327,7 +2773,6 @@ instrumentFirestore(admin.firestore, {
 const DOC_WRITE_SETTLE_MS = 3000;
 const companyWrittenAt = new Map();
 const driverWrittenAt = new Map();
-const carDriverWrittenAt = new Map();
 const customerWrittenAt = new Map();
 const supportWrittenAt = new Map();
 let adminRepassesCache = null;
@@ -3344,12 +2789,11 @@ function noteDocWrite(path) {
     adminRepassesCache = null;
     adminRepassesWrittenAt = Date.now();
   }
-  // Ganho gravado (resumosMotoboy/<cpf>/dias/...) ou plano reservado mudou: refaz o resumo do Inicio.
+  // Ganho gravado (resumosMotoboy/<cpf>/dias/...): refaz o resumo do Inicio.
   if (parts[0] === 'resumosMotoboy' && parts[1]) forgetDriverSummary(parts[1]);
-  if (parts[0] === 'planosAtivados') driverPlansCache.clear();
   if (parts.length !== 2 || !parts[1]) return;
   const map = parts[0] === 'empresas' ? companyWrittenAt : parts[0] === 'motoboys' ? driverWrittenAt
-    : parts[0] === 'carroMotoristas' ? carDriverWrittenAt : parts[0] === 'clientes' ? customerWrittenAt
+    : parts[0] === 'clientes' ? customerWrittenAt
     : parts[0] === 'contasSuporte' ? supportWrittenAt : null;
   if (!map) return;
   map.delete(parts[1]);
@@ -3371,8 +2815,6 @@ async function activeJobsSnapshot(collectionName, filter, fallback) {
 }
 function liveJobChanged(collectionName, type, before, after) {
   if (collectionName === 'motoboys') return;
-  // Corrida pedida pelo WhatsApp mudou (chegou, finalizou, expirou): confere os avisos ja.
-  if (collectionName === 'corridas' && (before?.whatsappAcompanhar || after?.whatsappAcompanhar)) bookingDirty = true;
   if (type !== 'modified' || before?.status !== after?.status) invalidateOpenJobs();
 }
 // A escolha Disponivel/Indisponivel fica salva no cadastro do motoboy, para
@@ -3493,43 +2935,6 @@ const callPush = createCallPushDispatcher({
   changed: (kind, id, status) => driverAvailabilitySocket.offerChanged(kind, id, status)
 });
 
-// Planos ativados antes do espelho existir (ou enquanto ele falhava) entram na lista do dono.
-async function backfillActivePlanActivations() {
-  const now = Date.now();
-  const today = todayKeySaoPaulo(new Date(now));
-  const [daily, half] = await Promise.all([
-    Promise.all([
-      db.collection('empresas').where('planoDiarioAtivoDia', '==', today).limit(500).get(),
-      db.collection('empresas').where('planoDiarioExpiraEmMs', '>', now).limit(500).get()
-    ]).then(([legacy, timed]) => ({ docs: [...new Map([...legacy.docs, ...timed.docs].map((doc) => [doc.id, doc])).values()] })),
-    db.collection('empresas').where('meioPeriodoExpiraEmMs', '>', now).limit(500).get()
-  ]);
-  const writes = [];
-  const writer = { set: (ref, data, options) => writes.push(ref.set(data, options)) };
-  for (const doc of daily.docs) {
-    const activation = dailyPlanActivation(doc.data() || {}, now);
-    if (!activation?.planDocId) continue;
-    const planSnap = await db.collection('empresas').doc(doc.id).collection('planosDiarios').doc(activation.planDocId).get();
-    if (!planSnap.exists || planSnap.data()?.status !== 'ativo') continue;
-    const mirror = await planActivationRef(planActivationKey(doc.id, activation.planDocId)).get();
-    if (mirror.exists) continue;
-    const plan = planSnap.data() || {};
-    mirrorPlanActivation(writer, doc.id, doc.data() || {}, activation.planDocId, { tipo: 'diario', dia: plan.dia || today, valor: plan.valor || DAILY_PLAN_PRICE, tipoEntrega: DAILY_PLAN_TYPE, ativadoEmMs: plan.ativadoEmMs || timestampMs(plan.ativadoEm) || now, expiraEmMs: activation.until });
-  }
-  for (const doc of half.docs) {
-    const company = doc.data() || {};
-    const planDocId = String(company.meioPeriodoAtivacaoId || '');
-    if (!planDocId) continue;
-    const mirror = await planActivationRef(planActivationKey(doc.id, planDocId)).get();
-    if (mirror.exists) continue;
-    const planSnap = await db.collection('empresas').doc(doc.id).collection('planosDiarios').doc(planDocId).get();
-    const plan = planSnap.data() || {};
-    mirrorPlanActivation(writer, doc.id, company, planDocId, { tipo: 'meio_periodo', dia: plan.dia || today, valor: plan.valor || HALF_PLAN_PRICE, tipoEntrega: HALF_PLAN_TYPE, ativadoEmMs: plan.ativadoEmMs || now, expiraEmMs: Number(company.meioPeriodoExpiraEmMs) });
-  }
-  await Promise.all(writes);
-  return writes.length;
-}
-
 // Ao iniciar, volta a contar quem deixou Disponivel marcado (mesmo com o app fechado).
 async function restoreDriverAvailability() {
   const snapshot = await db.collection('motoboys').where('disponivelApp', '==', true).limit(2000).get();
@@ -3561,12 +2966,12 @@ app.use(cors({
 app.use(helmet());
 app.use(express.json({ limit: '8mb' }));
 app.use((req, res, next) => dbUsage.middleware(req, res, next));
-app.use(['/api/support', '/api/admin/support', '/api/admin/support-automation'], (_req, res, next) => {
+app.use(['/api/support', '/api/admin/support'], (_req, res, next) => {
   res.set('cache-control', 'no-store, max-age=0');
   res.set('pragma', 'no-cache');
   next();
 });
-const ADMIN_PATH_COLLECTIONS = [[/^\/car\/rides\/([^/]+)/, 'corridasCarro'], [/^\/car\/drivers\/([^/]+)/, 'carroMotoristas'], [/^\/rides\/([^/]+)/, 'corridas'],
+const ADMIN_PATH_COLLECTIONS = [[/^\/rides\/([^/]+)/, 'corridas'],
   [/^\/deliveries\/([^/]+)/, 'entregas'], [/^\/deposits\/([^/]+)/, 'depositos'], [/^\/drivers\/([^/]+)/, 'motoboys'], [/^\/companies\/(\d{10,14})/, 'empresas']];
 app.use('/api/admin', (req, res, next) => {
   if (req.method !== 'GET') {
@@ -3597,8 +3002,6 @@ app.use('/api', (req, res, next) => {
       if (observeAvailabilityJob(driverAvailability, req.originalUrl, res.statusCode, body, onlyDigits(req.body?.driverCpf))) driverAvailabilitySocket.publishAll();
       const finishPath = req.originalUrl.split('?')[0];
       const rideFinished = res.statusCode < 300 && body?.ok === true && (finishPath.match(/^\/api\/(?:admin\/)?rides\/([^/]+)\/(?:finish|force-finish)$/) || finishPath.match(/^\/api\/support\/operations\/corrida\/([^/]+)\/finish$/));
-      // Indique e ganhe: a primeira corrida finalizada do amigo vale a participacao.
-      if (rideFinished) qualifyReferralFromRide(rideFinished[1]).catch((error) => console.error('referral qualify failed', error?.message));
       const offerDone = res.statusCode < 300 && body?.ok === true && req.originalUrl.split('?')[0].match(/^\/api\/(?:admin\/|companies\/me\/)?(rides|deliveries)\/([^/]+)\/(?:accept|cancel|client-cancel|force-finish)$/);
       if (offerDone) {
         offerAlerts.stop(offerDone[1], offerDone[2]);
@@ -3770,52 +3173,6 @@ async function createPaymentPreference(rideId, ride, driverCpf) {
     appFee,
     driverAmount,
     cobrancaDividaApp
-  };
-}
-
-async function createCarPaymentPreference(rideId, ride, driverCpf) {
-  const driverSnap = await db.collection('motoboys').doc(driverCpf).get();
-  const sellerToken = driverSnap.data()?.mercadoPago?.accessToken;
-  if (!sellerToken) {
-    const error = new Error('Conecte sua conta Mercado Pago antes de receber corridas de carro.');
-    error.status = 409;
-    error.code = 'motorista_sem_mercado_pago';
-    throw error;
-  }
-  const split = carRideSplit(ride.valor);
-  const reference = `car:${rideId}`;
-  const preference = await mpFetch('/checkout/preferences', {
-    token: sellerToken,
-    method: 'POST',
-    body: {
-      external_reference: reference,
-      marketplace_fee: split.appFee,
-      notification_url: mercadoPagoWebhookUrl({ rideId: reference, driverCpf }),
-      back_urls: {
-        success: appUrl('/carroja/?pagamento=ok'),
-        failure: appUrl('/carroja/?pagamento=erro'),
-        pending: appUrl('/carroja/?pagamento=pendente')
-      },
-      auto_return: 'approved',
-      items: [{
-        id: reference,
-        title: `Corrida Nexus CarroJa - ${ride.passageiroNome || 'passageiro'}`,
-        description: `${ride.origemEncontrada || ride.origem || '-'} para ${ride.destinoEncontrado || ride.destino || '-'}`,
-        quantity: 1,
-        currency_id: 'BRL',
-        unit_price: money(ride.valor)
-      }],
-      metadata: {
-        payment_kind: 'car_ride', ride_id: reference, car_ride_id: rideId, driver_cpf: driverCpf,
-        app_percent: split.appPercent, driver_percent: split.driverPercent,
-        app_fee: split.appFee, driver_amount: split.driverAmount
-      }
-    }
-  });
-  return {
-    preferenceId: preference.id, initPoint: preference.init_point,
-    sandboxInitPoint: preference.sandbox_init_point, total: money(ride.valor),
-    appFee: split.appFee, driverAmount: split.driverAmount
   };
 }
 
@@ -4438,22 +3795,15 @@ function deliveryOfferPush(deliveryId, delivery, tokens, title, repeticao = 0) {
 }
 
 async function repeatDeliveryAlert(deliveryId, delivery, count) {
-  if (onlyDigits(delivery.motoboyExclusivoCpf).length === 11) return;
   const city = deliveryOperatingCity(delivery);
   const tokens = await availableDriverTokens((data) => driverWantsDeliveryIn(data, city));
   if (tokens.length) await callPush.offer(deliveryOfferPush(deliveryId, delivery, tokens, 'Nova entrega Nexus MotoJa', count), { kind: 'deliveries', id: deliveryId, job: delivery });
 }
 
-async function notifyDriversAboutDelivery(deliveryId, delivery, { onlyReserved = false } = {}) {
+async function notifyDriversAboutDelivery(deliveryId, delivery) {
   invalidateOpenJobs();
-  // Entrega do plano com motoboy fixo: o push vai para todos (mostra que tem
-  // movimento), mas so ele ve e pega; para ele o aviso diz que a entrega ja e dele.
-  const reservedCpf = onlyDigits(delivery.motoboyExclusivoCpf);
-  const reserved = reservedCpf.length === 11;
-  const reservedDriver = reserved ? (liveJobs.listening('motoboys') && liveJobs.doc('motoboys', reservedCpf)) || await db.collection('motoboys').doc(reservedCpf).get() : null;
-  const drivers = onlyReserved ? [] : (await activeDriverDocs()).docs || [];
+  const drivers = (await activeDriverDocs()).docs || [];
   const tokens = [];
-  const reservedTokens = [];
   const collect = (doc, list, onlyReady = false) => {
     const ready = !onlyReady || driverReadyForCall(doc.id);
     Object.entries(doc.data()?.fcmTokens || {}).forEach(([token, info]) => {
@@ -4463,206 +3813,21 @@ async function notifyDriversAboutDelivery(deliveryId, delivery, { onlyReserved =
   };
   const city = deliveryOperatingCity(delivery);
   const inCity = (data) => driverWantsDeliveryIn(data, city);
-  drivers.forEach((doc) => { if ((!reserved || doc.id !== reservedCpf) && inCity(doc.data() || {})) collect(doc, tokens, true); });
-  if (reservedDriver?.exists && reservedDriver.data()?.status !== 'bloqueado') collect(reservedDriver, reservedTokens);
-  // Telegram: entrega aberta vai para quem esta Disponivel; a do plano so para o dono dela.
-  if (reserved) {
-    if (reservedDriver?.exists && reservedDriver.data()?.status !== 'bloqueado') telegramOfferInBackground([reservedDriver], `✅ Entrega do plano já é sua — ${delivery.empresa || 'Empresa'}.\nAbra o app MotoJá para ver os detalhes.`);
-  } else {
-    telegramOfferInBackground(telegramReadyDrivers(drivers, inCity), telegramOfferText('entrega', delivery));
-  }
+  drivers.forEach((doc) => { if (inCity(doc.data() || {})) collect(doc, tokens, true); });
+  telegramOfferInBackground(telegramReadyDrivers(drivers, inCity), telegramOfferText('entrega', delivery));
 
   const send = (list, title) => (list.length
-    ? callPush.offer(deliveryOfferPush(deliveryId, delivery, list, title), { kind: 'deliveries', id: deliveryId, job: delivery, ring: !reserved })
+    ? callPush.offer(deliveryOfferPush(deliveryId, delivery, list, title), { kind: 'deliveries', id: deliveryId, job: delivery, ring: true })
     : Promise.resolve({ successCount: 0, failureCount: 0 }));
   const responses = await Promise.all([
-    send(tokens, 'Nova entrega Nexus MotoJa'),
-    send(reservedTokens, 'Entrega do plano ja e sua')
+    send(tokens, 'Nova entrega Nexus MotoJa')
   ]);
-  // Entrega do plano ja tem dono: so as entregas abertas ficam apitando.
-  if (!reserved && tokens.length) offerAlerts.start('deliveries', deliveryId);
+  if (tokens.length) offerAlerts.start('deliveries', deliveryId);
 
   return {
     sent: responses.reduce((total, response) => total + response.successCount, 0),
     failed: responses.reduce((total, response) => total + response.failureCount, 0)
   };
-}
-
-// Entrega do plano com motoboy fixo: o servidor aceita no nome dele, avisa no
-// WhatsApp dele e nos grupos (Telegram e WhatsApp, para mostrar o movimento) e
-// finaliza sozinho 1 minuto depois. O ganho entra em Ver ganhos como qualquer
-// entrega finalizada.
-const PLAN_AUTO_FINISH_MS = 60 * 1000;
-const planAutoFinishTimers = new Map();
-const planAutoFinishRunning = new Set();
-
-function planDeliveryLines(delivery = {}, { telefone = true } = {}) {
-  const extras = Array.isArray(delivery.pontosExtras) ? delivery.pontosExtras : [];
-  return [
-    `Retirada: ${delivery.retirada || '-'}`,
-    delivery.entregaNaNota ? `Lote de ${delivery.paradas || 1} entregas: enderecos nas notas` : `Entrega: ${delivery.entrega || '-'}`,
-    ...extras.map((point) => `Ponto ${point.ordem || ''}: ${point.digitado || '-'}${point.recebedor ? ` (recebe ${point.recebedor})` : ''}`),
-    delivery.recebedor ? `Recebe: ${delivery.recebedor}` : '',
-    telefone && delivery.telefoneRecebedor ? `WhatsApp recebedor: ${delivery.telefoneRecebedor}` : '',
-    delivery.descricao ? `Pedido: ${delivery.descricao}` : '',
-    delivery.observacao ? `Obs: ${delivery.observacao}` : ''
-  ].filter(Boolean);
-}
-
-async function notifyTelegramAboutPlanDelivery(deliveryId, delivery) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = telegramGroupChat(deliveryOperatingCity(delivery));
-  if (!token || !chatId) return { sent: false, skipped: true };
-  const ganho = deliverySplit(delivery).driverAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const message = [
-    '<b>ENTREGA DO PLANO — JA TEM MOTOBOY</b>',
-    '',
-    `<b>Empresa:</b> ${escapeTelegram(delivery.empresa || '-')}`,
-    `<b>Motoboy fixo do plano:</b> ${escapeTelegram(delivery.motoboy || '-')}`,
-    `<b>Ganho do motoboy:</b> ${escapeTelegram(ganho)}`,
-    ...planDeliveryLines(delivery, { telefone: false }).map(escapeTelegram),
-    '',
-    'Ja foi aceita automaticamente por ele e finaliza sozinha em 1 minuto. Nao precisa aceitar.',
-    '',
-    `Codigo: <code>${escapeTelegram(deliveryId)}</code>`
-  ].join('\n');
-  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'HTML', disable_web_page_preview: true }),
-    signal: AbortSignal.timeout(10000)
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.description || `Telegram error ${response.status}`);
-  return { sent: true, messageId: data.result?.message_id || null };
-}
-
-async function notifyWhatsappGroupAboutPlanDelivery(deliveryId, delivery) {
-  const settings = await supportAutomation.config();
-  if (!settings.enabled || !settings.groupAlerts || !settings.driverGroupJid) return { sent: false, skipped: true };
-  const value = driverGainText('entrega', delivery);
-  const text = [
-    'NOVA ENTREGA NEXUS MOTOJÁ — PLANO',
-    `Entrega do plano da ${delivery.empresa || 'empresa'}: o motoboy recebe ${value}.`,
-    `Já ficou com o motoboy fixo do plano: ${delivery.motoboy || '-'}. Não precisa aceitar.`,
-    'Fique disponível no app para pegar as próximas.',
-    `Código: ${deliveryId}`
-  ].join('\n');
-  return sendEvolutionGroupMessage(settings.driverGroupJid, text);
-}
-
-async function notifyPlanDriverWhatsapp(deliveryId, delivery) {
-  const phone = onlyDigits(delivery.motoboyTelefone);
-  if (phone.length !== 10 && phone.length !== 11) return { sent: false, reason: 'motoboy_sem_telefone' };
-  const ganho = deliverySplit(delivery).driverAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const text = [
-    `Ola, ${delivery.motoboy || 'motoboy'}! Chegou entrega do plano da ${delivery.empresa || 'empresa'} e ela ja e sua (aceite automatico).`,
-    '',
-    ...planDeliveryLines(delivery),
-    `Seu ganho: ${ganho}`,
-    '',
-    'Ela finaliza sozinha em 1 minuto e o valor entra em Ver ganhos. E so fazer a entrega.',
-    `Codigo: ${deliveryId}`
-  ].join('\n');
-  return sendEvolutionText(`55${phone}`, text);
-}
-
-async function autoAcceptPlanDelivery(deliveryId) {
-  const deliveryRef = db.collection('entregas').doc(String(deliveryId || ''));
-  let accepted = null;
-  let reason = '';
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(deliveryRef);
-    const delivery = snap.exists ? snap.data() || {} : null;
-    const cpf = onlyDigits(delivery?.motoboyExclusivoCpf);
-    if (!delivery || delivery.status !== 'pendente' || cpf.length !== 11) { reason = 'entrega_nao_pendente'; return; }
-    const driverSnap = await tx.get(db.collection('motoboys').doc(cpf));
-    const driver = driverSnap.exists ? driverSnap.data() || {} : null;
-    if (!driver || driver.status === 'bloqueado') { reason = 'motoboy_do_plano_indisponivel'; return; }
-    const fields = {
-      status: 'aceita',
-      motoboy: driver.nome || delivery.motoboyExclusivoNome || '',
-      motoboyCpf: cpf,
-      motoboyCnh: driver.cnh || '',
-      motoboyTelefone: driver.telefone || '',
-      motoboyFoto: driver.fotoMotoboy || '',
-      aceiteAutomaticoPlano: true,
-      autoFinalizarEmMs: Date.now() + PLAN_AUTO_FINISH_MS
-    };
-    tx.update(deliveryRef, {
-      ...fields,
-      aceitaEm: admin.firestore.FieldValue.serverTimestamp(),
-      atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-    });
-    accepted = { ...delivery, ...fields };
-  });
-  if (!accepted) return { accepted: false, reason };
-
-  adminStateCache = null;
-  emitDeliveryTracking(accepted.empresaId || accepted.telefoneEmpresa, { deliveryId: deliveryRef.id, status: 'aceita', rastreamentoAtivo: false });
-  schedulePlanAutoFinish(deliveryRef.id, PLAN_AUTO_FINISH_MS);
-  const failed = (label) => (error) => {
-    console.error(label, deliveryRef.id, error);
-    return { sent: false, failed: true };
-  };
-  const [telegram, whatsapp, whatsappGroup] = await Promise.all([
-    notifyTelegramAboutPlanDelivery(deliveryRef.id, accepted).catch(failed('telegram plan delivery notify failed')),
-    notifyPlanDriverWhatsapp(deliveryRef.id, accepted).catch(failed('whatsapp plan driver notify failed')),
-    notifyWhatsappGroupAboutPlanDelivery(deliveryRef.id, accepted).catch(failed('whatsapp group plan delivery notify failed'))
-  ]);
-  return { accepted: true, telegram, whatsapp, whatsappGroup, delivery: accepted };
-}
-
-function schedulePlanAutoFinish(deliveryId, delayMs) {
-  clearTimeout(planAutoFinishTimers.get(deliveryId));
-  const timer = setTimeout(() => autoFinishPlanDelivery(deliveryId), Math.max(0, delayMs));
-  timer.unref?.();
-  planAutoFinishTimers.set(deliveryId, timer);
-}
-
-async function autoFinishPlanDelivery(deliveryId) {
-  clearTimeout(planAutoFinishTimers.get(deliveryId));
-  planAutoFinishTimers.delete(deliveryId);
-  if (planAutoFinishRunning.has(deliveryId)) return null;
-  planAutoFinishRunning.add(deliveryId);
-  const ref = db.collection('entregas').doc(deliveryId);
-  try {
-    const snap = await ref.get();
-    const delivery = snap.exists ? snap.data() || {} : null;
-    if (!delivery) return null;
-    if (!['aceita', 'retirada'].includes(delivery.status) || delivery.aceiteAutomaticoPlano !== true) {
-      // Cancelada ou ja finalizada: so tira da fila.
-      if (delivery.autoFinalizarEmMs) await ref.set({ autoFinalizarEmMs: admin.firestore.FieldValue.delete() }, { merge: true });
-      return null;
-    }
-    const result = await finishCompanyDelivery(ref, onlyDigits(delivery.motoboyCpf), { confirmarLoteEntregue: true }, '', { planAuto: true });
-    emitDeliveryTracking(delivery.empresaId || delivery.telefoneEmpresa, { deliveryId, status: result.status, rastreamentoAtivo: false });
-    adminStateCache = null;
-    return result;
-  } catch (error) {
-    // Nao fica tentando para sempre: a entrega volta para o fluxo normal do motoboy.
-    console.error('plan auto finish failed', deliveryId, error);
-    await ref.set({ autoFinalizarEmMs: admin.firestore.FieldValue.delete(), autoFinalizarErro: cleanText(error.message || 'erro', 200) }, { merge: true }).catch(() => {});
-    return null;
-  } finally {
-    planAutoFinishRunning.delete(deliveryId);
-  }
-}
-
-// Depois de reiniciar o servidor os timers somem: a varredura finaliza as que venceram.
-let planAutoFinishQueriedAt = 0;
-async function runPlanAutoFinishTick(now = Date.now()) {
-  // Economia: com o espelho ao vivo, procura na memoria; consulta o banco so a cada 30 min
-  // (rede de seguranca para entrega que saiu do andamento com a marca ainda gravada).
-  const useMirror = liveJobs.ready('entregas') && now - planAutoFinishQueriedAt < 30 * 60 * 1000;
-  if (!useMirror) planAutoFinishQueriedAt = now;
-  const due = useMirror
-    ? { docs: liveJobs.docs('entregas', (job) => Number(job.autoFinalizarEmMs || 0) > 0 && Number(job.autoFinalizarEmMs) <= now).slice(0, 50) }
-    : await db.collection('entregas').where('autoFinalizarEmMs', '<=', now).limit(50).get();
-  for (const doc of due.docs) {
-    if (!planAutoFinishTimers.has(doc.id)) await autoFinishPlanDelivery(doc.id);
-  }
-  return due.docs.length;
 }
 
 // Link de acompanhamento que vai no WhatsApp do cliente: abre no site da MotoJa
@@ -4838,22 +4003,6 @@ async function cleanupRides() {
       }
     }
   }
-
-  const pendingCarRides = await activeJobsSnapshot('corridasCarro', (job) => job.status === 'pendente',
-    () => db.collection('corridasCarro').where('status', '==', 'pendente').get());
-  pendingCarRides.forEach((doc) => {
-    const data = doc.data() || {};
-    const createdAt = Math.max(timestampMs(data.criadaEm), timestampMs(data.reabertaEm));
-    if (createdAt && now - createdAt > CAR_RIDE_EXPIRE_MS) {
-      batch.update(doc.ref, {
-        status: 'expirada',
-        expiradaEm: admin.firestore.FieldValue.serverTimestamp(),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      });
-      updated += 1;
-      batchUpdated += 1;
-    }
-  });
 
   const pendingDeliveries = await activeJobsSnapshot('entregas', (job) => job.status === 'pendente',
     () => db.collection('entregas').where('status', '==', 'pendente').get());
@@ -5566,15 +4715,13 @@ app.get('/api/support/operations', assertSupport, async (req, res, next) => {
       return res.json(supportOperationsCache.payload);
     }
     const activeStatuses = ['pendente', 'aceita', 'retirada'];
-    const [ridesSnap, deliveriesSnap, carRidesSnap] = await Promise.all([
+    const [ridesSnap, deliveriesSnap] = await Promise.all([
       activeJobsSnapshot('corridas', (job) => activeStatuses.includes(job.status), () => db.collection('corridas').where('status', 'in', activeStatuses).limit(100).get()),
-      activeJobsSnapshot('entregas', (job) => activeStatuses.includes(job.status), () => db.collection('entregas').where('status', 'in', activeStatuses).limit(100).get()),
-      activeJobsSnapshot('corridasCarro', (job) => CAR_LIVE_STATUSES.includes(job.status), () => db.collection('corridasCarro').where('status', 'in', CAR_LIVE_STATUSES).limit(100).get())
+      activeJobsSnapshot('entregas', (job) => activeStatuses.includes(job.status), () => db.collection('entregas').where('status', 'in', activeStatuses).limit(100).get())
     ]);
     const operations = [
       ...ridesSnap.docs.map((doc) => supportOperation('corrida', doc.id, doc.data() || {})),
-      ...deliveriesSnap.docs.map((doc) => supportOperation('entrega', doc.id, doc.data() || {})),
-      ...carRidesSnap.docs.map((doc) => supportOperation('carro', doc.id, doc.data() || {}))
+      ...deliveriesSnap.docs.map((doc) => supportOperation('entrega', doc.id, doc.data() || {}))
     ].sort((a, b) => Number(b.alertVersion || 0) - Number(a.alertVersion || 0));
     const payload = { ok: true, operations, updatedAtMs: Date.now() };
     supportOperationsCache = { payload, expiresAt: Date.now() + 60 * 1000 };
@@ -5586,10 +4733,10 @@ app.get('/api/support/operations', assertSupport, async (req, res, next) => {
 
 app.post('/api/support/alerts/:kind/:jobId/acknowledge', assertSupport, async (req, res, next) => {
   try {
-    const kind = ['entrega', 'corrida', 'carro'].includes(req.params.kind) ? req.params.kind : '';
+    const kind = ['entrega', 'corrida'].includes(req.params.kind) ? req.params.kind : '';
     const jobId = cleanText(req.params.jobId, 120);
     if (!kind || !jobId) return res.status(400).json({ error: 'alerta_invalido' });
-    const collection = kind === 'entrega' ? 'entregas' : kind === 'carro' ? 'corridasCarro' : 'corridas';
+    const collection = kind === 'entrega' ? 'entregas' : 'corridas';
     const jobRef = db.collection(collection).doc(jobId);
     let result = null;
     await db.runTransaction(async (tx) => {
@@ -5629,10 +4776,9 @@ app.post('/api/support/alerts/:kind/:jobId/acknowledge', assertSupport, async (r
 app.post('/api/support/alerts/acknowledge-all', assertSupport, async (req, res, next) => {
   try {
     const activeStatuses = ['pendente', 'aceita', 'retirada'];
-    const [ridesSnap, deliveriesSnap, carRidesSnap] = await Promise.all([
+    const [ridesSnap, deliveriesSnap] = await Promise.all([
       activeJobsSnapshot('corridas', (job) => activeStatuses.includes(job.status), () => db.collection('corridas').where('status', 'in', activeStatuses).limit(100).get()),
-      activeJobsSnapshot('entregas', (job) => activeStatuses.includes(job.status), () => db.collection('entregas').where('status', 'in', activeStatuses).limit(100).get()),
-      activeJobsSnapshot('corridasCarro', (job) => CAR_LIVE_STATUSES.includes(job.status), () => db.collection('corridasCarro').where('status', 'in', CAR_LIVE_STATUSES).limit(100).get())
+      activeJobsSnapshot('entregas', (job) => activeStatuses.includes(job.status), () => db.collection('entregas').where('status', 'in', activeStatuses).limit(100).get())
     ]);
     const batch = db.batch();
     let count = 0;
@@ -5652,7 +4798,6 @@ app.post('/api/support/alerts/acknowledge-all', assertSupport, async (req, res, 
     };
     ridesSnap.docs.forEach(markDoc);
     deliveriesSnap.docs.forEach(markDoc);
-    carRidesSnap.docs.forEach(markDoc);
     if (count > 0) {
       await batch.commit();
       emitSupportOperationsRefresh();
@@ -5667,7 +4812,7 @@ app.post('/api/support/alerts/acknowledge-all', assertSupport, async (req, res, 
 
 app.post('/api/support/operations/:kind/:jobId/finish', assertSupport, async (req, res, next) => {
   try {
-    const kind = ['entrega', 'corrida', 'carro'].includes(req.params.kind) ? req.params.kind : '';
+    const kind = ['entrega', 'corrida'].includes(req.params.kind) ? req.params.kind : '';
     const jobId = cleanText(req.params.jobId, 120);
     const reason = cleanText(req.body.reason || 'Finalizada pelo suporte MotoJa', 250);
     const requestedValue = money(req.body.valor);
@@ -5818,54 +4963,6 @@ app.post('/api/support/operations/:kind/:jobId/finish', assertSupport, async (re
       return res.json({ ok: true });
     }
 
-    if (kind === 'carro') {
-      const ref = db.collection('corridasCarro').doc(jobId);
-      let finishedDriverCpf = '';
-      await db.runTransaction(async (tx) => {
-        const snap = await tx.get(ref);
-        if (!snap.exists) {
-          const error = new Error('Corrida de carro nao encontrada.');
-          error.status = 404;
-          throw error;
-        }
-        const ride = snap.data() || {};
-        if (ride.status === 'finalizada') return;
-        const driverCpf = onlyDigits(ride.motoristaCpf);
-        finishedDriverCpf = driverCpf;
-        const driverRef = driverCpf.length === 11 ? db.collection('carroMotoristas').doc(driverCpf) : null;
-        const driverSnap = driverRef ? await tx.get(driverRef) : null;
-        const performedAtMs = timestampMs(ride.iniciadaEm) || timestampMs(ride.aceitaEm) || timestampMs(ride.criadaEm) || Date.now();
-        const performedAt = admin.firestore.Timestamp.fromMillis(performedAtMs);
-
-        if (driverCpf.length === 11) {
-          const earningEvent = driverEarningEvent('carro', ref.id, ride, performedAtMs);
-          await recordDriverEarning(tx, driverCpf, earningEvent);
-        }
-
-        tx.set(ref, {
-          status: 'finalizada',
-          finalizadaEm: performedAt,
-          realizadaEm: performedAt,
-          finalizadaPeloSuporteEm: admin.firestore.FieldValue.serverTimestamp(),
-          finalizadaPorSuporteNome: cleanText(req.supportAccount.nome, 100),
-          motivoFinalizacaoManual: reason,
-          ganhoContabilizadoEm: admin.firestore.FieldValue.serverTimestamp(),
-          motoristaLocalizacao: admin.firestore.FieldValue.delete(),
-          atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-
-        if (driverRef && driverSnap && driverSnap.exists) {
-          tx.set(driverRef, { corridaAtivaId: admin.firestore.FieldValue.delete(), corridaAtivaDesde: admin.firestore.FieldValue.delete(), atualizadoEm: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
-        }
-      });
-      clearCarDriverCache(finishedDriverCpf);
-      adminStateCache = null;
-      emitSupportOperationsRefresh();
-      await writeSupportAudit(req.supportAccountId, 'carro_finalizado_pelo_suporte', { jobId, reason })
-        .catch((error) => console.error('support audit failed', error));
-      return res.json({ ok: true });
-    }
-
     return res.status(400).json({ error: 'tipo_invalido' });
   } catch (error) {
     return next(error);
@@ -5874,12 +4971,12 @@ app.post('/api/support/operations/:kind/:jobId/finish', assertSupport, async (re
 
 app.post('/api/support/operations/:kind/:jobId/cancel', assertSupport, async (req, res, next) => {
   try {
-    const kind = ['entrega', 'corrida', 'carro'].includes(req.params.kind) ? req.params.kind : '';
+    const kind = ['entrega', 'corrida'].includes(req.params.kind) ? req.params.kind : '';
     const jobId = cleanText(req.params.jobId, 120);
     const reason = cleanText(req.body.reason || 'Cancelada pelo suporte MotoJa', 250);
     if (!kind || !jobId) return res.status(400).json({ error: 'chamado_invalido' });
 
-    const collection = kind === 'entrega' ? 'entregas' : kind === 'carro' ? 'corridasCarro' : 'corridas';
+    const collection = kind === 'entrega' ? 'entregas' : 'corridas';
     const ref = db.collection(collection).doc(jobId);
     const snap = await ref.get();
     if (!snap.exists) return res.status(404).json({ error: 'chamado_nao_encontrado' });
@@ -5908,7 +5005,7 @@ app.post('/api/support/operations/:kind/:jobId/cancel', assertSupport, async (re
 
 app.post('/api/support/operations/:kind/:jobId/reassign-to-queue', assertSupport, async (req, res, next) => {
   try {
-    const kind = ['entrega', 'corrida', 'carro'].includes(req.params.kind) ? req.params.kind : '';
+    const kind = ['entrega', 'corrida'].includes(req.params.kind) ? req.params.kind : '';
     const jobId = cleanText(req.params.jobId, 120);
     const reason = cleanText(req.body.reason || 'Devolvida para a fila pelo suporte MotoJa', 250);
     if (!kind || !jobId) return res.status(400).json({ error: 'chamado_invalido' });
@@ -6002,48 +5099,6 @@ app.post('/api/support/operations/:kind/:jobId/reassign-to-queue', assertSupport
       if (reaberta) notifyDriversAboutDelivery(jobId, reaberta)
         .catch((error) => console.error('support requeue push failed', jobId, error?.message));
       await writeSupportAudit(req.supportAccountId, 'entrega_devolvida_para_fila', { jobId, previousDriverCpf, reason })
-        .catch((error) => console.error('support audit failed', error));
-      return res.json({ ok: true });
-    }
-
-    if (kind === 'carro') {
-      const ref = db.collection('corridasCarro').doc(jobId);
-      let previousDriverCpf = '';
-      await db.runTransaction(async (tx) => {
-        const snap = await tx.get(ref);
-        if (!snap.exists) throw new Error('Corrida de carro nao encontrada.');
-        const ride = snap.data() || {};
-        if (['finalizada', 'cancelada'].includes(ride.status)) {
-          throw new Error('Corrida ja foi finalizada ou cancelada.');
-        }
-        previousDriverCpf = onlyDigits(ride.motoristaCpf);
-        tx.update(ref, {
-          status: 'pendente',
-          motorista: admin.firestore.FieldValue.delete(),
-          motoristaCpf: admin.firestore.FieldValue.delete(),
-          motoristaTelefone: admin.firestore.FieldValue.delete(),
-          motoristaFoto: admin.firestore.FieldValue.delete(),
-          aceitaEm: admin.firestore.FieldValue.delete(),
-          motoristaChegouEm: admin.firestore.FieldValue.delete(),
-          iniciadaEm: admin.firestore.FieldValue.delete(),
-          motoristaLocalizacao: admin.firestore.FieldValue.delete(),
-          localizacaoAtualizadaEm: admin.firestore.FieldValue.delete(),
-          reabertaEm: admin.firestore.FieldValue.serverTimestamp(),
-          motivoReabertura: `Suporte (${cleanText(req.supportAccount.nome, 80)}): ${reason}`,
-          atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-        });
-        if (previousDriverCpf.length === 11) {
-          tx.set(db.collection('carroMotoristas').doc(previousDriverCpf), {
-            corridaAtivaId: admin.firestore.FieldValue.delete(),
-            corridaAtivaDesde: admin.firestore.FieldValue.delete(),
-            atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        }
-      });
-      clearCarDriverCache(previousDriverCpf);
-      adminStateCache = null;
-      emitSupportOperationsRefresh();
-      await writeSupportAudit(req.supportAccountId, 'carro_devolvido_para_fila', { jobId, previousDriverCpf, reason })
         .catch((error) => console.error('support audit failed', error));
       return res.json({ ok: true });
     }
@@ -6180,13 +5235,11 @@ app.get('/api/admin/state', assertOwner, async (_req, res, next) => {
     }
     const full = _req.query?.full === '1';
     const small = { fullReloadMs: 30 * 60 * 1000, force: full };
-    const [corridas, corridasCarro, entregas, motoboys, carroMotoristas, depositos, recuperacoesSenhaEmpresa, empresasRaw, eventosFunil, contasSuporteList] = await Promise.all([
+    const [corridas, entregas, motoboys, depositos, recuperacoesSenhaEmpresa, empresasRaw, eventosFunil, contasSuporteList] = await Promise.all([
       // As corridas mais recentes (antes pegava 500 quaisquer, sem ordem).
       adminCollection('corridas', { limit: 500, orderField: 'criadaEm', updatedField: 'atualizadaEm', force: full }),
-      adminCollection('corridasCarro', { limit: 300, orderField: 'criadaEm', updatedField: 'atualizadaEm', force: full }),
       adminCollection('entregas', { limit: 500, orderField: 'criadaEm', updatedField: 'atualizadaEm', force: full }),
       adminCollection('motoboys', { limit: 500, updatedField: 'atualizadoEm', ...small }),
-      adminCollection('carroMotoristas', { limit: 300, updatedField: 'atualizadoEm', ...small }),
       adminCollection('depositos', { limit: 300, orderField: 'criadaEm', updatedField: 'atualizadaEm', fullReloadMs: 60 * 60 * 1000, force: full }),
       adminCollection('recuperacoesSenhaEmpresa', { limit: 200, ...small }),
       adminCollection('empresas', { limit: 500, updatedField: 'atualizadaEm', ...small }),
@@ -6194,12 +5247,6 @@ app.get('/api/admin/state', assertOwner, async (_req, res, next) => {
       adminCollection('contasSuporte', { limit: 100, ...small }).catch(() => [])
     ]);
     const ttl = full ? 0 : 15 * 60 * 1000;
-    const planosAtivados = await adminCached('planosAtivados', ttl, () => db.collection('planosAtivados').where('ativadoEmMs', '>=', Date.now() - 31 * 86400000).limit(300).get()
-      .then((snapshot) => snapshot.docs.map((doc) => serializeFirestore({ id: doc.id, ...doc.data() })).sort((a, b) => Number(b.ativadoEmMs || 0) - Number(a.ativadoEmMs || 0))))
-      .catch((error) => { console.error('plan activations load failed', error); return []; });
-    const indicacoes = await adminCached('indicacoes', ttl, () => db.collection('indicacoes').where('qualificadaEmMs', '>=', Date.now() - 62 * 86400000).limit(1000).get()
-      .then((snapshot) => snapshot.docs.map((doc) => serializeFirestore({ id: doc.id, ...doc.data() }))))
-      .catch((error) => { console.error('referrals load failed', error); return []; });
     const avaliacoes = await adminCollection('avaliacoesMotoboy', { limit: 300, orderField: 'criadoEmMs', updatedField: 'criadoEmMs', numeric: true, force: full })
       .catch((error) => { console.error('ratings load failed', error); return []; });
     const clientesCadastrados = await adminCached('clientesCadastrados', ttl, () => customerSignupCounts()).catch((error) => {
@@ -6214,66 +5261,9 @@ app.get('/api/admin/state', assertOwner, async (_req, res, next) => {
     for (const motoboy of motoboys) motoboy.mercadoPagoConectado = !!motoboy.mercadoPago?.accessToken;
     // Versao e prazo do termo do motoboy: o painel mostra quem ja aceitou a versao atual.
     const termoMotoboy = driverTermsStatus({});
-    const payload = withoutSecrets({ ok: true, corridas, corridasCarro, entregas, motoboys, carroMotoristas, depositos, recuperacoesSenhaEmpresa, empresas, eventosFunil, contasSuporte, clientesCadastrados, planosAtivados, avaliacoes, indicacoes, termoMotoboy });
+    const payload = withoutSecrets({ ok: true, corridas, entregas, motoboys, depositos, recuperacoesSenhaEmpresa, empresas, eventosFunil, contasSuporte, clientesCadastrados, avaliacoes, termoMotoboy });
     adminStateCache = { payload, expiresAt: Date.now() + ADMIN_STATE_CACHE_MS };
     return res.json(payload);
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Dono escolhe (ou tira) o motoboy que roda sozinho as entregas de um plano ativado.
-app.post('/api/admin/plans/:key/driver', assertOwner, async (req, res, next) => {
-  try {
-    const key = String(req.params.key || '');
-    if (!/^\d{10,11}_[0-9a-z-]{8,40}$/i.test(key)) return res.status(400).json({ error: 'plano_invalido' });
-    const cpf = onlyDigits(req.body.cpf);
-    if (cpf && cpf.length !== 11) return res.status(400).json({ error: 'cpf_invalido', message: 'Digite os 11 numeros do CPF do motoboy.' });
-    const mirrorRef = planActivationRef(key);
-    const mirrorSnap = await mirrorRef.get();
-    if (!mirrorSnap.exists) return res.status(404).json({ error: 'plano_nao_encontrado' });
-    const mirror = mirrorSnap.data() || {};
-    let driver = null;
-    if (cpf) {
-      const driverSnap = await db.collection('motoboys').doc(cpf).get();
-      driver = driverSnap.exists ? driverSnap.data() || {} : null;
-      if (!driver) return res.status(404).json({ error: 'motoboy_nao_encontrado', message: 'Nao encontrei motoboy com esse CPF.' });
-      if (driver.status === 'bloqueado') return res.status(409).json({ error: 'motoboy_bloqueado', message: 'Esse motoboy esta bloqueado.' });
-    }
-    const assignment = cpf
-      ? { motoboyExclusivoCpf: cpf, motoboyExclusivoNome: cleanText(driver.nome || '', 80), motoboyExclusivoTelefone: onlyDigits(driver.telefone), motoboyExclusivoDefinidoEm: admin.firestore.FieldValue.serverTimestamp() }
-      : { motoboyExclusivoCpf: admin.firestore.FieldValue.delete(), motoboyExclusivoNome: admin.firestore.FieldValue.delete(), motoboyExclusivoTelefone: admin.firestore.FieldValue.delete(), motoboyExclusivoDefinidoEm: admin.firestore.FieldValue.delete() };
-    const batch = db.batch();
-    batch.set(mirrorRef, assignment, { merge: true });
-    if (mirror.empresaId && mirror.planoDocId) {
-      batch.set(db.collection('empresas').doc(mirror.empresaId).collection('planosDiarios').doc(mirror.planoDocId), assignment, { merge: true });
-    }
-    // Entregas do plano que ainda estao esperando motoboy passam a seguir a escolha.
-    const pending = await db.collection('entregas').where('planoAtivacaoChave', '==', key).limit(200).get();
-    const updatedIds = [];
-    pending.docs.forEach((doc) => {
-      if (doc.data()?.status !== 'pendente') return;
-      batch.set(doc.ref, cpf
-        ? { motoboyExclusivoCpf: cpf, motoboyExclusivoNome: assignment.motoboyExclusivoNome, atualizadaEm: admin.firestore.FieldValue.serverTimestamp() }
-        : { motoboyExclusivoCpf: admin.firestore.FieldValue.delete(), motoboyExclusivoNome: admin.firestore.FieldValue.delete(), atualizadaEm: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      updatedIds.push(doc.id);
-    });
-    await batch.commit();
-    adminStateCache = null;
-    // Motoboy fixo: as que estavam esperando ja ficam com ele (aceite automatico + aviso).
-    let acceptedDeliveries = 0;
-    if (cpf) {
-      for (const id of updatedIds) {
-        const auto = await autoAcceptPlanDelivery(id).catch((error) => {
-          console.error('plan auto accept failed', id, error);
-          return { accepted: false };
-        });
-        if (!auto.accepted) continue;
-        acceptedDeliveries += 1;
-        notifyDriversAboutDelivery(id, auto.delivery, { onlyReserved: true }).catch((error) => console.error('push plan driver failed', id, error));
-      }
-    }
-    return res.json({ ok: true, motoboy: cpf ? { cpf, nome: assignment.motoboyExclusivoNome } : null, entregasAtualizadas: updatedIds.length, entregasAceitas: acceptedDeliveries });
   } catch (error) {
     return next(error);
   }
@@ -6560,53 +5550,6 @@ app.post('/api/admin/drivers/:cpf/unblock', assertOwner, async (req, res, next) 
   }
 });
 
-app.post('/api/admin/car/drivers/:cpf/approve', assertOwner, async (req, res, next) => {
-  try {
-    const cpf = onlyDigits(req.params.cpf);
-    const ref = db.collection('carroMotoristas').doc(cpf);
-    const snap = await ref.get();
-    if (!snap.exists) return res.status(404).json({ error: 'cadastro_carro_nao_encontrado' });
-    const car = snap.data() || {};
-    if (!car.modelo || !car.ano || !car.placa || !car.cor || !validDriverDocument(car.crlvFoto) || !validDriverPhoto(car.fotoCarro)) {
-      return res.status(409).json({ error: 'cadastro_carro_incompleto', message: 'Modelo, ano, placa, cor e fotos sao obrigatorios.' });
-    }
-    await ref.set({
-      status: 'aprovado',
-      motivoBloqueio: admin.firestore.FieldValue.delete(),
-      aprovadoEm: admin.firestore.FieldValue.serverTimestamp(),
-      aprovadoPor: 'dono',
-      atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-    clearCarDriverCache(cpf);
-    adminStateCache = null;
-    return res.json({ ok: true });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/admin/car/drivers/:cpf/block', assertOwner, async (req, res, next) => {
-  try {
-    const cpf = onlyDigits(req.params.cpf);
-    const motivo = cleanText(req.body.reason || 'Bloqueado pelo dono', 180);
-    const ref = db.collection('carroMotoristas').doc(cpf);
-    const snap = await ref.get();
-    if (!snap.exists) return res.status(404).json({ error: 'cadastro_carro_nao_encontrado' });
-    await ref.set({
-      status: 'bloqueado',
-      online: false,
-      motivoBloqueio: motivo,
-      bloqueadoEm: admin.firestore.FieldValue.serverTimestamp(),
-      atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-    clearCarDriverCache(cpf);
-    adminStateCache = null;
-    return res.json({ ok: true });
-  } catch (error) {
-    return next(error);
-  }
-});
-
 // ---------- Login seguro do motoboy (chave por celular + codigo no WhatsApp) ----------
 const driverSessionsApi = createDriverSessions({
   db,
@@ -6778,22 +5721,18 @@ app.post('/api/drivers/:cpf/excluir-conta', authLimiter, async (req, res, next) 
     const cpf = onlyDigits(req.params.cpf);
     if (cpf.length !== 11) return res.status(400).json({ error: 'driverCpf_invalido' });
     await getDriverWithProof(cpf, req.body, { requireSession: true });
-    const [corridas, entregas, corridasCarro, repasses] = await Promise.all([
+    const [corridas, entregas, repasses] = await Promise.all([
       activeJobsSnapshot('corridas', (job) => onlyDigits(job.motoboyCpf) === cpf && ['aceita', 'retirada'].includes(job.status), () => db.collection('corridas').where('motoboyCpf', '==', cpf).where('status', 'in', ['aceita', 'retirada']).limit(1).get()),
       activeJobsSnapshot('entregas', (job) => onlyDigits(job.motoboyCpf) === cpf && ['aceita', 'retirada'].includes(job.status), () => db.collection('entregas').where('motoboyCpf', '==', cpf).where('status', 'in', ['aceita', 'retirada']).limit(1).get()),
-      activeJobsSnapshot('corridasCarro', (job) => onlyDigits(job.motoristaCpf) === cpf && ['aceita', 'motorista_chegou', 'em_andamento'].includes(job.status), () => db.collection('corridasCarro').where('motoristaCpf', '==', cpf).where('status', 'in', ['aceita', 'motorista_chegou', 'em_andamento']).limit(1).get()),
       db.collection('repassesMotoboy').where('motoboyCpf', '==', cpf).where('status', '==', 'a_pagar').limit(1).get()
     ]);
-    if (!corridas.empty || !entregas.empty || !corridasCarro.empty) {
+    if (!corridas.empty || !entregas.empty) {
       return res.status(409).json({ error: 'exclusao_bloqueada', message: 'Você tem corrida ou entrega em andamento. Termine antes de excluir a conta.' });
     }
     if (!repasses.empty) {
       return res.status(409).json({ error: 'exclusao_bloqueada', message: 'Você ainda tem repasse a receber. Espere o pagamento antes de excluir a conta.' });
     }
-    // Cadastro de carro (CarroJá) do mesmo CPF: documentos e fotos saem junto.
-    await db.collection('carroMotoristas').doc(cpf).delete();
     await db.collection('motoboys').doc(cpf).delete();
-    clearCarDriverCache(cpf);
     clearDriverProofCache(cpf);
     adminStateCache = null;
     return res.json({ ok: true });
@@ -6960,139 +5899,6 @@ app.post('/api/drivers/register', authLimiter, async (req, res, next) => {
   }
 });
 
-app.post('/api/drivers/:cpf/car/status', authLimiter, async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.params.cpf);
-    const driver = await getDriverWithProof(driverCpf, req.body);
-    const car = await getCarDriverProfile(driverCpf, driver);
-    return res.json({ ok: true, carDriver: publicCarDriver(driver, driverCpf, car) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/drivers/:cpf/car/register', authLimiter, async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.params.cpf);
-    const driver = await getDriverWithProof(driverCpf, req.body);
-    const previous = await getCarDriverProfile(driverCpf, driver);
-    const modelo = cleanText(req.body.modelo, 80);
-    const ano = onlyDigits(req.body.ano).slice(0, 4);
-    const placa = cleanText(req.body.placa, 8).toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const cor = cleanText(req.body.cor, 40);
-    const cidadeBase = cleanText(req.body.cidadeBase, 80);
-    const fotoCarro = validDriverPhoto(req.body.fotoCarro);
-    const crlvFoto = validDriverDocument(req.body.crlvFoto);
-    if (!modelo || !/^(19|20)\d{2}$/.test(ano) || placa.length < 7 || !cor || !cidadeBase || !fotoCarro || !crlvFoto) {
-      return res.status(400).json({
-        error: 'dados_carro_invalidos',
-        message: 'Preencha modelo, ano, placa, cor, cidade e envie as fotos do carro e do CRLV.'
-      });
-    }
-    const changed = [modelo, ano, placa, cor, cidadeBase, fotoCarro, crlvFoto]
-      .some((value, index) => String(value) !== String([
-        previous.modelo, previous.ano, previous.placa, previous.cor,
-        previous.cidadeBase, previous.fotoCarro, previous.crlvFoto
-      ][index] || ''));
-    const status = changed || carDriverStatus(previous) === 'nao_cadastrado'
-      ? 'aguardando_aprovacao'
-      : carDriverStatus(previous);
-    const car = {
-      modelo,
-      ano,
-      placa,
-      cor,
-      cidadeBase,
-      fotoCarro,
-      crlvFoto,
-      status,
-      online: status === 'aprovado' && previous.online === true,
-      motoristaCpf: driverCpf,
-      motoristaNome: cleanText(driver.nome, 80),
-      motoristaTelefone: onlyDigits(driver.telefone).slice(0, 11),
-      cadastradoEm: previous.cadastradoEm || admin.firestore.FieldValue.serverTimestamp(),
-      atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-    };
-    await db.collection('carroMotoristas').doc(driverCpf).set(car, { merge: true });
-    clearCarDriverCache(driverCpf);
-    adminStateCache = null;
-    sendEvolutionText(OWNER_WHATSAPP, `Nexus CarroJa: ${driver.nome || 'Motorista'} cadastrou o carro ${modelo} ${placa}. Confira e aprove no Painel do Dono.`)
-      .catch((error) => console.error('car registration whatsapp failed', error));
-    return res.status(201).json({ ok: true, carDriver: publicCarDriver({ ...driver, carro: car }, driverCpf) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/drivers/:cpf/car/online', authLimiter, async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.params.cpf);
-    const driver = await getApprovedCarDriver(driverCpf, req.body);
-    const online = req.body.online === true;
-    if (online && !driver.mercadoPago?.accessToken) {
-      return res.status(409).json({
-        error: 'motorista_sem_mercado_pago',
-        message: 'Conecte sua conta Mercado Pago no Painel do Motoboy antes de ficar online para corridas de carro.'
-      });
-    }
-    await db.collection('carroMotoristas').doc(driverCpf).set({
-      online,
-      onlineAtualizadoEm: admin.firestore.FieldValue.serverTimestamp(),
-      atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-    clearCarDriverCache(driverCpf);
-    return res.json({ ok: true, online });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/drivers/:cpf/car/jobs', createRideLimiter, async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.params.cpf);
-    const driver = await getApprovedCarDriver(driverCpf, req.body);
-    const scope = req.body.scope === 'mine' ? 'mine' : 'pending';
-    if (scope === 'pending' && driver.carro?.online !== true) {
-      return res.json({ ok: true, jobs: [], carDriver: publicCarDriver(driver, driverCpf) });
-    }
-    let snapshot;
-    // Antes "minhas" lia ate 25 corridas do motorista (tambem as antigas) a cada 20 s.
-    if (scope === 'mine') {
-      snapshot = await activeJobsSnapshot('corridasCarro', (job) => onlyDigits(job.motoristaCpf) === driverCpf && job.status !== 'pendente',
-        () => db.collection('corridasCarro').where('motoristaCpf', '==', driverCpf).limit(25).get());
-    } else {
-      snapshot = await activeJobsSnapshot('corridasCarro', (job) => job.status === 'pendente',
-        () => db.collection('corridasCarro').where('status', '==', 'pendente').limit(25).get());
-    }
-    const allowedMine = new Set(['aceita', 'motorista_chegou', 'em_andamento']);
-    const jobs = snapshot.docs
-      .map((doc) => ({ id: doc.id, ...serializeFirestore(doc.data()) }))
-      .filter((job) => scope === 'pending' ? job.status === 'pendente' : allowedMine.has(job.status))
-      .sort((a, b) => Number(b.criadaEm?.seconds || 0) - Number(a.criadaEm?.seconds || 0))
-      .map((job) => ({
-        id: job.id,
-        status: job.status,
-        origem: job.origemEncontrada || job.origem,
-        destino: job.destinoEncontrado || job.destino,
-        cidadeOperacao: job.cidadeOperacao || '',
-        observacao: job.observacao || '',
-        km: Number(job.km || 0),
-        valor: money(job.valor),
-        motoristaRecebe: money(job.driverAmount || carRideSplit(job.valor).driverAmount),
-        tarifaLabel: job.tarifaLabel || '',
-        pagamentoModo: job.pagamentoModo || 'pix',
-        pagamentoStatus: String(job.pagamento?.status || ''),
-        pagamentoAprovado: job.pagamento?.status === 'approved' && job.pagamento?.valido === true,
-        passageiro: scope === 'mine' ? cleanText(job.passageiroNome, 80) : '',
-        passageiroTelefone: scope === 'mine' ? onlyDigits(job.passageiroTelefone).slice(0, 11) : '',
-        criadaEm: job.criadaEm || null
-      }));
-    return res.json({ ok: true, jobs, carDriver: publicCarDriver(driver, driverCpf) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
 app.post('/api/drivers/:cpf/cities/status', async (req, res, next) => {
   try {
     const driverCpf = onlyDigits(req.params.cpf);
@@ -7106,27 +5912,6 @@ app.post('/api/drivers/:cpf/cities/status', async (req, res, next) => {
 
 // Leitura reserva do endereco na foto da nota: o celular do motoboy tenta primeiro.
 // Usa o Gemini so com a chave Free Tier ativa no painel e dentro do limite gratis; depois para.
-app.post('/api/drivers/:cpf/ler-nota', createRideLimiter, async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.params.cpf);
-    if (driverCpf.length !== 11) return res.status(400).json({ error: 'driverCpf_invalido' });
-    await getDriverWithProof(driverCpf, req.body);
-    const match = String(req.body?.imagem || '').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
-    if (!match || match[2].length > 2500000) return res.status(400).json({ error: 'foto_invalida', message: 'Foto inválida. Tire outra foto da nota ou digite o endereço.' });
-    const settings = await supportAutomation.config();
-    const naoLeu = 'Não consegui ler o endereço na foto. Tente de novo mais perto e com luz, ou digite o endereço.';
-    if (!settings.geminiEnabled || !settings.geminiFreeTierConfirmed || !settings.geminiKeyEncrypted) {
-      return res.status(503).json({ error: 'leitura_reserva_desligada', message: naoLeu });
-    }
-    const result = await receiptReader.read({ apiKey: decryptSecretSafe(settings.geminiKeyEncrypted), model: settings.geminiModel || GEMINI_DEFAULT_MODEL, image: { mimeType: match[1], data: match[2] } });
-    if (result.enderecos.length) return res.json({ ok: true, enderecos: result.enderecos });
-    const limite = result.reason === 'quota' || result.reason === 'local_limit';
-    return res.status(limite ? 429 : 422).json({ error: limite ? 'leitura_reserva_sem_limite' : 'endereco_nao_lido', message: limite ? 'A leitura reserva atingiu o limite grátis de hoje. Digite o endereço da nota.' : naoLeu });
-  } catch (error) {
-    return next(error);
-  }
-});
-
 // A cidade agora vem do GPS (location-city); a escolha manual antiga nao muda mais nada.
 app.post('/api/drivers/:cpf/cities', async (req, res, next) => {
   try {
@@ -7256,14 +6041,8 @@ app.post('/api/drivers/:cpf/sos', async (req, res, next) => {
     const city = acao === 'ok' ? anterior.city : sosCity(point, driver);
     const job = acao === 'sos' ? await driverActiveJobText(cpf).catch(() => '') : '';
     const text = sosMessage({ acao, driver, point, accuracy, job, sosEmMs: anterior?.emMs });
-    const settings = await supportAutomation.config().catch(() => ({}));
-    const group = await whatsappGroupFor(city, settings).catch(() => '');
     let enviado = false;
     let destino = '';
-    if (group) {
-      enviado = (await sendEvolutionText(group, text).catch(() => ({ sent: false }))).sent === true;
-      if (enviado) destino = 'grupo';
-    }
     if (!enviado && OWNER_WHATSAPP) {
       enviado = (await sendEvolutionText(OWNER_WHATSAPP, text).catch(() => ({ sent: false }))).sent === true;
       if (enviado) destino = 'dono';
@@ -7357,10 +6136,6 @@ app.post('/api/drivers/:cpf/earnings/summary', async (req, res, next) => {
     if (driverCpf.length !== 11) return res.status(400).json({ error: 'driverCpf_invalido' });
     const driverDados = await getDriverWithProof(driverCpf, req.body);
     await initializeDriverEarnings(driverCpf);
-    await Promise.race([
-      sincronizarGanhosFood(driverCpf, driverDados).catch((error) => console.error('food ganho failed', error?.message)),
-      new Promise((ok) => setTimeout(ok, 4000))
-    ]);
     // Saldo com o app so na tela de Ganhos (a tela inicial confere o resumo a cada 2 min).
     const saldoApp = req.body.saldo === true ? await driverDebtSummary(driverCpf).catch(() => null) : undefined;
 
@@ -7501,26 +6276,6 @@ function earningHistoryItem(docSnap) {
 }
 
 // Consulta pequena para encerrar o alarme local por estado confirmado no servidor.
-// Pedidos do Food ainda livres para este motoboy (para o alerta contínuo). Guarda 3 s por motoboy,
-// porque o app confere a cada 3 s.
-const foodAbertasCache = new Map();
-async function foodAbertasPara(cpf, driver) {
-  const cached = foodAbertasCache.get(cpf);
-  if (cached && Date.now() - cached.at < 3000) return cached.ids;
-  let ids = new Map();
-  if (foodConfigurado() && driver.status === 'ativo') {
-    try {
-      const r = await chamarFood('deliveries', motoboyParaFood(cpf, driver, { cidade: canonicalRideCity(driver.cidadeGps, 'conchal'), recebeEntregas: driverServices(driver).entrega }));
-      ids = new Map((r.deliveries || []).filter((d) => !d.mine && d.status === 'pronto').map((d) => [d.id, Number(d.callUntil) > Date.now() ? Number(d.callUntil) : Date.now() + FOOD_OFFER_MS]));
-    } catch (error) {
-      console.warn('food call alerts failed', error?.message);
-    }
-  }
-  foodAbertasCache.set(cpf, { at: Date.now(), ids });
-  if (foodAbertasCache.size > 2000) foodAbertasCache.delete(foodAbertasCache.keys().next().value);
-  return ids;
-}
-
 app.post('/api/drivers/:cpf/call-alerts', async (req, res, next) => {
   try {
     const cpf = onlyDigits(req.params.cpf);
@@ -7531,17 +6286,13 @@ app.post('/api/drivers/:cpf/call-alerts', async (req, res, next) => {
     const available = driverAvailability.state(cpf).available;
     if (!available) return res.json({ ok: true, available: false, offers: [] });
     let offers;
-    const temFood = Array.isArray(req.body.offers) && req.body.offers.some((o) => pedidoDaOferta(o?.id));
-    const foodAbertas = temFood ? await foodAbertasPara(cpf, driver) : new Map();
     try {
       offers = await reconcileCallOffers(req.body.offers, {
         expiry: driverCallExpiry,
         load: async (kind, id) => {
-          const pedidoFood = kind === 'deliveries' ? pedidoDaOferta(id) : null;
-          if (pedidoFood) return foodAbertas.has(pedidoFood) ? { status: 'pendente', expiraEmMs: foodAbertas.get(pedidoFood), food: true } : null;
           return offerDoc(kind === 'deliveries' ? 'entregas' : 'corridas', id);
         },
-        allowed: (kind, job) => job.food === true || !job.motoboyExclusivoCpf && job.tipo !== 'servico_exclusivo' &&
+        allowed: (kind, job) => !job.motoboyExclusivoCpf && job.tipo !== 'servico_exclusivo' &&
           (kind === 'rides' ? driverWantsRide(driver, job) : !deliveryReservedForOther(job, cpf) && driverWantsDeliveryIn(driver, deliveryOperatingCity(job)))
       });
     } catch (error) {
@@ -7610,7 +6361,7 @@ app.post('/api/drivers/:cpf/jobs', async (req, res, next) => {
         : openDocs.filter((docSnap) => {
           const delivery = docSnap.data();
           if (deliveryReservedForOther(delivery, driverCpf)) return false;
-          // A entrega do plano reservada para ele aparece em qualquer cidade (e mesmo com Entregas desligado).
+          // A entrega reservada para ele aparece em qualquer cidade (e mesmo com Entregas desligado).
           return onlyDigits(delivery.motoboyExclusivoCpf) === driverCpf || (services.entrega && enabledCities[deliveryOperatingCity(delivery)]);
         });
     }
@@ -7619,32 +6370,6 @@ app.post('/api/drivers/:cpf/jobs', async (req, res, next) => {
       return scope === 'pending' ? publicPendingJob(item) : privateDriverJob(item);
     })).slice(0, 30);
     return res.json({ ok: true, jobs });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Planos em que o dono reservou este motoboy, para a contagem no app do motoboy.
-app.post('/api/drivers/:cpf/plans', async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.params.cpf);
-    if (driverCpf.length !== 11) return res.status(400).json({ error: 'driverCpf_invalido' });
-    await getDriverWithProof(driverCpf, req.body);
-    const now = Date.now();
-    const guardado = driverPlansCache.get(driverCpf);
-    const snapshot = guardado && now - guardado.at < DRIVER_SUMMARY_CACHE_MS
-      ? guardado.snapshot
-      : await db.collection('planosAtivados').where('motoboyExclusivoCpf', '==', driverCpf).limit(20).get();
-    if (!guardado || guardado.snapshot !== snapshot) {
-      driverPlansCache.set(driverCpf, { at: now, snapshot });
-      if (driverPlansCache.size > 3000) driverPlansCache.delete(driverPlansCache.keys().next().value);
-    }
-    const plans = snapshot.docs
-      .map((doc) => doc.data() || {})
-      .filter((plan) => Number(plan.expiraEmMs || 0) > now)
-      .map((plan) => ({ empresa: plan.empresa || 'Empresa', tipo: plan.tipo === 'meio_periodo' ? 'meio_periodo' : 'diario', ativadoEmMs: Number(plan.ativadoEmMs || 0), expiraEmMs: Number(plan.expiraEmMs || 0) }))
-      .sort((a, b) => a.expiraEmMs - b.expiraEmMs);
-    return res.json({ ok: true, plans, now });
   } catch (error) {
     return next(error);
   }
@@ -7993,7 +6718,6 @@ app.post('/api/customers/register', authLimiter, async (req, res, next) => {
     const password = String(req.body.password || '');
     const deviceId = validDeviceId(req.body.deviceId);
     const verificationToken = String(req.body.verificationToken || '').trim();
-    const indicacao = normalizeReferralCode(req.body.indicacao);
     if (!nome || telefoneCliente.length < 10 || !validCpf(cpf) || !birth || !fotoCliente || password.length < 6 || !deviceId) {
       return res.status(400).json({ error: 'dados_cliente_invalidos', message: 'Preencha nome, CPF valido, nascimento, foto e senha com pelo menos 6 caracteres.' });
     }
@@ -8021,11 +6745,10 @@ app.post('/api/customers/register', authLimiter, async (req, res, next) => {
     };
     let registrationError = null;
     await db.runTransaction(async (tx) => {
-      const [freshOtpSnap, cpfSnap, customerSnap, referralSnap] = await Promise.all([
+      const [freshOtpSnap, cpfSnap, customerSnap] = await Promise.all([
         tx.get(otpRef),
         tx.get(cpfRef),
-        tx.get(customerRef),
-        indicacao ? tx.get(db.collection('codigosIndicacao').doc(indicacao)) : Promise.resolve(null)
+        tx.get(customerRef)
       ]);
       const freshOtp = freshOtpSnap.data() || {};
       if (!freshOtpSnap.exists || !freshOtp.verified || freshOtp.verificationExpiresAtMs < Date.now() || !safeEqual(hashSecret(verificationToken), freshOtp.verificationTokenHash || '')) {
@@ -8036,13 +6759,6 @@ app.post('/api/customers/register', authLimiter, async (req, res, next) => {
       if (cpfSnap.exists && cpfOwnerId !== telefoneCliente) {
         registrationError = { status: 409, code: 'cpf_ja_cadastrado', message: 'Este CPF já possui cadastro. Use a tela de login.' };
         return;
-      }
-      // Indique e ganhe: so vale para cadastro novo e nunca para o proprio cliente.
-      const referrerId = String(referralSnap?.data()?.customerId || '');
-      const firstSignup = !customerSnap.data()?.cadastradaEm;
-      if (referrerId && referrerId !== telefoneCliente && firstSignup && !customerSnap.data()?.indicadoPor) {
-        customerData.indicadoPor = referrerId;
-        customerData.indicadoEmMs = Date.now();
       }
       tx.set(customerRef, customerData, { merge: true });
       tx.set(cpfRef, {
@@ -8299,7 +7015,7 @@ app.get('/api/customers/me/rides', createRideLimiter, async (req, res, next) => 
   }
 });
 
-// ---------- Menu do cliente: Motoristas e Indique e ganhe ----------
+// ---------- Menu do cliente: Motoristas ----------
 // Lista "Nossos motoboys": so para cliente com cadastro e so quem esta Disponivel
 // agora. A foto sai por um link que vale 10 minutos (sem expor CPF ou telefone).
 const PUBLIC_PHOTO_SECRET = crypto.randomBytes(24).toString('hex');
@@ -8356,86 +7072,6 @@ app.get('/api/drivers/public/:id/photo', mapLimiter, async (req, res, next) => {
     res.set('cache-control', 'private, max-age=600');
     res.set('cross-origin-resource-policy', 'cross-origin');
     return res.type(type).send(Buffer.from(data, 'base64'));
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Codigo de indicacao do cliente (criado na primeira vez, sem repetir entre clientes).
-async function customerReferralCode(customerRef, customer = {}) {
-  if (customer.codigoIndicacao) return customer.codigoIndicacao;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const code = referralCode(customerRef.id, attempt);
-    const codeRef = db.collection('codigosIndicacao').doc(code);
-    const claimed = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(codeRef);
-      if (snap.exists && snap.data()?.customerId !== customerRef.id) return false;
-      tx.set(codeRef, { customerId: customerRef.id, criadoEmMs: Date.now() });
-      tx.set(customerRef, { codigoIndicacao: code }, { merge: true });
-      return true;
-    });
-    if (claimed) return code;
-  }
-  throw Object.assign(new Error('Nao consegui criar seu codigo agora.'), { status: 503 });
-}
-
-// Amigo indicado fez a primeira corrida finalizada: vale 1 participacao no sorteio do mes.
-async function qualifyReferral(customerId) {
-  const customerRef = db.collection('clientes').doc(String(customerId || ''));
-  const customer = (await customerRef.get()).data() || {};
-  if (!customer.indicadoPor || customer.indicacaoQualificadaEmMs) return false;
-  const finished = await db.collection('corridas').where('telefoneCliente', '==', customerRef.id).where('status', '==', 'finalizada').limit(1).get();
-  if (finished.empty) return false;
-  const referrerRef = db.collection('clientes').doc(customer.indicadoPor);
-  return db.runTransaction(async (tx) => {
-    const [fresh, referrer] = await Promise.all([tx.get(customerRef), tx.get(referrerRef)]);
-    if (fresh.data()?.indicacaoQualificadaEmMs || !referrer.exists) return false;
-    const now = Date.now();
-    tx.set(customerRef, { indicacaoQualificadaEmMs: now }, { merge: true });
-    tx.set(referrerRef, { indicacoesQualificadas: admin.firestore.FieldValue.increment(1) }, { merge: true });
-    tx.set(db.collection('indicacoes').doc(customerRef.id), {
-      indicadorId: referrerRef.id, indicadorNome: cleanText(referrer.data()?.nome || 'Cliente', 80),
-      indicadoNome: cleanText(fresh.data()?.nome || 'Cliente', 80), indicadoFinal: customerRef.id.slice(-4),
-      qualificadaEmMs: now, mes: monthKey(now)
-    });
-    return true;
-  });
-}
-
-async function qualifyReferralFromRide(rideId) {
-  const ride = (await db.collection('corridas').doc(String(rideId || '')).get()).data() || {};
-  if (ride.status === 'finalizada' && ride.telefoneCliente) await qualifyReferral(onlyDigits(ride.telefoneCliente));
-}
-
-// Tela "Indique e ganhe": codigo, link e amigos indicados.
-app.get('/api/customers/me/referral', createRideLimiter, async (req, res, next) => {
-  try {
-    const header = String(req.header('authorization') || '');
-    const token = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
-    if (!token) return res.status(401).json({ error: 'cliente_login_obrigatorio' });
-    const session = await findCustomerSession(token);
-    if (!session || !customerProfileComplete(session.customer)) return res.status(401).json({ error: 'sessao_cliente_invalida' });
-    const codigo = await customerReferralCode(session.customerSnap.ref, session.customer);
-    const invited = await db.collection('clientes').where('indicadoPor', '==', session.customerId).limit(50).get();
-    let checks = 0;
-    const amigos = [];
-    for (const doc of invited.docs) {
-      const data = doc.data() || {};
-      let qualificadaEmMs = Number(data.indicacaoQualificadaEmMs || 0);
-      if (!qualificadaEmMs && checks < 10) {
-        checks += 1;
-        if (await qualifyReferral(doc.id).catch(() => false)) qualificadaEmMs = Date.now();
-      }
-      amigos.push({ nome: String(data.nome || 'Amigo').split(/\s+/)[0], andou: !!qualificadaEmMs, desdeMs: Number(data.indicadoEmMs || 0), qualificadaEmMs });
-    }
-    amigos.sort((a, b) => b.desdeMs - a.desdeMs);
-    const mes = monthKey();
-    const base = process.env.APP_BASE_URL ? appUrl('/') : 'https://nexusmotoja.com.br/';
-    return res.json({
-      ok: true, codigo, link: `${base}?indicacao=${codigo}`, amigos, mes,
-      participacoesMes: amigos.filter((a) => a.andou && monthKey(a.qualificadaEmMs) === mes).length,
-      totalAndaram: amigos.filter((a) => a.andou).length
-    });
   } catch (error) {
     return next(error);
   }
@@ -8564,324 +7200,8 @@ app.post('/api/rides/:rideId/card-payment', createRideLimiter, async (req, res, 
 
 // Repasses: corridas pagas na conta da MotoJa (cartao salvo ou link da conta MotoJa)
 // que a MotoJa ainda deve ao motoboy.
-app.get('/api/admin/food-summary', assertOwner, async (req, res, next) => {
-  try {
-    res.set('cache-control', 'no-store');
-    res.json(await buscarResumoFood({ dias: req.query.dias }));
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Administração do MotoJÁ Food dentro do painel do dono: o Food confere quais rotas são liberadas.
-app.post('/api/admin/food/admin', assertOwner, async (req, res, next) => {
-  try {
-    res.set('cache-control', 'no-store');
-    if (!foodConfigurado()) return res.json({ configurado: false });
-    const pedido = { method: req.body?.method === 'POST' ? 'POST' : 'GET', path: String(req.body?.path || '').slice(0, 200), body: req.body?.body || {} };
-    return res.json({ configurado: true, ...(await chamarFood('admin', pedido)) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Entregas do MotoJÁ Food no app do motoboy: a lista e as ações passam por aqui com o login dele.
-async function motoboyDoFood(body = {}) {
-  const cpf = onlyDigits(body.driverCpf);
-  if (cpf.length !== 11) {
-    const error = new Error('CPF do motoboy inválido.');
-    error.status = 400;
-    throw error;
-  }
-  const driver = await getDriverWithProof(cpf, body);
-  if (driver.status !== 'ativo') {
-    const error = new Error('Seu cadastro ainda não foi aprovado para pegar entregas.');
-    error.status = 403;
-    error.code = 'motoboy_nao_aprovado';
-    throw error;
-  }
-  return motoboyParaFood(cpf, driver, { cidade: canonicalRideCity(driver.cidadeGps, 'conchal'), recebeEntregas: driverServices(driver).entrega });
-}
-
-app.post('/api/food/deliveries', async (req, res, next) => {
-  try {
-    res.set('cache-control', 'no-store');
-    const motoboy = await motoboyDoFood(req.body);
-    if (!foodConfigurado()) return res.json({ configurado: false, deliveries: [] });
-    const lista = await chamarFood('deliveries', motoboy);
-    // O telefone do cliente nunca vai para o app do motoboy (conversa pelo chat do pedido).
-    (lista.deliveries || []).forEach((entrega) => { if (entrega?.customer) delete entrega.customer.phone; });
-    return res.json({ configurado: true, ...lista });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/food/deliveries/:orderId/:acao', createRideLimiter, async (req, res, next) => {
-  try {
-    const { orderId, acao } = req.params;
-    if (!ACOES_FOOD.includes(acao) || !/^[a-zA-Z0-9-]{1,64}$/.test(orderId)) return res.status(404).json({ error: 'nao_encontrado' });
-    const motoboy = await motoboyDoFood(req.body);
-    if (!foodConfigurado()) return res.status(503).json({ error: 'food_desligado', message: 'O MotoJÁ Food ainda não está ligado.' });
-    const corpo = { ...motoboy, code: String(req.body.code || '').slice(0, 8) };
-    const resultado = await chamarFood(`deliveries/${orderId}/${acao}`, corpo);
-    (resultado.deliveries || []).forEach((entrega) => { if (entrega?.customer) delete entrega.customer.phone; });
-    if (acao === 'accept') {
-      foodAbertasCache.clear();
-      callPush.closed('deliveries', idOfertaFood(orderId)).catch((error) => console.error('call alert close failed', error?.message));
-    }
-    if (acao === 'deliver') {
-      const cpf = onlyDigits(req.body.driverCpf);
-      getDriverWithProof(cpf, req.body)
-        .then((driver) => sincronizarGanhosFood(cpf, driver, { forcar: true }))
-        .catch((error) => console.error('food ganho failed', error?.message));
-    }
-    return res.json({ configurado: true, ...resultado });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Chat do pedido do Food pelo app do motoboy: lista (after = última mensagem vista) ou envia (text).
-// O telefone do cliente nunca vem para o app: a conversa é pelo chat, como no iFood.
-app.post('/api/food/conversa/:orderId', async (req, res, next) => {
-  try {
-    const { orderId } = req.params;
-    if (!/^[a-zA-Z0-9-]{1,64}$/.test(orderId)) return res.status(404).json({ error: 'nao_encontrado' });
-    const motoboy = await motoboyDoFood(req.body);
-    if (!foodConfigurado()) return res.status(503).json({ error: 'food_desligado' });
-    const texto = typeof req.body.text === 'string' ? req.body.text.slice(0, 1200) : '';
-    const corpo = texto ? { ...motoboy, text: texto, requestKey: String(req.body.requestKey || '').slice(0, 100) } : { ...motoboy, after: Number(req.body.after) || 0 };
-    res.set('cache-control', 'no-store');
-    return res.json(await chamarFood(`deliveries/${orderId}/messages`, corpo));
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// O Food avisa que o cliente (ou a loja) escreveu no chat de uma entrega de um motoboy MotoJá: push para ele.
-app.post('/api/food/mensagem', async (req, res, next) => {
-  try {
-    if (!chaveFoodConfere(req.get('x-motoja-key'))) return res.status(403).json({ error: 'chave_invalida' });
-    const cpf = onlyDigits(req.body?.cpf);
-    const orderId = String(req.body?.orderId || '');
-    if (cpf.length !== 11 || !/^[a-zA-Z0-9-]{1,64}$/.test(orderId)) return res.status(400).json({ error: 'aviso_invalido' });
-    const snap = await db.collection('motoboys').doc(cpf).get();
-    const tokens = Object.entries(snap.data()?.fcmTokens || {}).filter(([, info]) => info?.ativo !== false).map(([token]) => token);
-    if (!tokens.length) return res.json({ ok: true, sent: 0 });
-    const link = process.env.APP_BASE_URL ? appUrl('/motoboy.html?aba=food') : 'https://nexusmotoja.com.br/motoboy.html?aba=food';
-    const r = await admin.messaging().sendEachForMulticast(pushChatFood({ orderId, code: String(req.body.code || '').slice(0, 12), from: req.body.from === 'loja' ? 'loja' : 'cliente' }, tokens, link));
-    return res.json({ ok: true, sent: r.successCount });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Ganhos do Food em "Meus ganhos" e no "Hoje": as entregas finalizadas no Food entram no mesmo registro
-// das outras entregas (uma vez por pedido). Confere no máximo a cada 10 min por motoboy, ou logo depois
-// de ele finalizar uma entrega do Food. Também recupera entregas feitas antes desta atualização.
-const foodGanhosVistos = new Map();
-const foodGanhosConferidoEm = new Map();
-async function sincronizarGanhosFood(cpf, driver, { forcar = false } = {}) {
-  if (!foodConfigurado() || !driver) return 0;
-  const agora = Date.now();
-  if (!forcar && agora - (foodGanhosConferidoEm.get(cpf) || 0) < 10 * 60000) return 0;
-  foodGanhosConferidoEm.set(cpf, agora);
-  if (foodGanhosConferidoEm.size > 5000) foodGanhosConferidoEm.delete(foodGanhosConferidoEm.keys().next().value);
-  const acerto = await chamarFood('settlement', motoboyParaFood(cpf, driver, { cidade: canonicalRideCity(driver.cidadeGps, 'conchal'), recebeEntregas: driverServices(driver).entrega }));
-  const vistos = foodGanhosVistos.get(cpf) || new Set();
-  foodGanhosVistos.set(cpf, vistos);
-  let novos = 0;
-  for (const pedido of (Array.isArray(acerto.orders) ? acerto.orders : []).slice(0, 30)) {
-    const id = String(pedido?.id || '');
-    if (!/^[a-zA-Z0-9-]{1,64}$/.test(id) || vistos.has(id)) continue;
-    vistos.add(id);
-    const evento = eventoGanhoFood(pedido, dateKeySaoPaulo(new Date(Date.parse(pedido.at) || agora)));
-    if (!evento.ganhoCentavos) continue;
-    try {
-      if (await db.runTransaction((tx) => recordDriverEarning(tx, cpf, evento))) novos += 1;
-    } catch (error) {
-      vistos.delete(id);
-      console.error('food ganho failed', error?.message);
-    }
-  }
-  if (novos) forgetDriverSummary(cpf);
-  return novos;
-}
-
-// GPS do motoboy durante a entrega do Food (a cada 15 s), para o mapa ao vivo do cliente.
-// Fica fora do limite de ações porque chega toda hora; o login do motoboy fica em cache.
-app.post('/api/food/posicao/:orderId', async (req, res, next) => {
-  try {
-    const { orderId } = req.params;
-    if (!/^[a-zA-Z0-9-]{1,64}$/.test(orderId)) return res.status(404).json({ error: 'nao_encontrado' });
-    const motoboy = await motoboyDoFood(req.body);
-    if (!foodConfigurado()) return res.status(503).json({ error: 'food_desligado' });
-    const { lat, lon, accuracy, observedAt } = req.body;
-    return res.json(await chamarFood(`deliveries/${orderId}/location`, { ...motoboy, lat, lon, accuracy, observedAt }));
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Acerto do Food: quanto o motoboy recebeu em dinheiro que é da loja e da MotoJÁ (ou o que a MotoJÁ deve a ele).
-app.post('/api/food/acerto', createRideLimiter, async (req, res, next) => {
-  try {
-    res.set('cache-control', 'no-store');
-    const motoboy = await motoboyDoFood(req.body);
-    if (!foodConfigurado()) return res.json({ configurado: false });
-    const corpo = req.body.acao === 'paguei'
-      ? { ...motoboy, action: 'paid', amount: Number(req.body.valor), note: String(req.body.obs || '').slice(0, 200) }
-      : motoboy;
-    return res.json({ configurado: true, ...(await chamarFood('settlement', corpo)) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// O cliente do Food avaliou o motoboy MotoJÁ: entra na mesma média e em "Minha avaliação" do app dele.
-app.post('/api/food/avaliacao', async (req, res, next) => {
-  try {
-    if (!chaveFoodConfere(req.get('x-motoja-key'))) return res.status(403).json({ error: 'chave_invalida' });
-    const a = avaliacaoFood(req.body);
-    if (!a) return res.status(400).json({ error: 'avaliacao_invalida' });
-    const driverRef = db.collection('motoboys').doc(a.cpf);
-    const id = `food-${a.orderId}`;
-    const criadoEmMs = Date.now();
-    const avaliacao = { nota: a.nota, tags: [], comentario: maskChatText(cleanText(a.comentario, 300)), criadoEmMs, origem: 'food' };
-    let nova = false;
-    await db.runTransaction(async (tx) => {
-      const [driverSnap, ja] = await Promise.all([tx.get(driverRef), tx.get(driverRef.collection('avaliacoes').doc(id))]);
-      if (!driverSnap.exists || ja.exists) return;
-      const inc = admin.firestore.FieldValue.increment;
-      tx.set(driverRef.collection('avaliacoes').doc(id), avaliacao);
-      tx.set(db.collection('avaliacoesMotoboy').doc(id), { ...avaliacao, rideId: id, motoboyCpf: a.cpf, motoboy: driverSnap.data()?.nome || '', clienteNome: 'Cliente MotoJÁ Food', cidadeOperacao: a.cidade, modalidade: 'food', loja: a.loja });
-      tx.set(driverRef, { notaSoma: inc(a.nota), notaQtd: inc(1), notaDist: { [a.nota]: inc(1) }, notaUltimaEmMs: criadoEmMs }, { merge: true });
-      nova = true;
-    });
-    if (nova) adminStateCache = null;
-    return res.json({ ok: true, nova });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// O Food avisa que um pedido da frota MotoJÁ ficou pronto: push para quem está Disponível na cidade.
-app.post('/api/food/notify', async (req, res, next) => {
-  try {
-    if (!chaveFoodConfere(req.get('x-motoja-key'))) return res.status(403).json({ error: 'chave_invalida' });
-    const aviso = avisoFood(req.body);
-    if (!aviso) return res.status(400).json({ error: 'aviso_invalido' });
-    const tokens = await availableDriverTokens((data) => driverWantsDeliveryIn(data, aviso.cidade));
-    const link = process.env.APP_BASE_URL ? appUrl('/motoboy.html?aba=food') : 'https://nexusmotoja.com.br/motoboy.html?aba=food';
-    // Grupos da cidade (Telegram e WhatsApp), como as outras entregas: vai mesmo sem ninguém Disponível.
-    avisarGruposFood(aviso, link).catch((error) => console.error('food grupos failed', error?.message));
-    if (!tokens.length) return res.json({ ok: true, sent: 0 });
-    // Som de chamada ("MotoJá, bora rodar") no Android e no iPhone, igual às outras entregas.
-    const tag = `entrega_${idOfertaFood(aviso.orderId)}`;
-    const push = { ...pushEntregaFood(aviso, tokens, link), android: androidCallConfig(tag), apns: iosAlert(tag) };
-    const r = await callPush.offer(push, { kind: 'deliveries', id: idOfertaFood(aviso.orderId), job: { expiraEmMs: aviso.ate } });
-    return res.json({ ok: true, sent: r.successCount });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Entrega do Food nos grupos dos motoboys da cidade: uma vez por pedido (o Food pode avisar de novo).
-const foodGruposAvisados = new Map();
-async function avisarGruposFood(aviso, link) {
-  const agora = Date.now();
-  for (const [id, em] of foodGruposAvisados) if (agora - em > 2 * 60 * 60000) foodGruposAvisados.delete(id);
-  // Uma vez por chamada: se a loja chamar de novo (novo prazo), os grupos recebem de novo.
-  const chave = `${aviso.orderId}:${aviso.ate}`;
-  if (foodGruposAvisados.has(chave)) return;
-  foodGruposAvisados.set(chave, agora);
-  const texto = textoGrupoFood(aviso, link);
-  const envios = [];
-  const chat = telegramGroupChat(aviso.cidade);
-  if (process.env.TELEGRAM_BOT_TOKEN && chat) {
-    envios.push(fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat, text: texto, disable_web_page_preview: true }), signal: AbortSignal.timeout(10000)
-    }));
-  }
-  const settings = await supportAutomation.config().catch(() => ({}));
-  if (settings.enabled && settings.groupAlerts) {
-    const grupo = await whatsappGroupFor(aviso.cidade, settings).catch(() => '');
-    if (grupo) envios.push(sendEvolutionText(grupo, texto));
-  }
-  await Promise.allSettled(envios);
-}
-
-// O Food pede um WhatsApp para os motoboys da própria loja (números que a loja cadastrou no painel dela).
-// Vai pelo mesmo WhatsApp do MotoJá (Evolution). Até 5 números por aviso e 60 mensagens por minuto.
-const foodWhatsappSent = [];
-app.post('/api/food/whatsapp', async (req, res, next) => {
-  try {
-    if (!chaveFoodConfere(req.get('x-motoja-key'))) return res.status(403).json({ error: 'chave_invalida' });
-    const to = Array.isArray(req.body?.to) ? req.body.to.slice(0, 5) : [];
-    const text = String(req.body?.text || '').slice(0, 1200).trim();
-    const numbers = [...new Set(to.map((n) => String(n || '').replace(/\D/g, '')).filter((n) => /^\d{10,11}$/.test(n)).map((n) => '55' + n))];
-    if (!numbers.length || text.length < 5) return res.status(400).json({ error: 'aviso_invalido' });
-    const now = Date.now();
-    while (foodWhatsappSent.length && now - foodWhatsappSent[0] > 60000) foodWhatsappSent.shift();
-    if (foodWhatsappSent.length + numbers.length > 60) return res.status(429).json({ error: 'muitos_avisos' });
-    let sent = 0;
-    for (const number of numbers) {
-      foodWhatsappSent.push(now);
-      try { const r = await sendEvolutionText(number, text); if (r.sent) sent += 1; } catch (error) { console.error('food whatsapp failed', error.message); }
-    }
-    return res.json({ ok: true, sent });
-  } catch (error) {
-    return next(error);
-  }
-});
-
 // Economia do banco: o painel confere os repasses a cada 10 min. A resposta fica guardada ate
 // mudar um repasse ou o cadastro (divida) de um motoboy da lista (ver noteDocWrite).
-// Repasse dos representantes: R$ 0,50 por entrega finalizada (empresas + avulsas do app, sem plano com motoboy
-// fixo), por semana (segunda a domingo) e por cidade. Guardado 5 min; le tambem as semanas ja marcadas como pagas.
-app.get('/api/admin/representantes', assertOwner, async (req, res, next) => {
-  try {
-    const semanas = Math.min(26, Math.max(1, Math.floor(Number(req.query.semanas) || 8)));
-    const entregas = await adminCached('representantesEntregas', 5 * 60 * 1000, async () => {
-      // Empresas: as finalizadas nas ultimas 26 semanas (o maximo da tela); cada parada da chamada e uma entrega.
-      const desde = admin.firestore.Timestamp.fromMillis(Date.now() - 26 * 7 * 86400000);
-      const [avulsas, empresas] = await Promise.all([
-        db.collection('corridas').where('modalidade', '==', 'entrega_avulsa').get(),
-        db.collection('entregas').where('finalizadaEm', '>=', desde).get()
-      ]);
-      return [
-        ...avulsas.docs.map((doc) => doc.data() || {}).filter((ride) => ride.status === 'finalizada')
-          .map((ride) => ({ tipo: 'avulsa', quantidade: 1, quandoMs: timestampMs(ride.finalizadaEm) || timestampMs(ride.criadaEm), cidade: rideOperatingCity(ride) })),
-        ...empresas.docs.map((doc) => doc.data() || {}).filter(entregaEmpresaNoRepasse)
-          .map((delivery) => ({ tipo: 'empresa', quantidade: entregasDaChamada(delivery), quandoMs: timestampMs(delivery.finalizadaEm), cidade: deliveryOperatingCity(delivery) }))
-      ];
-    });
-    const desde = semanaDe(Date.now() - (semanas - 1) * 7 * 86400000);
-    const pagos = (await db.collection('repassesRepresentantes').where('semana', '>=', desde).get()).docs.map((doc) => doc.data() || {});
-    res.set('cache-control', 'no-store');
-    return res.json({ ok: true, valorPorEntrega: REPASSE_POR_ENTREGA, semanas: repasseSemanal(entregas, { semanas, pagos }) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-// Dono marca (ou desmarca) que pagou o representante de uma cidade numa semana.
-app.post('/api/admin/representantes/pago', assertOwner, async (req, res, next) => {
-  try {
-    const semana = String(req.body?.semana || ''), cidade = String(req.body?.cidade || '');
-    if (!semanaValida(semana)) return res.status(400).json({ error: 'semana_invalida' });
-    if (!SERVED_CITIES.includes(cidade)) return res.status(400).json({ error: 'cidade_invalida' });
-    const ref = db.collection('repassesRepresentantes').doc(`${semana}_${cidade}`);
-    if (req.body?.pago === false) await ref.delete();
-    else await ref.set({ semana, cidade, entregas: Math.max(0, Math.floor(Number(req.body?.entregas) || 0)), valor: money(req.body?.valor), pagoEmMs: Date.now() });
-    return res.json({ ok: true });
-  } catch (error) {
-    return next(error);
-  }
-});
-
 app.get('/api/admin/repasses', assertOwner, async (_req, res, next) => {
   try {
     res.set('cache-control', 'no-store');
@@ -8943,807 +7263,6 @@ app.post('/api/admin/repasses/pagar', assertOwner, async (req, res, next) => {
     }
     if (!snap.empty) await batch.commit();
     return res.json({ ok: true, corridas: snap.size, total, descontoDividaApp: snap.empty ? 0 : desconto, liquido: money(total - (snap.empty ? 0 : desconto)) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/fare', mapLimiter, async (req, res, next) => {
-  try {
-    const points = req.body?.points || [];
-    const route = await calculateRoute(points);
-    const fare = carFare(route.km);
-    const quotePayload = {
-      points: points.map((point) => ({
-        lat: Number(Number(point.lat).toFixed(6)),
-        lon: Number(Number(point.lon).toFixed(6))
-      })),
-      km: route.km,
-      period: fare.period,
-      rate: fare.rate,
-      total: fare.total,
-      issuedAtMs: Date.now(),
-      expiresAtMs: Date.now() + 10 * 60 * 1000
-    };
-    return res.json({
-      ok: true,
-      km: route.km,
-      geometry: route.geometry,
-      period: fare.period,
-      rate: fare.rate,
-      total: fare.total,
-      label: carFareLabel(fare),
-      quoteToken: createCarQuoteToken(quotePayload),
-      expiresAtMs: quotePayload.expiresAtMs
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/customers/device-status', authLimiter, async (req, res, next) => {
-  try {
-    const deviceId = validDeviceId(req.body.deviceId);
-    if (!deviceId) return res.status(400).json({ error: 'aparelho_invalido' });
-    const header = String(req.header('authorization') || '');
-    const customerToken = header.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : '';
-    const session = await findCarCustomerSession(customerToken);
-    const authenticated = !!(session && carCustomerProfileComplete(session.customer));
-    const completedRides = !authenticated ? await completedCarCustomerRides(deviceId) : 0;
-    return res.json({
-      ok: true,
-      authenticated,
-      registrationRequired: !authenticated && completedRides >= CAR_FREE_RIDES,
-      completedRides,
-      freeRideLimit: CAR_FREE_RIDES,
-      customer: authenticated ? publicCarCustomer(session.customer, session.customerId) : null
-    });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/customers/otp/request', customerOtpLimiter, async (req, res, next) => {
-  try {
-    const telefoneCliente = onlyDigits(req.body.telefoneCliente).slice(0, 11);
-    const deviceId = validDeviceId(req.body.deviceId);
-    if (telefoneCliente.length < 10 || telefoneCliente.length > 11 || !deviceId) {
-      return res.status(400).json({ error: 'whatsapp_invalido', message: 'Digite um WhatsApp com DDD.' });
-    }
-    const code = String(crypto.randomInt(100000, 1000000));
-    const otpRef = db.collection('carroCustomerOtp').doc(hashSecret(`${telefoneCliente}:${deviceId}`));
-    const delivery = await sendEvolutionText(`55${telefoneCliente}`, `Nexus CarroJa: seu codigo de confirmacao e ${code}. Ele vence em 15 minutos. Use sempre o codigo mais recente. Nao compartilhe este codigo.`);
-    if (!delivery.sent) {
-      return res.status(503).json({ error: 'whatsapp_otp_indisponivel', message: 'A confirmacao pelo WhatsApp esta indisponivel. Fale com o suporte.' });
-    }
-    await db.runTransaction(async (tx) => {
-      const previousSnap = await tx.get(otpRef);
-      const previous = previousSnap.data() || {};
-      const previousCode = previous.codeHash && Number(previous.expiresAtMs || 0) >= Date.now()
-        ? { previousCodeHash: previous.codeHash, previousExpiresAtMs: previous.expiresAtMs }
-        : {};
-      tx.set(otpRef, {
-        telefoneCliente,
-        deviceHash: hashSecret(deviceId),
-        codeHash: hashSecret(code),
-        expiresAtMs: Date.now() + CAR_CUSTOMER_OTP_MS,
-        ...previousCode,
-        attempts: 0,
-        verified: false,
-        criadaEm: admin.firestore.FieldValue.serverTimestamp()
-      });
-    });
-    return res.json({ ok: true, message: 'Codigo enviado pelo WhatsApp.' });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/customers/otp/verify', authLimiter, async (req, res, next) => {
-  try {
-    const telefoneCliente = onlyDigits(req.body.telefoneCliente).slice(0, 11);
-    const deviceId = validDeviceId(req.body.deviceId);
-    const code = onlyDigits(req.body.code).slice(0, 6);
-    if (!deviceId || telefoneCliente.length < 10 || code.length !== 6) {
-      return res.status(400).json({ error: 'codigo_invalido', message: 'Digite o codigo de 6 numeros.' });
-    }
-    const otpRef = db.collection('carroCustomerOtp').doc(hashSecret(`${telefoneCliente}:${deviceId}`));
-    let verificationToken = '';
-    let verificationError = null;
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(otpRef);
-      const data = snap.data() || {};
-      if (!snap.exists || data.expiresAtMs < Date.now() || Number(data.attempts || 0) >= 5) {
-        verificationError = { code: 'codigo_expirado', message: 'Codigo expirado. Solicite um novo.' };
-        return;
-      }
-      const suppliedHash = hashSecret(code);
-      const currentCodeMatches = safeEqual(suppliedHash, data.codeHash || '');
-      const previousCodeMatches = Number(data.previousExpiresAtMs || 0) >= Date.now()
-        && safeEqual(suppliedHash, data.previousCodeHash || '');
-      if (!currentCodeMatches && !previousCodeMatches) {
-        tx.set(otpRef, { attempts: admin.firestore.FieldValue.increment(1) }, { merge: true });
-        verificationError = { code: 'codigo_incorreto', message: 'Codigo incorreto. Confira e tente novamente.' };
-        return;
-      }
-      verificationToken = crypto.randomBytes(32).toString('hex');
-      tx.set(otpRef, {
-        verified: true,
-        verificationTokenHash: hashSecret(verificationToken),
-        verificationExpiresAtMs: Date.now() + CUSTOMER_VERIFICATION_MS,
-        verificadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-    });
-    if (verificationError) return res.status(400).json({ error: verificationError.code, message: verificationError.message });
-    return res.json({ ok: true, verificationToken });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/customers/register', authLimiter, async (req, res, next) => {
-  try {
-    const nome = cleanText(req.body.nome, 80);
-    const telefoneCliente = onlyDigits(req.body.telefoneCliente).slice(0, 11);
-    const cpf = onlyDigits(req.body.cpf);
-    const birth = validBirthDate(req.body.dataNascimento);
-    const fotoCliente = validDriverPhoto(req.body.fotoCliente);
-    const password = String(req.body.password || '');
-    const deviceId = validDeviceId(req.body.deviceId);
-    const verificationToken = String(req.body.verificationToken || '').trim();
-    if (!nome || telefoneCliente.length < 10 || !validCpf(cpf) || !birth || !fotoCliente || password.length < 6 || !deviceId) {
-      return res.status(400).json({ error: 'dados_cliente_invalidos', message: 'Preencha nome, CPF valido, nascimento, foto e senha com pelo menos 6 caracteres.' });
-    }
-    const otpRef = db.collection('carroCustomerOtp').doc(hashSecret(`${telefoneCliente}:${deviceId}`));
-    const cpfHash = hashSecret(cpf);
-    const customerRef = db.collection('carroClientes').doc(telefoneCliente);
-    const cpfRef = db.collection('carroCustomerCpf').doc(cpfHash);
-    const auth = passwordHash(password);
-    const customerData = {
-      nome,
-      telefoneCliente,
-      fotoCliente,
-      cpfHash,
-      cpfEncrypted: encryptSecret(cpf),
-      cpfFinal: cpf.slice(-4),
-      dataNascimento: birth.text,
-      idadeCadastro: birth.age,
-      clienteDeviceId: deviceId,
-      whatsappVerificadoEm: admin.firestore.FieldValue.serverTimestamp(),
-      passwordSalt: auth.salt,
-      passwordHash: auth.hash,
-      status: 'ativo',
-      cadastradaEm: admin.firestore.FieldValue.serverTimestamp(),
-      atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-    };
-    let registrationError = null;
-    await db.runTransaction(async (tx) => {
-      const [freshOtpSnap, cpfSnap, customerSnap] = await Promise.all([
-        tx.get(otpRef), tx.get(cpfRef), tx.get(customerRef)
-      ]);
-      const freshOtp = freshOtpSnap.data() || {};
-      if (!freshOtpSnap.exists || !freshOtp.verified || freshOtp.verificationExpiresAtMs < Date.now() || !safeEqual(hashSecret(verificationToken), freshOtp.verificationTokenHash || '')) {
-        registrationError = { status: 401, code: 'whatsapp_nao_verificado', message: 'Confirme novamente o codigo enviado pelo WhatsApp.' };
-        return;
-      }
-      const cpfOwnerId = String(cpfSnap.data()?.customerId || '');
-      if (cpfSnap.exists && cpfOwnerId !== telefoneCliente) {
-        registrationError = { status: 409, code: 'cpf_ja_cadastrado', message: 'Este CPF ja possui cadastro. Use a tela de login.' };
-        return;
-      }
-      const currentCpfHash = String(customerSnap.data()?.cpfHash || '');
-      if (customerSnap.exists && currentCpfHash && currentCpfHash !== cpfHash) {
-        registrationError = { status: 409, code: 'telefone_ja_cadastrado', message: 'Este WhatsApp ja possui uma conta. Use a tela de login ou fale com o suporte.' };
-        return;
-      }
-      tx.set(customerRef, customerData, { merge: true });
-      tx.set(cpfRef, { customerId: telefoneCliente, cpfFinal: cpf.slice(-4), atualizadaEm: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      tx.delete(otpRef);
-    });
-    if (registrationError) return res.status(registrationError.status).json({ error: registrationError.code, message: registrationError.message });
-    const token = await issueCarCustomerSession(customerRef);
-    return res.status(201).json({ ok: true, token, customer: publicCarCustomer(customerData, telefoneCliente) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/customers/login', authLimiter, async (req, res, next) => {
-  try {
-    const cpf = onlyDigits(req.body.cpf);
-    const password = String(req.body.password || '');
-    const deviceId = validDeviceId(req.body.deviceId);
-    if (!validCpf(cpf) || password.length < 6 || !deviceId) {
-      return res.status(400).json({ error: 'dados_cliente_invalidos', message: 'Digite CPF e senha.' });
-    }
-    const snap = await db.collection('carroClientes').where('cpfHash', '==', hashSecret(cpf)).limit(1).get();
-    if (snap.empty || !verifyPassword(password, snap.docs[0].data()) || !carCustomerProfileComplete(snap.docs[0].data())) {
-      passwordHash(password || crypto.randomBytes(12).toString('hex'));
-      return res.status(401).json({ error: 'credenciais_cliente_invalidas', message: 'CPF ou senha incorretos.' });
-    }
-    await snap.docs[0].ref.set({ clienteDeviceId: deviceId, atualizadaEm: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
-    const token = await issueCarCustomerSession(snap.docs[0].ref);
-    return res.json({ ok: true, token, customer: publicCarCustomer(snap.docs[0].data(), snap.docs[0].id) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.get('/api/car/customers/me', assertCarCustomer, async (req, res) => {
-  return res.json({ ok: true, customer: publicCarCustomer(req.carCustomer, req.carCustomerId) });
-});
-
-app.post('/api/car/customers/logout', assertCarCustomer, async (req, res, next) => {
-  try {
-    await req.carCustomerSnap.ref.set({
-      sessionTokenHash: admin.firestore.FieldValue.delete(),
-      sessionIssuedAtMs: admin.firestore.FieldValue.delete(),
-      sessionExpiresAtMs: admin.firestore.FieldValue.delete(),
-      atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-    return res.json({ ok: true });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/rides', assertCarCustomerOrGuest, createRideLimiter, async (req, res, next) => {
-  try {
-    const ride = carRidePublicData(req.body);
-    const quote = verifyCarQuoteToken(req.body.quoteToken);
-    if (!quote || !Array.isArray(quote.points) || quote.points.length < 2) {
-      return res.status(400).json({ error: 'cotacao_expirada', message: 'Calcule a rota novamente antes de confirmar.' });
-    }
-    if (!ride.origem || !ride.destino) {
-      return res.status(400).json({ error: 'enderecos_obrigatorios', message: 'Informe local de partida e destino.' });
-    }
-    const requestedPoints = [
-      { lat: ride.origemLat, lon: ride.origemLon },
-      { lat: ride.destinoLat, lon: ride.destinoLon }
-    ];
-    const coordinatesMatch = requestedPoints.every((point, index) => (
-      Math.abs(Number(point.lat) - Number(quote.points[index]?.lat)) < 0.000002
-      && Math.abs(Number(point.lon) - Number(quote.points[index]?.lon)) < 0.000002
-    ));
-    if (!coordinatesMatch) {
-      return res.status(400).json({ error: 'rota_divergente', message: 'Os pontos mudaram. Calcule a rota novamente.' });
-    }
-    if (!req.carCustomerAuthenticated) {
-      const guestRides = await db.collection('corridasCarro')
-        .where('clienteDeviceId', '==', req.carGuestDeviceId)
-        .limit(10)
-        .get();
-      const activeGuestRide = guestRides.docs.find((doc) => ['pendente', 'aceita', 'motorista_chegou', 'em_andamento'].includes(doc.data()?.status));
-      if (activeGuestRide) {
-        return res.status(409).json({
-          error: 'corrida_convidado_em_andamento',
-          message: 'Voce ja possui uma corrida em andamento neste aparelho.',
-          rideId: activeGuestRide.id
-        });
-      }
-    }
-    const requestId = ride.clientRequestId || crypto.randomUUID().replace(/-/g, '');
-    const requesterKey = req.carCustomerAuthenticated ? `customer:${req.carCustomerId}` : `guest:${req.carGuestDeviceId}`;
-    const ref = db.collection('corridasCarro').doc(hashSecret(`${requesterKey}:${requestId}`).slice(0, 48));
-    const split = carRideSplit(quote.total);
-    let created = false;
-    await db.runTransaction(async (tx) => {
-      const existing = await tx.get(ref);
-      if (existing.exists) return;
-      tx.set(ref, {
-        ...ride,
-        clientRequestId: requestId,
-        passageiroId: req.carCustomerId || '',
-        clienteDeviceId: req.carCustomerAuthenticated
-          ? validDeviceId(req.carCustomer.clienteDeviceId || req.body.deviceId)
-          : req.carGuestDeviceId,
-        passageiroConvidado: !req.carCustomerAuthenticated,
-        passageiroNome: req.carCustomerAuthenticated ? cleanText(req.carCustomer.nome, 80) : 'Passageiro CarroJa',
-        passageiroTelefone: req.carCustomerAuthenticated
-          ? onlyDigits(req.carCustomer.telefoneCliente || req.carCustomerId).slice(0, 11)
-          : '',
-        passageiroFoto: req.carCustomerAuthenticated ? validDriverPhoto(req.carCustomer.fotoCliente) || '' : '',
-        km: Number(quote.km),
-        valor: money(quote.total),
-        tarifaPeriodo: quote.period,
-        tarifaPorKm: Number(quote.rate),
-        tarifaLabel: carFareLabel(quote),
-        ...split,
-        status: 'pendente',
-        criadaEm: admin.firestore.FieldValue.serverTimestamp(),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      });
-      created = true;
-    });
-    if (!created) return res.status(200).json({ ok: true, rideId: ref.id, duplicated: true });
-    const push = await notifyCarDriversAboutRide(ref.id, { ...ride, valor: quote.total }).catch((error) => {
-      console.error('car driver push failed', error);
-      return { sent: 0, failed: 0 };
-    });
-    adminStateCache = null;
-    emitSupportOperationsRefresh();
-    return res.status(201).json({ ok: true, rideId: ref.id, push });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.get('/api/car/rides/:rideId/status', assertCarCustomerOrGuestAccess, async (req, res, next) => {
-  try {
-    const rideId = String(req.params.rideId || '');
-    const snap = (liveJobs.ready('corridasCarro') && liveJobs.doc('corridasCarro', rideId)) || await db.collection('corridasCarro').doc(rideId).get();
-    if (!snap.exists) return res.status(404).json({ error: 'corrida_carro_nao_encontrada' });
-    const ride = snap.data() || {};
-    if (!carRideBelongsToRequester(ride, req)) return res.status(403).json({ error: 'corrida_nao_pertence_ao_passageiro' });
-    return res.json({ ok: true, ride: carRideForCustomer(snap.id, ride) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.get('/api/car/customers/me/rides', assertCarCustomer, async (req, res, next) => {
-  try {
-    const snapshot = await db.collection('corridasCarro').where('passageiroId', '==', req.carCustomerId).limit(60).get();
-    const rides = snapshot.docs
-      .map((doc) => carRideForCustomer(doc.id, doc.data() || {}))
-      .sort((a, b) => b.criadaEmMs - a.criadaEmMs);
-    return res.json({ ok: true, rides });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/rides/:rideId/cancel', assertCarCustomerOrGuestAccess, createRideLimiter, async (req, res, next) => {
-  try {
-    const ref = db.collection('corridasCarro').doc(String(req.params.rideId || ''));
-    let cancelledDriverCpf = '';
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) {
-        const error = new Error('Corrida nao encontrada.');
-        error.status = 404;
-        error.code = 'corrida_carro_nao_encontrada';
-        throw error;
-      }
-      const ride = snap.data() || {};
-      if (!carRideBelongsToRequester(ride, req)) {
-        const error = new Error('Esta corrida nao pertence a sua conta.');
-        error.status = 403;
-        error.code = 'corrida_nao_pertence_ao_passageiro';
-        throw error;
-      }
-      if (ride.status === 'em_andamento' || ride.status === 'finalizada') {
-        const error = new Error('Corrida iniciada. Fale com o suporte para cancelar com seguranca.');
-        error.status = 409;
-        error.code = 'corrida_ja_iniciada';
-        throw error;
-      }
-      if (ride.pagamento?.status === 'approved' && ride.pagamento?.valido === true) {
-        const error = new Error('O pagamento ja foi aprovado. Fale com o suporte para cancelar e conferir o reembolso.');
-        error.status = 409;
-        error.code = 'pagamento_aprovado_exige_suporte';
-        throw error;
-      }
-      if (ride.status === 'cancelada') return;
-      const driverCpf = onlyDigits(ride.motoristaCpf);
-      cancelledDriverCpf = driverCpf;
-      const driverRef = driverCpf.length === 11 ? db.collection('carroMotoristas').doc(driverCpf) : null;
-      const driverSnap = driverRef ? await tx.get(driverRef) : null;
-      tx.set(ref, {
-        status: 'cancelada',
-        canceladaPor: 'passageiro',
-        motivoCancelamento: cleanText(req.body.reason || 'Cancelada pelo passageiro', 180),
-        canceladaEm: admin.firestore.FieldValue.serverTimestamp(),
-        rastreamentoAtivo: false,
-        motoristaLocalizacao: admin.firestore.FieldValue.delete(),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      if (driverRef && driverSnap?.exists) {
-        tx.set(driverRef, {
-          corridaAtivaId: admin.firestore.FieldValue.delete(),
-          corridaAtivaDesde: admin.firestore.FieldValue.delete(),
-          atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-      }
-    });
-    clearCarDriverCache(cancelledDriverCpf);
-    adminStateCache = null;
-    emitSupportOperationsRefresh();
-    return res.json({ ok: true });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/rides/:rideId/accept', createRideLimiter, async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.body.driverCpf);
-    const driver = await getApprovedCarDriver(driverCpf, req.body);
-    if (!driver.mercadoPago?.accessToken) {
-      return res.status(409).json({
-        error: 'motorista_sem_mercado_pago',
-        message: 'Conecte sua conta Mercado Pago antes de aceitar corridas de carro.'
-      });
-    }
-    const active = await db.collection('corridasCarro').where('motoristaCpf', '==', driverCpf).limit(20).get();
-    if (active.docs.some((doc) => ['aceita', 'motorista_chegou', 'em_andamento'].includes(doc.data()?.status))) {
-      return res.status(409).json({ error: 'motorista_ja_tem_corrida', message: 'Finalize sua corrida atual antes de aceitar outra.' });
-    }
-    const ref = db.collection('corridasCarro').doc(String(req.params.rideId || ''));
-    const driverRef = db.collection('carroMotoristas').doc(driverCpf);
-    let acceptedRide;
-    await db.runTransaction(async (tx) => {
-      const [snap, freshDriverSnap] = await Promise.all([tx.get(ref), tx.get(driverRef)]);
-      if (!snap.exists) {
-        const error = new Error('Corrida nao encontrada.');
-        error.status = 404;
-        error.code = 'corrida_carro_nao_encontrada';
-        throw error;
-      }
-      const ride = snap.data() || {};
-      acceptedRide = ride;
-      if (ride.status !== 'pendente') {
-        const error = new Error('Outro motorista aceitou esta corrida.');
-        error.status = 409;
-        error.code = 'corrida_carro_indisponivel';
-        throw error;
-      }
-      const freshDriver = freshDriverSnap.data() || {};
-      const lockedRideId = String(freshDriver.corridaAtivaId || '');
-      if (lockedRideId && lockedRideId !== ref.id) {
-        const lockedSnap = await tx.get(db.collection('corridasCarro').doc(lockedRideId));
-        if (lockedSnap.exists && ['aceita', 'motorista_chegou', 'em_andamento'].includes(lockedSnap.data()?.status)) {
-          const error = new Error('Finalize sua corrida atual antes de aceitar outra.');
-          error.status = 409;
-          error.code = 'motorista_ja_tem_corrida';
-          throw error;
-        }
-      }
-      tx.set(ref, {
-        status: 'aceita',
-        motorista: cleanText(driver.nome, 80),
-        motoristaCpf: driverCpf,
-        motoristaTelefone: onlyDigits(driver.telefone).slice(0, 11),
-        motoristaFoto: validDriverPhoto(driver.fotoMotoboy) || '',
-        carro: {
-          modelo: cleanText(driver.carro?.modelo, 80),
-          ano: cleanText(driver.carro?.ano, 4),
-          placa: cleanText(driver.carro?.placa, 8).toUpperCase(),
-          cor: cleanText(driver.carro?.cor, 40),
-          fotoCarro: validDriverPhoto(driver.carro?.fotoCarro) || ''
-        },
-        aceitaEm: admin.firestore.FieldValue.serverTimestamp(),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      tx.set(driverRef, {
-        corridaAtivaId: ref.id,
-        corridaAtivaDesde: admin.firestore.FieldValue.serverTimestamp(),
-        atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-    });
-    try {
-      const payment = await createCarPaymentPreference(ref.id, acceptedRide, driverCpf);
-      await ref.set({
-        pagamentoModo: 'mercadopago',
-        pagamento: {
-          provider: 'mercadopago', receiver: 'car_driver', preferenceId: payment.preferenceId,
-          initPoint: payment.initPoint, sandboxInitPoint: payment.sandboxInitPoint,
-          status: 'preference_created', valido: false, total: payment.total,
-          appFee: payment.appFee, driverAmount: payment.driverAmount,
-          criadoEm: admin.firestore.FieldValue.serverTimestamp()
-        },
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-    } catch (paymentError) {
-      await db.runTransaction(async (tx) => {
-        const [rideSnap, carDriverSnap] = await Promise.all([tx.get(ref), tx.get(driverRef)]);
-        if (rideSnap.exists && rideSnap.data()?.status === 'aceita' && onlyDigits(rideSnap.data()?.motoristaCpf) === driverCpf) {
-          tx.set(ref, {
-            status: 'pendente', motorista: '', motoristaCpf: '', motoristaTelefone: '', motoristaFoto: '', carro: {},
-            aceitaEm: admin.firestore.FieldValue.delete(), atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        }
-        if (carDriverSnap.exists && String(carDriverSnap.data()?.corridaAtivaId || '') === ref.id) {
-          tx.set(driverRef, {
-            corridaAtivaId: admin.firestore.FieldValue.delete(), corridaAtivaDesde: admin.firestore.FieldValue.delete(),
-            atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        }
-      });
-      throw paymentError;
-    }
-    clearCarDriverCache(driverCpf);
-    adminStateCache = null;
-    return res.json({ ok: true });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-async function updateCarRideDriverState(req, res, next, config) {
-  try {
-    const driverCpf = onlyDigits(req.body.driverCpf);
-    await getApprovedCarDriver(driverCpf, req.body);
-    const ref = db.collection('corridasCarro').doc(String(req.params.rideId || ''));
-    const driverRef = db.collection('carroMotoristas').doc(driverCpf);
-    await db.runTransaction(async (tx) => {
-      const [snap, driverSnap] = await Promise.all([tx.get(ref), tx.get(driverRef)]);
-      if (!snap.exists) {
-        const error = new Error('Corrida nao encontrada.');
-        error.status = 404;
-        error.code = 'corrida_carro_nao_encontrada';
-        throw error;
-      }
-      const ride = snap.data() || {};
-      if (onlyDigits(ride.motoristaCpf) !== driverCpf) {
-        const error = new Error('Esta corrida nao pertence a este motorista.');
-        error.status = 403;
-        error.code = 'corrida_nao_pertence_ao_motorista';
-        throw error;
-      }
-      if (!config.from.includes(ride.status)) {
-        const error = new Error(config.invalidMessage);
-        error.status = 409;
-        error.code = 'status_corrida_invalido';
-        throw error;
-      }
-      if (config.requiresPayment && !(ride.pagamento?.status === 'approved' && ride.pagamento?.valido === true)) {
-        const error = new Error('Aguarde o passageiro concluir o pagamento no Mercado Pago antes de iniciar.');
-        error.status = 409;
-        error.code = 'pagamento_ainda_nao_aprovado';
-        throw error;
-      }
-      if (config.recordEarning) {
-        const earningEvent = driverEarningEvent('carro', ref.id, ride, Date.now());
-        await recordDriverEarning(tx, driverCpf, earningEvent);
-      }
-      tx.set(ref, {
-        status: config.to,
-        [config.timestampField]: admin.firestore.FieldValue.serverTimestamp(),
-        ...(config.recordEarning ? {
-          ganhoContabilizadoEm: admin.firestore.FieldValue.serverTimestamp(),
-          rastreamentoAtivo: false,
-          motoristaLocalizacao: admin.firestore.FieldValue.delete()
-        } : {}),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      if (config.recordEarning && driverSnap.exists) {
-        tx.set(driverRef, {
-          corridaAtivaId: admin.firestore.FieldValue.delete(),
-          corridaAtivaDesde: admin.firestore.FieldValue.delete(),
-          atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-      }
-    });
-    if (config.recordEarning) clearCarDriverCache(driverCpf);
-    adminStateCache = null;
-    return res.json({ ok: true, status: config.to });
-  } catch (error) {
-    return next(error);
-  }
-}
-
-app.post('/api/car/rides/:rideId/arrived', createRideLimiter, (req, res, next) => updateCarRideDriverState(req, res, next, {
-  from: ['aceita'], to: 'motorista_chegou', timestampField: 'motoristaChegouEm', invalidMessage: 'A corrida precisa estar aceita.'
-}));
-
-app.post('/api/car/rides/:rideId/start', createRideLimiter, (req, res, next) => updateCarRideDriverState(req, res, next, {
-  from: ['aceita', 'motorista_chegou'], to: 'em_andamento', timestampField: 'iniciadaEm', invalidMessage: 'A corrida nao pode ser iniciada agora.', requiresPayment: true
-}));
-
-app.post('/api/car/rides/:rideId/finish', createRideLimiter, (req, res, next) => updateCarRideDriverState(req, res, next, {
-  from: ['em_andamento'], to: 'finalizada', timestampField: 'finalizadaEm', invalidMessage: 'Inicie a corrida antes de finalizar.', recordEarning: true
-}));
-
-app.post('/api/car/rides/:rideId/location', createRideLimiter, async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.body.driverCpf);
-    await getApprovedCarDriver(driverCpf, req.body);
-    const latitude = Number(req.body.latitude);
-    const longitude = Number(req.body.longitude);
-    if (!validCoordinate({ lat: latitude, lon: longitude })) return res.status(400).json({ error: 'localizacao_invalida' });
-    const ref = db.collection('corridasCarro').doc(String(req.params.rideId || ''));
-    const snap = await ref.get();
-    if (!snap.exists) return res.status(404).json({ error: 'corrida_carro_nao_encontrada' });
-    const ride = snap.data() || {};
-    if (onlyDigits(ride.motoristaCpf) !== driverCpf || !['aceita', 'motorista_chegou', 'em_andamento'].includes(ride.status)) {
-      return res.status(409).json({ error: 'rastreamento_nao_permitido' });
-    }
-    await ref.set({
-      motoristaLocalizacao: {
-        latitude,
-        longitude,
-        accuracy: Math.max(0, Number(req.body.accuracy || 0)),
-        clientTimestampMs: Number(req.body.clientTimestampMs || Date.now()),
-        serverTimestampMs: Date.now()
-      },
-      rastreamentoAtivo: true,
-      atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
-    return res.json({ ok: true });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/car/rides/:rideId/driver-cancel', createRideLimiter, async (req, res, next) => {
-  try {
-    const driverCpf = onlyDigits(req.body.driverCpf);
-    await getApprovedCarDriver(driverCpf, req.body);
-    const ref = db.collection('corridasCarro').doc(String(req.params.rideId || ''));
-    const driverRef = db.collection('carroMotoristas').doc(driverCpf);
-    await db.runTransaction(async (tx) => {
-      const [snap, driverSnap] = await Promise.all([tx.get(ref), tx.get(driverRef)]);
-      if (!snap.exists) {
-        const error = new Error('Corrida nao encontrada.');
-        error.status = 404;
-        throw error;
-      }
-      const ride = snap.data() || {};
-      if (onlyDigits(ride.motoristaCpf) !== driverCpf) {
-        const error = new Error('Esta corrida nao pertence a este motorista.');
-        error.status = 403;
-        throw error;
-      }
-      if (ride.status === 'em_andamento') {
-        const error = new Error('Corrida iniciada. Fale com o suporte antes de cancelar.');
-        error.status = 409;
-        throw error;
-      }
-      if (ride.pagamento?.status === 'approved' && ride.pagamento?.valido === true) {
-        const error = new Error('Pagamento aprovado. Fale com o suporte antes de cancelar para proteger o passageiro e o motorista.');
-        error.status = 409;
-        error.code = 'pagamento_aprovado_exige_suporte';
-        throw error;
-      }
-      if (!['aceita', 'motorista_chegou'].includes(ride.status)) return;
-      tx.set(ref, {
-        status: 'pendente',
-        motorista: '',
-        motoristaCpf: '',
-        motoristaTelefone: '',
-        motoristaFoto: '',
-        carro: {},
-        aceitaEm: null,
-        motoristaChegouEm: null,
-        rastreamentoAtivo: false,
-        motoristaLocalizacao: admin.firestore.FieldValue.delete(),
-        cancelamentosMotorista: admin.firestore.FieldValue.increment(1),
-        ultimoCancelamentoMotoristaCpf: driverCpf,
-        motivoReabertura: cleanText(req.body.reason || 'Motorista cancelou antes do inicio', 180),
-        reabertaEm: admin.firestore.FieldValue.serverTimestamp(),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      if (driverSnap.exists) {
-        tx.set(driverRef, {
-          corridaAtivaId: admin.firestore.FieldValue.delete(),
-          corridaAtivaDesde: admin.firestore.FieldValue.delete(),
-          atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-      }
-    });
-    clearCarDriverCache(driverCpf);
-    const rideSnap = await ref.get();
-    notifyCarDriversAboutRide(ref.id, rideSnap.data() || {}).catch((error) => console.error('car reopen push failed', error));
-    adminStateCache = null;
-    return res.json({ ok: true, status: 'pendente' });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/admin/car/rides/:rideId/cancel', assertOwner, async (req, res, next) => {
-  try {
-    const reason = cleanText(req.body.reason, 250);
-    if (!reason) return res.status(400).json({ error: 'motivo_obrigatorio', message: 'Informe o motivo do cancelamento.' });
-    const ref = db.collection('corridasCarro').doc(String(req.params.rideId || ''));
-    let cancelledDriverCpf = '';
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) {
-        const error = new Error('Corrida de carro nao encontrada.');
-        error.status = 404;
-        throw error;
-      }
-      const ride = snap.data() || {};
-      if (ride.status === 'finalizada') {
-        const error = new Error('Corrida ja finalizada.');
-        error.status = 409;
-        throw error;
-      }
-      if (ride.pagamento?.status === 'approved' && ride.pagamento?.valido === true) {
-        const error = new Error('Pagamento aprovado. Confira ou estorne no Mercado Pago antes de cancelar.');
-        error.status = 409;
-        error.code = 'pagamento_aprovado_exige_estorno';
-        throw error;
-      }
-      if (ride.status === 'cancelada') return;
-      const driverCpf = onlyDigits(ride.motoristaCpf);
-      cancelledDriverCpf = driverCpf;
-      const driverRef = driverCpf.length === 11 ? db.collection('carroMotoristas').doc(driverCpf) : null;
-      const driverSnap = driverRef ? await tx.get(driverRef) : null;
-      tx.set(ref, {
-        status: 'cancelada',
-        canceladaPor: 'dono',
-        motivoCancelamento: reason,
-        canceladaEm: admin.firestore.FieldValue.serverTimestamp(),
-        rastreamentoAtivo: false,
-        motoristaLocalizacao: admin.firestore.FieldValue.delete(),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      if (driverRef && driverSnap?.exists) {
-        tx.set(driverRef, {
-          corridaAtivaId: admin.firestore.FieldValue.delete(),
-          corridaAtivaDesde: admin.firestore.FieldValue.delete(),
-          atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-      }
-    });
-    clearCarDriverCache(cancelledDriverCpf);
-    adminStateCache = null;
-    emitSupportOperationsRefresh();
-    return res.json({ ok: true });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/admin/car/rides/:rideId/force-finish', assertOwner, async (req, res, next) => {
-  try {
-    const reason = cleanText(req.body.reason, 250);
-    if (!reason) return res.status(400).json({ error: 'motivo_obrigatorio', message: 'Informe o motivo da finalizacao.' });
-    const ref = db.collection('corridasCarro').doc(String(req.params.rideId || ''));
-    let finishedDriverCpf = '';
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) {
-        const error = new Error('Corrida de carro nao encontrada.');
-        error.status = 404;
-        throw error;
-      }
-      const ride = snap.data() || {};
-      if (ride.status === 'finalizada') return;
-      if (!(ride.pagamento?.status === 'approved' && ride.pagamento?.valido === true)) {
-        const error = new Error('Nao finalize manualmente antes da confirmacao do pagamento Mercado Pago.');
-        error.status = 409;
-        error.code = 'pagamento_ainda_nao_aprovado';
-        throw error;
-      }
-      const driverCpf = onlyDigits(ride.motoristaCpf);
-      finishedDriverCpf = driverCpf;
-      if (driverCpf.length !== 11 || !['aceita', 'motorista_chegou', 'em_andamento'].includes(ride.status)) {
-        const error = new Error('Vincule um motorista e confirme a corrida antes de finalizar.');
-        error.status = 409;
-        throw error;
-      }
-      const driverRef = db.collection('carroMotoristas').doc(driverCpf);
-      const driverSnap = await tx.get(driverRef);
-      const performedAtMs = timestampMs(ride.iniciadaEm) || timestampMs(ride.aceitaEm) || timestampMs(ride.criadaEm) || Date.now();
-      const performedAt = admin.firestore.Timestamp.fromMillis(performedAtMs);
-      const earningEvent = driverEarningEvent('carro', ref.id, ride, performedAtMs);
-      await recordDriverEarning(tx, driverCpf, earningEvent);
-      tx.set(ref, {
-        status: 'finalizada',
-        finalizadaEm: performedAt,
-        realizadaEm: performedAt,
-        finalizadaPeloDonoEm: admin.firestore.FieldValue.serverTimestamp(),
-        motivoFinalizacaoManual: reason,
-        ganhoContabilizadoEm: admin.firestore.FieldValue.serverTimestamp(),
-        motoristaLocalizacao: admin.firestore.FieldValue.delete(),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      if (driverSnap.exists) {
-        tx.set(driverRef, {
-          corridaAtivaId: admin.firestore.FieldValue.delete(),
-          corridaAtivaDesde: admin.firestore.FieldValue.delete(),
-          atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-      }
-    });
-    clearCarDriverCache(finishedDriverCpf);
-    adminStateCache = null;
-    emitSupportOperationsRefresh();
-    return res.json({ ok: true });
   } catch (error) {
     return next(error);
   }
@@ -10562,52 +8081,6 @@ app.post('/api/companies/me/integration', assertCompany, assertCompanyApproved, 
 
 function cardapioWebBaseUrl() {
   return String(process.env.CARDAPIOWEB_API_BASE_URL || 'https://integracao.cardapioweb.com/api/partner/v1').replace(/\/$/, '');
-}
-
-async function notifyCarDriversAboutRide(rideId, ride) {
-  const profiles = await db.collection('carroMotoristas')
-    .where('status', '==', 'aprovado')
-    .select('online')
-    .get();
-  const onlineCpfs = profiles.docs
-    .filter((doc) => doc.data()?.online === true)
-    .map((doc) => doc.id)
-    .slice(0, 500);
-  const drivers = await Promise.all(onlineCpfs.map((cpf) => db.collection('motoboys').doc(cpf).get()));
-  const tokens = [];
-
-  drivers.forEach((doc) => {
-    if (!doc.exists) return;
-    const data = doc.data() || {};
-    if (String(data.status || '') !== 'ativo') return;
-    const saved = data.fcmTokens || {};
-    Object.entries(saved).forEach(([token, info]) => {
-      if (info?.ativo !== false) tokens.push(token);
-    });
-  });
-
-  if (!tokens.length) return { sent: 0, failed: 0 };
-  const response = await admin.messaging().sendEachForMulticast({
-    tokens: [...new Set(tokens)].slice(0, 500),
-    notification: {
-      title: 'Nova corrida Nexus CarroJa',
-      body: `${ride.cidadeOperacao || 'Nova chamada'} - ${money(ride.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
-    },
-    webpush: {
-      headers: { Urgency: 'high' },
-      fcmOptions: { link: appUrl('/motoboy.html?aba=carros') },
-      notification: {
-        icon: appUrl('/nexus-motoja-icon-192.png'),
-        badge: appUrl('/nexus-motoja-icon-192.png'),
-        tag: `carroja_${rideId}`,
-        renotify: true,
-        requireInteraction: true,
-        vibrate: [220, 90, 220, 90, 320]
-      }
-    },
-    data: { rideId, tipo: 'nova_corrida_carro' }
-  });
-  return { sent: response.successCount, failed: response.failureCount };
 }
 
 function rideTrackingHtml(rideId, item = {}, nonce = '') {
@@ -11852,10 +9325,8 @@ app.get('/api/companies/:phone/delivery-report', assertCompany, companyReportLim
       .filter(item => timestampMs(item.criadaEm) >= sinceMs && timestampMs(item.criadaEm) <= untilMs);
     const firstDay = dateKeySaoPaulo(new Date(sinceMs));
     const lastDay = dateKeySaoPaulo(new Date(untilMs));
-    const plansSnap = await db.collection('empresas').doc(phone).collection('planosDiarios')
-      .where('dia', '>=', firstDay).where('dia', '<=', lastDay).limit(200).get();
     const incomplete = snapshot.docs.length > 500;
-    const payload = buildCompanyDeliveryReport(deliveries, plansSnap.docs.map(doc => ({ ...doc.data(), dia: doc.data().dia || doc.id })),
+    const payload = buildCompanyDeliveryReport(deliveries,
       { timestampMs, money, deliverySplit, bairroFromAddress }, {
         sinceMs, untilMs, empresa: req.company.empresa || 'Empresa', parcial: incomplete,
         aviso: incomplete ? (indexed ? 'Mais de 500 chamadas neste período. Escolha um período menor para baixar o fechamento completo.' : 'O índice do histórico está sendo preparado. Este relatório é parcial e os downloads ficam bloqueados para evitar um fechamento incompleto.') : ''
@@ -13162,7 +10633,7 @@ app.post('/api/rides/:rideId/wait-cancel', async (req, res, next) => {
   }
 });
 
-// Cliente pagou em dinheiro (ou Pix direto ao motoboy): o motoboy avisa pelo app e a
+// Cliente pagou em dinheiro direto ao motoboy: o motoboy avisa pelo app e a
 // corrida fica no painel do dono, que confere e finaliza. Na entrega avulsa o codigo de
 // quem recebeu precisa estar certo antes.
 app.post('/api/rides/:rideId/cash-reported', async (req, res, next) => {
@@ -13187,7 +10658,7 @@ app.post('/api/rides/:rideId/cash-reported', async (req, res, next) => {
         if (attemptsUsed >= STANDALONE_DELIVERY_CODE_MAX_ATTEMPTS) throw fail('Codigo de entrega bloqueado por tentativas erradas. Fale com o suporte MotoJa.', 'codigo_entrega_bloqueado', 423);
         if (!ride.codigoEntrega || onlyDigits(req.body.codigoEntrega) !== ride.codigoEntrega) { wrongCode = true; return; }
       }
-      // Pago em dinheiro (ou Pix direto): finaliza na hora, sem esperar o dono. O motoboy ficou
+      // Pago em dinheiro direto: finaliza na hora, sem esperar o dono. O motoboy ficou
       // com o valor todo, entao a taxa do app vira saldo devedor dele (descontado depois).
       const split = rideSplitAmounts(ride.pagamento?.total || ride.valor, ride.km, timestampMs(ride.criadaEm));
       appFeeDevida = split.appFee;
@@ -13248,208 +10719,6 @@ async function notifyDriverLateCancel(ride = {}, acao = 'trocar') {
   }
   if (driver.telegramChatId) await driverTelegram.sendTo(driver.telegramChatId, `⏰ ${text}`);
 }
-
-app.get('/api/companies/daily-plan/status', assertCompany, async (req, res, next) => {
-  try {
-    const dia = todayKeySaoPaulo();
-    const activation = dailyPlanActivation(req.company);
-    res.json({
-      ok: true,
-      active: !!activation,
-      expiraEmMs: activation?.until || 0,
-      dia,
-      tipoEntrega: DAILY_PLAN_TYPE,
-      diaria: DAILY_PLAN_PRICE,
-      taxaEntrega: DAILY_PLAN_DELIVERY_FEE,
-      appFee: DAILY_PLAN_APP_FEE,
-      taxaAvulsa: taxaAvulsaStatus(req.company),
-      meioPeriodo: {
-        active: !!halfPlanActiveUntil(req.company),
-        expiraEmMs: halfPlanActiveUntil(req.company),
-        tipoEntrega: HALF_PLAN_TYPE,
-        valor: HALF_PLAN_PRICE,
-        taxaEntrega: HALF_PLAN_DELIVERY_FEE
-      }
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-app.post('/api/companies/daily-plan/activate', assertCompany, assertCompanyApproved, createRideLimiter, async (req, res, next) => {
-  try {
-    const now = Date.now();
-    const dia = todayKeySaoPaulo(new Date(now));
-    const companyRef = req.companySnap.ref;
-    const planRef = companyRef.collection('planosDiarios').doc(`${dia}-pro-${now}`);
-    const expiraEmMs = dailyPlanEndMs(now);
-    let balanceAfter = null;
-    let alreadyActive = false;
-    let activeUntil = expiraEmMs;
-
-    await db.runTransaction(async (tx) => {
-      const companySnap = await tx.get(companyRef);
-      const current = dailyPlanActivation(companySnap.exists ? companySnap.data() || {} : {}, now);
-      if (current) {
-        alreadyActive = true;
-        activeUntil = current.until;
-        balanceAfter = companyBalance(companySnap.data() || {});
-        return;
-      }
-
-      const balance = companyBalance(companySnap.exists ? companySnap.data() : {});
-      if (balance.disponivel < DAILY_PLAN_PRICE) {
-        const error = new Error('Saldo insuficiente para ativar o Plano Diario MotoJa Pro. Carregue saldo antes de aceitar.');
-        error.status = 402;
-        error.code = 'saldo_insuficiente';
-        error.balance = balance;
-        throw error;
-      }
-      const nextSaldo = money(balance.saldo - DAILY_PLAN_PRICE);
-      tx.set(companyRef, {
-        saldo: nextSaldo,
-        reservado: balance.reservado,
-        planoDiarioAtivoDia: dia,
-        planoDiarioExpiraEmMs: expiraEmMs,
-        planoDiarioAtivacaoId: planRef.id,
-        planoDiarioTaxa: DAILY_PLAN_DELIVERY_FEE,
-        ...taxaAvulsaResetFields(companySnap.exists ? companySnap.data() || {} : {}),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      tx.set(planRef, {
-        status: 'ativo',
-        dia,
-        valor: DAILY_PLAN_PRICE,
-        taxaEntrega: DAILY_PLAN_DELIVERY_FEE,
-        appFee: DAILY_PLAN_APP_FEE,
-        tipoEntrega: DAILY_PLAN_TYPE,
-        ativadoEmMs: now,
-        expiraEmMs,
-        ativadoEm: admin.firestore.FieldValue.serverTimestamp()
-      });
-      mirrorPlanActivation(tx, req.companyId, companySnap.exists ? companySnap.data() || {} : {}, planRef.id,
-        { tipo: 'diario', dia, valor: DAILY_PLAN_PRICE, tipoEntrega: DAILY_PLAN_TYPE, ativadoEmMs: now, expiraEmMs });
-      tx.set(ledgerRef(req.companyId), {
-        tipo: 'debito',
-        origem: 'plano_diario_motoja_pro_ativado',
-        valor: DAILY_PLAN_PRICE,
-        saldoAntes: balance.saldo,
-        saldoDepois: nextSaldo,
-        reservadoAntes: balance.reservado,
-        reservadoDepois: balance.reservado,
-        criadoEm: admin.firestore.FieldValue.serverTimestamp()
-      });
-      balanceAfter = companyBalance({ saldo: nextSaldo, reservado: balance.reservado });
-    });
-
-    res.json({ ok: true, active: true, alreadyActive, dia, expiraEmMs: activeUntil, balance: balanceAfter, tipoEntrega: DAILY_PLAN_TYPE, diaria: DAILY_PLAN_PRICE, taxaEntrega: DAILY_PLAN_DELIVERY_FEE });
-  } catch (error) {
-    if (error.code === 'saldo_insuficiente') {
-      return res.status(error.status || 402).json({ error: 'saldo_insuficiente', message: error.message, balance: error.balance || null });
-    }
-    next(error);
-  }
-});
-
-// Finalizar expediente: fecha o Plano Diario agora. Entregas ja chamadas continuam normais;
-// novas chamadas com R$ 4,00 so depois de abrir outro expediente.
-app.post('/api/companies/daily-plan/finish', assertCompany, async (req, res, next) => {
-  try {
-    const now = Date.now();
-    const companyRef = req.companySnap.ref;
-    let closed = false;
-    await db.runTransaction(async (tx) => {
-      const companySnap = await tx.get(companyRef);
-      const company = companySnap.exists ? companySnap.data() || {} : {};
-      const current = dailyPlanActivation(company, now);
-      if (!current) return;
-      closed = true;
-      tx.set(companyRef, { planoDiarioExpiraEmMs: now, planoDiarioEncerradoEmMs: now, atualizadaEm: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      if (current.planDocId) {
-        tx.set(companyRef.collection('planosDiarios').doc(current.planDocId), { status: 'encerrado', expiraEmMs: now, encerradoEmMs: now }, { merge: true });
-        tx.set(planActivationRef(planActivationKey(req.companyId, current.planDocId)), { expiraEmMs: now, encerradoEmMs: now }, { merge: true });
-        driverPlansCache.clear();
-      }
-    });
-    res.json({ ok: true, active: false, closed, encerradoEmMs: now });
-  } catch (error) {
-    next(error);
-  }
-});
-
-app.post('/api/companies/half-plan/activate', assertCompany, assertCompanyApproved, createRideLimiter, async (req, res, next) => {
-  try {
-    const companyRef = req.companySnap.ref;
-    const now = Date.now();
-    const dia = todayKeySaoPaulo(new Date(now));
-    const planRef = companyRef.collection('planosDiarios').doc(`${dia}-meio-${now}`);
-    let balanceAfter = null;
-    let alreadyActive = false;
-    let expiraEmMs = 0;
-
-    await db.runTransaction(async (tx) => {
-      const companySnap = await tx.get(companyRef);
-      const company = companySnap.exists ? companySnap.data() || {} : {};
-      const balance = companyBalance(company);
-      const activeUntil = halfPlanActiveUntil(company, now);
-      if (activeUntil) {
-        alreadyActive = true;
-        expiraEmMs = activeUntil;
-        balanceAfter = balance;
-        return;
-      }
-      if (balance.disponivel < HALF_PLAN_PRICE) {
-        const error = new Error('Saldo insuficiente para ativar o Plano Meio Periodo MotoJa. Carregue saldo antes de aceitar.');
-        error.status = 402;
-        error.code = 'saldo_insuficiente';
-        error.balance = balance;
-        throw error;
-      }
-      const nextSaldo = money(balance.saldo - HALF_PLAN_PRICE);
-      expiraEmMs = now + HALF_PLAN_DURATION_MS;
-      tx.set(companyRef, {
-        saldo: nextSaldo,
-        reservado: balance.reservado,
-        meioPeriodoExpiraEmMs: expiraEmMs,
-        meioPeriodoAtivacaoId: planRef.id,
-        ...taxaAvulsaResetFields(company),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      tx.set(planRef, {
-        status: 'ativo',
-        tipo: 'meio_periodo',
-        dia,
-        valor: HALF_PLAN_PRICE,
-        taxaEntrega: HALF_PLAN_DELIVERY_FEE,
-        appFee: HALF_PLAN_APP_FEE,
-        tipoEntrega: HALF_PLAN_TYPE,
-        ativadoEmMs: now,
-        expiraEmMs,
-        ativadoEm: admin.firestore.FieldValue.serverTimestamp()
-      });
-      mirrorPlanActivation(tx, req.companyId, company, planRef.id,
-        { tipo: 'meio_periodo', dia, valor: HALF_PLAN_PRICE, tipoEntrega: HALF_PLAN_TYPE, ativadoEmMs: now, expiraEmMs });
-      tx.set(ledgerRef(req.companyId), {
-        tipo: 'debito',
-        origem: 'meio_periodo_motoja_ativado',
-        valor: HALF_PLAN_PRICE,
-        saldoAntes: balance.saldo,
-        saldoDepois: nextSaldo,
-        reservadoAntes: balance.reservado,
-        reservadoDepois: balance.reservado,
-        criadoEm: admin.firestore.FieldValue.serverTimestamp()
-      });
-      balanceAfter = companyBalance({ saldo: nextSaldo, reservado: balance.reservado });
-    });
-
-    res.json({ ok: true, active: true, alreadyActive, expiraEmMs, balance: balanceAfter, tipoEntrega: HALF_PLAN_TYPE, valor: HALF_PLAN_PRICE, taxaEntrega: HALF_PLAN_DELIVERY_FEE });
-  } catch (error) {
-    if (error.code === 'saldo_insuficiente') {
-      return res.status(error.status || 402).json({ error: 'saldo_insuficiente', message: error.message, balance: error.balance || null });
-    }
-    next(error);
-  }
-});
 
 app.post('/api/deliveries', assertCompany, assertCompanyApproved, createRideLimiter, async (req, res, next) => {
   try {
@@ -13623,31 +10892,6 @@ app.post('/api/deliveries', assertCompany, assertCompanyApproved, createRideLimi
           throw error;
         }
       }
-      const dailyPlan = isDailyPlanDelivery(delivery.tipoEntrega);
-      if (dailyPlan) {
-        await attachDailyPlan(tx, delivery, req.companyId, companyRef, companySnap.exists ? companySnap.data() || {} : {},
-          'Plano Diario MotoJa Pro nao esta ativo agora. Ative e desconte R$ 70,00 antes de usar a taxa fixa de R$ 4,00.');
-        delivery.taxaFixaEntrega = DAILY_PLAN_DELIVERY_FEE;
-        delivery.empresaFicaPorTaxa = DAILY_PLAN_APP_FEE;
-        delivery.planoAppFee = planDeliveryAmounts(delivery).appFee;
-        if (!delivery.entregaNaNota) delivery.precoLabel = 'Plano Diario MotoJa Pro ativo: R$ 4,00 em Conchal e R$ 10,00 nos distritos por entrega/ponto';
-      }
-      if (isHalfPlanDelivery(delivery.tipoEntrega)) {
-        const company = companySnap.exists ? companySnap.data() || {} : {};
-        const until = halfPlanActiveUntil(company);
-        if (!until) throw halfPlanInactiveError();
-        delivery.meioPeriodo = true;
-        delivery.meioPeriodoAtivacaoId = company.meioPeriodoAtivacaoId || '';
-        delivery.meioPeriodoExpiraEmMs = until;
-        if (delivery.meioPeriodoAtivacaoId) {
-          const halfSnap = await tx.get(companyRef.collection('planosDiarios').doc(delivery.meioPeriodoAtivacaoId));
-          applyPlanDriver(delivery, req.companyId, delivery.meioPeriodoAtivacaoId, halfSnap.exists ? halfSnap.data() : {});
-        }
-        delivery.taxaFixaEntrega = HALF_PLAN_DELIVERY_FEE;
-        delivery.empresaFicaPorTaxa = HALF_PLAN_APP_FEE;
-        delivery.planoAppFee = planDeliveryAmounts(delivery).appFee;
-        if (!delivery.entregaNaNota) delivery.precoLabel = 'Plano Meio Periodo MotoJa ativo: R$ 5,50 em Conchal e R$ 12,00 nos distritos por entrega/ponto';
-      }
       const taxaAvulsa = consumeTaxaAvulsa(companySnap.exists ? companySnap.data() || {} : {}, delivery);
       if (taxaAvulsa) {
         delivery.taxaAvulsaContada = taxaAvulsa.contadas;
@@ -13736,7 +10980,7 @@ app.post('/api/deliveries', assertCompany, assertCompanyApproved, createRideLimi
         balance: error.balance || null
       });
     }
-    if (error.code === 'plano_diario_inativo' || error.code === 'taxa_avulsa_bloqueada') {
+    if (error.code === 'taxa_avulsa_bloqueada') {
       return res.status(error.status || 403).json({ error: error.code, message: error.message });
     }
     next(error);
@@ -13892,7 +11136,6 @@ app.post('/api/deliveries/:deliveryId/renew', assertCompany, assertCompanyApprov
         throw error;
       }
 
-      await assertQuickDailyPlanRenewable(tx, delivery, req.companyId);
       const valor = money(delivery.saldoReservado || delivery.valor || 0);
       const companyRef = req.companySnap.ref;
       const companySnap = await tx.get(companyRef);
@@ -13991,7 +11234,6 @@ app.post('/api/admin/deliveries/:deliveryId/renew', assertOwner, async (req, res
         throw error;
       }
 
-      await assertQuickDailyPlanRenewable(tx, delivery, companyRef.id);
       const companySnap = await tx.get(companyRef);
       const balance = companyBalance(companySnap.exists ? companySnap.data() : {});
       const precisaReservar = delivery.status === 'expirada' || !!delivery.saldoLiberadoEm;
@@ -14482,24 +11724,7 @@ app.post('/api/deliveries/:deliveryId/location', async (req, res, next) => {
     await getDriverWithProof(driverCpf, req.body);
 
     const deliveryRef = db.collection('entregas').doc(req.params.deliveryId);
-    let result;
-    try {
-      result = await saveTrackedLocation(deliveryRef, driverCpf, req.body, true);
-    } catch (error) {
-      // Entrega do MotoJá Food: o app Android (tela apagada, Waze aberto) manda a posição por aqui;
-      // ela vai para o mapa do cliente no Food. Pedido entregue/cancelado ou de outro motoboy = 409
-      // (o app para de mandar); posição ruim = 422 (o app continua).
-      if (error.status !== 409 || !ehPedidoFood(req.params.deliveryId) || !foodConfigurado()) throw error;
-      const motoboy = await motoboyDoFood(req.body);
-      try {
-        await chamarFood(`deliveries/${req.params.deliveryId}/location`, { ...motoboy, ...posicaoParaFood(req.body) });
-      } catch (foodError) {
-        if (foodError.status === 403 || foodError.status === 404) return res.status(409).json({ error: 'rastreamento_nao_ativo' });
-        if (foodError.status >= 400 && foodError.status < 500) return res.status(422).json({ error: 'posicao_recusada', message: foodError.message });
-        throw foodError;
-      }
-      return res.json({ ok: true, food: true });
-    }
+    const result = await saveTrackedLocation(deliveryRef, driverCpf, req.body, true);
     if (result.ignored) return res.json({ ok: true, ignored: result.ignored });
     emitDeliveryTracking(result.companyId, {
       deliveryId: deliveryRef.id,
@@ -15165,10 +12390,7 @@ app.post('/api/admin/deliveries/:deliveryId/deny-completion', assertOwner, async
   } catch (error) { next(error); }
 });
 
-// options.planAuto: entrega do plano aceita sozinha pelo motoboy fixo; o servidor
-// finaliza sem retirada, GPS nem aprovacao da loja.
 async function finishCompanyDelivery(deliveryRef, driverCpf, body = {}, approvalCompanyId = '', options = {}) {
-    const planAuto = options.planAuto === true;
     return db.runTransaction(async (tx) => {
       const deliverySnap = await tx.get(deliveryRef);
       if (!deliverySnap.exists) {
@@ -15186,10 +12408,7 @@ async function finishCompanyDelivery(deliveryRef, driverCpf, body = {}, approval
           const error = new Error('A conclusão não está aguardando aprovação da empresa. Contestações precisam do dono.'); error.status = 409; throw error;
         }
       }
-      if (planAuto && (delivery.aceiteAutomaticoPlano !== true || onlyDigits(delivery.motoboyExclusivoCpf) !== driverCpf)) {
-        const error = new Error('Entrega nao foi aceita automaticamente pelo motoboy do plano.'); error.status = 409; throw error;
-      }
-      if (protectedDelivery(delivery) && !approvalCompanyId && !planAuto) {
+      if (protectedDelivery(delivery) && !approvalCompanyId) {
         if (!delivery.retiradaLiberadaEm) { const error = new Error('Peça à loja para confirmar a retirada no app da empresa.'); error.status = 409; throw error; }
         if (['aguardando_empresa','contestada'].includes(delivery.conclusaoStatus)) return { status: delivery.status, pendingApproval: true, conclusaoStatus: delivery.conclusaoStatus };
       }
@@ -15207,7 +12426,7 @@ async function finishCompanyDelivery(deliveryRef, driverCpf, body = {}, approval
         throw error;
       }
       const exclusiveService = delivery.tipo === 'servico_exclusivo';
-      if (delivery.status !== 'retirada' && !((exclusiveService || planAuto) && delivery.status === 'aceita')) {
+      if (delivery.status !== 'retirada' && !(exclusiveService && delivery.status === 'aceita')) {
         const error = new Error('Confirme a retirada do pedido antes de finalizar a entrega.');
         error.status = 409;
         error.code = 'confirme_retirada_antes_de_finalizar';
@@ -15220,7 +12439,7 @@ async function finishCompanyDelivery(deliveryRef, driverCpf, body = {}, approval
         throw error;
       }
 
-      if (!exclusiveService && !approvalCompanyId && !planAuto) {
+      if (!exclusiveService && !approvalCompanyId) {
         const pickupMs = timestampMs(delivery.retiradaConfirmadaEm);
         if (!pickupMs || Date.now() - pickupMs < 30 * 1000) {
           const error = new Error('Aguarde alguns segundos apos confirmar a retirada antes de finalizar.');
@@ -15263,7 +12482,7 @@ async function finishCompanyDelivery(deliveryRef, driverCpf, body = {}, approval
         }
       }
 
-      if (protectedDelivery(delivery) && !approvalCompanyId && !planAuto) {
+      if (protectedDelivery(delivery) && !approvalCompanyId) {
         tx.update(deliveryRef, {
           conclusaoStatus: 'aguardando_empresa', conclusaoSolicitadaEm: admin.firestore.FieldValue.serverTimestamp(),
           conclusaoSolicitadaPorCpf: driverCpf, conclusaoLocalizacao: delivery.motoboyLocalizacao || null,
@@ -15324,7 +12543,6 @@ async function finishCompanyDelivery(deliveryRef, driverCpf, body = {}, approval
       tx.update(deliveryRef, {
         status: 'finalizada',
         ...(approvalCompanyId ? { conclusaoStatus: 'aprovada_empresa', conclusaoAprovadaPorEmpresa: approvalCompanyId, conclusaoAprovadaEm: admin.firestore.FieldValue.serverTimestamp() } : {}),
-        ...(planAuto ? { finalizadaAutomaticamentePlano: true, autoFinalizarEmMs: admin.firestore.FieldValue.delete() } : {}),
         rastreamentoAtivo: false,
         motoboyLocalizacao: admin.firestore.FieldValue.delete(),
         localizacaoAtualizadaEm: admin.firestore.FieldValue.delete(),
@@ -15695,7 +12913,7 @@ app.post('/api/rides/:rideId/payment/presential-report', createRideLimiter, asyn
 
     res.json({
       ok: true,
-      message: 'Pagamento por aproximacao registrado para conferencia do dono. O link/Pix continua disponivel como alternativa.'
+      message: 'Pagamento por aproximacao registrado para conferencia do dono. O link continua disponivel como alternativa.'
     });
   } catch (error) {
     next(error);
@@ -15751,67 +12969,6 @@ app.post('/api/mercadopago/webhook', async (req, res, next) => {
       return res.json({ ok: true, kind: 'company_deposit' });
     }
 
-    if (authoritativeReference.startsWith('car:') || paymentKind === 'car_ride') {
-      const carRideId = String(payment.metadata?.car_ride_id || authoritativeReference.replace(/^car:/, '')).trim();
-      const expectedReference = `car:${carRideId}`;
-      if (!carRideId || paymentKind !== 'car_ride' || externalReference !== expectedReference
-        || metadataRideRef !== expectedReference || String(payment.currency_id || '').toUpperCase() !== 'BRL') {
-        return res.status(409).json({ error: 'corrida_carro_mercadopago_nao_autentica' });
-      }
-      const rideRef = db.collection('corridasCarro').doc(carRideId);
-      const usageRef = db.collection('mercadoPagoPagamentos').doc(hashSecret(String(payment.id)));
-      await db.runTransaction(async (tx) => {
-        const [rideSnap, usageSnap] = await Promise.all([tx.get(rideRef), tx.get(usageRef)]);
-        if (!rideSnap.exists) {
-          const error = new Error('Corrida de carro do pagamento nao encontrada.');
-          error.status = 404;
-          error.code = 'corrida_carro_pagamento_nao_encontrada';
-          throw error;
-        }
-        const ride = rideSnap.data() || {};
-        const target = `car_ride:${carRideId}`;
-        if (usageSnap.exists && usageSnap.data()?.target !== target) {
-          const error = new Error('Pagamento Mercado Pago ja vinculado a outra operacao.');
-          error.status = 409;
-          error.code = 'pagamento_mercadopago_reutilizado';
-          throw error;
-        }
-        const rideDriverCpf = onlyDigits(ride.motoristaCpf);
-        const metadataDriverCpf = onlyDigits(payment.metadata?.driver_cpf);
-        if (!rideDriverCpf || metadataDriverCpf !== rideDriverCpf
-          || (webhookDriverCpf && webhookDriverCpf !== rideDriverCpf)
-          || (paymentSource === 'driver' && webhookDriverCpf !== rideDriverCpf)) {
-          const error = new Error('Pagamento nao pertence ao motorista desta corrida.');
-          error.status = 409;
-          error.code = 'pagamento_motorista_carro_divergente';
-          throw error;
-        }
-        const totalPago = money(payment.transaction_amount);
-        const valorEsperado = money(ride.pagamento?.total || ride.valor || 0);
-        const pagamentoAprovado = payment.status === 'approved';
-        const valorConfere = valorEsperado > 0 && Math.abs(totalPago - valorEsperado) <= 0.01;
-        tx.set(usageRef, {
-          target, paymentId: String(payment.id), status: String(payment.status || ''),
-          atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
-        tx.update(rideRef, {
-          pagamento: {
-            ...(ride.pagamento || {}), provider: 'mercadopago', paymentId: String(payment.id),
-            status: payment.status, statusDetail: payment.status_detail || null, totalPago, valorEsperado,
-            valido: pagamentoAprovado && valorConfere,
-            divergencia: pagamentoAprovado && !valorConfere
-              ? `Valor pago ${totalPago.toFixed(2)} diferente do esperado ${valorEsperado.toFixed(2)}` : null,
-            appFee: money(payment.marketplace_fee || payment.metadata?.app_fee || ride.pagamento?.appFee || 0),
-            driverAmount: money(payment.metadata?.driver_amount || ride.pagamento?.driverAmount || 0),
-            atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-          },
-          pagamentoConfirmadoEm: pagamentoAprovado && valorConfere
-            ? admin.firestore.FieldValue.serverTimestamp() : admin.firestore.FieldValue.delete(),
-          atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-        });
-      });
-      return res.json({ ok: true, kind: 'car_ride' });
-    }
     const rideId = normalizedRideRef(authoritativeReference);
     if (!rideId || rideId.startsWith('deposit:')) return res.status(200).json({ ignored: true });
     if (!authoritativeReference
@@ -15941,519 +13098,9 @@ app.post('/api/mercadopago/webhook', async (req, res, next) => {
   }
 });
 
-async function supportEvolution(path, method = 'GET', body) {
-  const base = String(process.env.EVOLUTION_API_URL || '').replace(/\/$/, '');
-  const key = String(process.env.EVOLUTION_API_KEY || '').trim();
-  if (!base || !key || !process.env.EVOLUTION_INSTANCE) throw new Error('whatsapp_nao_configurado');
-  const response = await fetch(`${base}${path}`, {
-    method, headers: { apikey: key, 'content-type': 'application/json' },
-    ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000)
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(`whatsapp_integracao_${response.status}`);
-  return data;
-}
-
-const supportInstance = String(process.env.EVOLUTION_INSTANCE || '').trim();
-const supportInstancePath = encodeURIComponent(supportInstance);
-// Grupos de motoboys no WhatsApp por cidade. Conchal e o grupo configurado no painel;
-// Aguai, Engenheiro Coelho e Araras sao achados pelo convite (o numero do bot precisa estar neles).
-const WHATSAPP_CITY_GROUP_INVITES = {
-  aguai: String(process.env.WHATSAPP_INVITE_AGUAI || 'J158HwE8CqTBxl2sED0p9h').trim(),
-  engenheiro_coelho: String(process.env.WHATSAPP_INVITE_ENGENHEIRO_COELHO || 'CSWASGndxeDGNzulpsks2Y').trim(),
-  araras: String(process.env.WHATSAPP_INVITE_ARARAS || 'CMtx4ftpfuHGYE1JuME2oX').trim()
-};
-const whatsappCityGroups = new Map();
-async function whatsappGroupFor(city, settings = {}) {
-  if (city === 'conchal') return settings.driverGroupJid || '';
-  const invite = WHATSAPP_CITY_GROUP_INVITES[city];
-  if (!invite) return '';
-  const cached = whatsappCityGroups.get(city);
-  if (cached && cached.until > Date.now()) return cached.jid;
-  let jid = '';
-  try {
-    const info = await supportEvolution(`/group/inviteInfo/${supportInstancePath}?inviteCode=${encodeURIComponent(invite)}`);
-    const id = String(info?.id || info?.groupJid || info?.jid || '');
-    jid = /^\d+(-\d+)?@g\.us$/.test(id) ? id : '';
-  } catch (error) {
-    console.error('whatsapp city group lookup failed', city, String(error?.message || '').slice(0, 120));
-  }
-  whatsappCityGroups.set(city, { jid, until: Date.now() + (jid ? 6 * 3600000 : 10 * 60000) });
-  return jid;
-}
-
-// ---------- Quem esta nos grupos de motoboys do WhatsApp ----------
-// O numero da empresa precisa estar nos grupos. Compara DDD + 8 ultimos numeros, porque o
-// WhatsApp guarda muitos celulares do Brasil sem o 9 da frente. Participante que aparece
-// so com id interno (LID, sem numero) nao da para conferir: o painel mostra quantos sao.
 const DRIVER_GROUP_CITIES = SERVED_CITIES;
-const groupParticipantsCache = new Map();
 
-function groupPhoneKey(value) {
-  const d = onlyDigits(value).replace(/^55(?=\d{10,11}$)/, '');
-  return d.length === 10 || d.length === 11 ? `${d.slice(0, 2)}${d.slice(-8)}` : '';
-}
-
-function participantPhoneKey(participant = {}) {
-  const fields = typeof participant === 'string'
-    ? [participant]
-    : [participant.phoneNumber, participant.pn, participant.jid, participant.id];
-  for (const field of fields) {
-    const text = String(field || '');
-    if (!text || text.endsWith('@lid') || text.endsWith('@g.us')) continue;
-    const key = groupPhoneKey(text.split('@')[0]);
-    if (key) return key;
-  }
-  return '';
-}
-
-async function groupPhoneKeys(jid) {
-  const cached = groupParticipantsCache.get(jid);
-  if (cached && cached.until > Date.now()) return cached.value;
-  const data = await supportEvolution(`/group/participants/${supportInstancePath}?groupJid=${encodeURIComponent(jid)}`);
-  const list = Array.isArray(data) ? data : Array.isArray(data?.participants) ? data.participants : [];
-  const keys = new Set();
-  let semNumero = 0;
-  for (const participant of list) {
-    const key = participantPhoneKey(participant);
-    if (key) keys.add(key);
-    else semNumero += 1;
-  }
-  const value = { keys, total: list.length, semNumero };
-  groupParticipantsCache.set(jid, { value, until: Date.now() + 10 * 60000 });
-  return value;
-}
-
-app.get('/api/admin/drivers/groups', assertOwner, async (_req, res, next) => {
-  try {
-    res.set('cache-control', 'no-store');
-    const settings = await supportAutomation.config();
-    const grupos = {};
-    const membros = {};
-    for (const city of DRIVER_GROUP_CITIES) {
-      const jid = await whatsappGroupFor(city, settings).catch(() => '');
-      if (!jid) { grupos[city] = { configurado: false }; continue; }
-      try {
-        const info = await groupPhoneKeys(jid);
-        membros[city] = info.keys;
-        grupos[city] = { configurado: true, total: info.total, semNumero: info.semNumero };
-      } catch (error) {
-        grupos[city] = { configurado: true, erro: true };
-      }
-    }
-    // Economia do banco: usa a lista de motoboys que o painel ja carregou (antes relia todos os
-    // motoboys a cada 5 min enquanto o painel ficava aberto: ~100 leituras por vez).
-    const carregados = adminCollectionCache.get('motoboys');
-    const lista = carregados?.docs?.size
-      ? [...carregados.docs.values()]
-      : await adminCollection('motoboys', { limit: 500, updatedField: 'atualizadoEm', fullReloadMs: 30 * 60 * 1000 });
-    const motoboys = {};
-    lista.forEach((driver) => {
-      const key = groupPhoneKey(driver?.telefone);
-      motoboys[driver.id] = Object.fromEntries(DRIVER_GROUP_CITIES.map((city) => [city, membros[city] ? !!key && membros[city].has(key) : null]));
-    });
-    return res.json({ ok: true, grupos, motoboys });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-const geminiSupport = createGeminiSupport({ reserveBudget: () => reserveGeminiQuota(db) });
 const learnedAddresses = createLearnedAddresses({ db });
-const receiptReader = createGeminiReceiptReader({ reserveBudget: () => reserveSupportAiQuota(db, 'gemini-nota') });
-const openrouterSupport = createOpenRouterSupport({ reserveBudget: () => reserveSupportAiQuota(db, 'openrouter') });
-// ---------- Pedido de corrida pelo WhatsApp da empresa ----------
-// A conversa fica em whatsapp-booking.js; aqui ficam os acessos ao mapa e as regras da corrida,
-// as mesmas do app. Distancia acima disso fica com o atendimento.
-const BOOKING_MAX_KM = 60;
-
-async function reverseGeocodeText(point) {
-  if (!GEOAPIFY_API_KEY) return '';
-  const params = new URLSearchParams({ lat: String(point.lat), lon: String(point.lon), lang: 'pt', apiKey: GEOAPIFY_API_KEY });
-  const response = await fetch(`https://api.geoapify.com/v1/geocode/reverse?${params.toString()}`, { signal: AbortSignal.timeout(10000) });
-  const data = await response.json().catch(() => ({}));
-  return response.ok ? cleanText(data.features?.[0]?.properties?.formatted || '', 200) : '';
-}
-
-// "Rua X 140 Limeira": sem virgula, a cidade depois do numero nao e reconhecida pelas
-// conferencias do mapa; vira "Rua X 140, Limeira".
-function bookingAddressText(typed) {
-  if (requestedPlaceHint(typed)) return typed;
-  const parts = typed.match(/^(.*\b\d{1,5}[a-z]?)\s+([^\d,]+)$/i);
-  return parts && requestedPlaceHint(parts[2]) ? `${parts[1]}, ${parts[2].trim()}` : typed;
-}
-
-// Saida ou destino do pedido. Sem cidade escrita: na saida, a cidade e a unica onde o cadastro
-// de ruas acha esse endereco (se forem varias ou nenhuma, pergunta); no destino, a da saida.
-async function resolveBookingPlace({ text = '', location = null, city = '', role = 'destino' } = {}) {
-  if (location) {
-    const point = { lat: Number(location.lat), lon: Number(location.lon) };
-    if (!validCoordinate(point)) return { ok: false };
-    const served = cityForPoint(point);
-    if (role === 'origem' && !served) return { ok: false, motivo: 'fora_da_area' };
-    const near = await reverseGeocodeText(point).catch(() => '');
-    return { ok: true, lugar: { gps: true, lat: point.lat, lon: point.lon, texto: 'Localização enviada pelo WhatsApp', encontrado: near || 'Localização enviada pelo WhatsApp', cidade: served } };
-  }
-  const typed = bookingAddressText(cleanText(text, 200));
-  if (typed.length < 4) return { ok: false };
-  const hint = requestedPlaceHint(typed);
-  let cityKey = hint ? (gazetteerCityKey(hint) || '') : city;
-  if (!hint && !cityKey) {
-    const found = BOOKING_CITIES.filter((item) => gazetteerFor(item.key)?.search(typed).features.length).map((item) => item.key);
-    if (found.length !== 1) return { ok: false, pedirCidade: true };
-    cityKey = found[0];
-  }
-  const cityLabel = GAZETTEER_CITIES[cityKey]?.name || '';
-  const query = hint || !cityLabel ? typed : `${typed}, ${cityLabel}`;
-  let point = null;
-  const learned = await learnedAddresses.lookup(typed, cityKey || hint.replace(/\s+/g, '_')).catch(() => null);
-  if (learned) point = { lat: learned.lat, lon: learned.lon, text: `${learned.texto} - ${cityLabel || 'Conchal'} - SP` };
-  if (!point) {
-    try {
-      point = await geocodeCapturedAddress(query);
-    } catch {
-      const data = GEOAPIFY_API_KEY
-        ? await searchMapAddress({ text: query, original: typed, apiKey: GEOAPIFY_API_KEY, city: cityLabel || hint || 'Conchal' }).catch(() => null)
-        : null;
-      return { ok: false, sugestoes: Array.isArray(data?.suggestions) ? data.suggestions.slice(0, 3) : [] };
-    }
-  }
-  const served = cityForPoint(point);
-  if (role === 'origem' && !served) return { ok: false, motivo: 'fora_da_area' };
-  return { ok: true, lugar: { gps: false, lat: point.lat, lon: point.lon, texto: typed, encontrado: cleanText(point.text, 200), cidade: served || cityKey || '' } };
-}
-
-function bookingPriceLabel(kmValue) {
-  const period = rideFarePeriod();
-  const mode = period === 'dia' ? '' : ` - modo ${period}`;
-  if (kmValue <= 3) return `Até 3 km${mode}`;
-  if (kmValue <= 5) return `Até 5 km${mode}`;
-  if (kmValue <= 8) return `Até 8 km${mode}`;
-  return `Acima de 8 km${mode}`;
-}
-
-async function quoteBookingRide(origem, destino) {
-  const fail = (publicMessage) => Object.assign(new Error(publicMessage), { publicMessage });
-  let kmValue;
-  try {
-    kmValue = await calculateRouteDistanceKm([{ lat: origem.lat, lon: origem.lon }, { lat: destino.lat, lon: destino.lon }]);
-  } catch {
-    throw fail('Não consegui calcular a rota até esse destino agora.');
-  }
-  if (!(kmValue > 0)) throw fail('A saída e o destino ficaram no mesmo lugar. Confira o destino.');
-  if (kmValue > BOOKING_MAX_KM) throw fail(`Essa viagem passa de ${BOOKING_MAX_KM} km. Para viagens longas, escreva ATENDENTE que a equipe combina com você.`);
-  try {
-    ensureDistantRouteIsPlausible(kmValue, { origem: `${origem.encontrado} ${origem.cidade || ''}` }, destino.texto, destino.encontrado);
-  } catch {
-    throw fail('A rota até esse destino ficou estranha. Escreva o destino com rua, número, bairro e cidade.');
-  }
-  const cidade = inferNewRideOperatingCity({ origem: origem.encontrado, origemLat: origem.lat, origemLon: origem.lon }, origem.cidade);
-  return { km: kmValue, valor: expectedFare(kmValue), periodo: rideFarePeriod(), cidade };
-}
-
-async function bookingCustomer(phone) {
-  const national = onlyDigits(phone).replace(/^55(?=\d{10,11}$)/, '');
-  const snap = await db.collection('clientes').doc(national).get();
-  const customer = snap.data() || {};
-  return snap.exists && customerProfileComplete(customer) ? { id: snap.id, nome: cleanText(customer.nome, 80), fotoCliente: validDriverPhoto(customer.fotoCliente) || '' } : null;
-}
-
-async function createBookingRide({ phone, nome, origem, destino, cotacao, requestId }) {
-  const national = onlyDigits(phone).replace(/^55(?=\d{10,11}$)/, '');
-  const customer = await bookingCustomer(phone).catch(() => null);
-  const mapa = `https://www.google.com/maps?q=${origem.lat},${origem.lon}`;
-  const ride = ridePublicData({
-    clientRequestId: requestId,
-    nome: customer?.nome || nome,
-    telefoneCliente: national,
-    origem: origem.gps ? `Localização enviada pelo WhatsApp (GPS)\nEndereço aproximado: ${origem.encontrado}\nMapa: ${mapa}` : origem.texto,
-    origemDigitada: origem.gps ? 'Localização atual pelo GPS (WhatsApp)' : origem.texto,
-    origemEncontrada: origem.encontrado,
-    origemLat: origem.lat,
-    origemLon: origem.lon,
-    destino: destino.gps ? `Localização enviada pelo WhatsApp (GPS): ${destino.encontrado}` : destino.texto,
-    destinoEncontrado: destino.encontrado,
-    destinoLat: destino.lat,
-    destinoLon: destino.lon,
-    km: cotacao.km,
-    valor: cotacao.valor,
-    precoLabel: bookingPriceLabel(cotacao.km),
-    origemMapa: origem.gps ? mapa : '',
-    cidadeOperacao: cotacao.cidade
-  });
-  ride.cidadeOperacao = inferNewRideOperatingCity(ride, cotacao.cidade);
-  ride.origemPedido = 'whatsapp';
-  ride.whatsappAcompanhar = true;
-  if (origem.gps) ride.origemEnderecoGps = origem.encontrado;
-  if (customer) {
-    ride.customerId = customer.id;
-    ride.fotoCliente = customer.fotoCliente;
-    ride.clienteVerificado = true;
-  }
-  if (!ride.nome || ride.telefoneCliente.length < 10) throw Object.assign(new Error('Pedido sem nome ou telefone.'), { status: 400 });
-  return createRideRecord(ride);
-}
-
-async function findOpenBookingRide(phone) {
-  const national = onlyDigits(phone).replace(/^55(?=\d{10,11}$)/, '');
-  const snap = await activeJobsSnapshot('corridas', (job) => job.telefoneCliente === national && ['pendente', 'aceita'].includes(job.status),
-    () => db.collection('corridas').where('telefoneCliente', '==', national).where('status', 'in', ['pendente', 'aceita']).limit(10).get());
-  const day = Date.now() - 86400000;
-  return snap.docs
-    .map((doc) => ({ ...doc.data(), id: doc.id }))
-    .filter((ride) => ['pendente', 'aceita'].includes(ride.status) && Math.max(timestampMs(ride.criadaEm), timestampMs(ride.aceitaEm)) > day)
-    .sort((a, b) => timestampMs(b.criadaEm) - timestampMs(a.criadaEm))[0] || null;
-}
-
-// Mesmas regras do "Cancelar pedido" do app: so o telefone que pediu e so antes do aceite.
-async function cancelBookingRide(phone, rideId) {
-  const national = onlyDigits(phone).replace(/^55(?=\d{10,11}$)/, '');
-  const ref = db.collection('corridas').doc(String(rideId || ''));
-  let result = { status: 'encerrada', motoboy: '' };
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const ride = snap.data() || {};
-    if (!snap.exists || onlyDigits(ride.telefoneCliente) !== national) { result = { status: 'encerrada', motoboy: '' }; return; }
-    if (!['pendente', 'expirada'].includes(ride.status)) {
-      result = { status: ride.status === 'aceita' ? 'aceita' : 'encerrada', motoboy: ride.motoboy || '' };
-      return;
-    }
-    tx.update(ref, {
-      status: 'cancelada',
-      canceladoPor: 'Cliente',
-      motivoCancelamento: 'Cliente cancelou pelo WhatsApp',
-      canceladoEm: admin.firestore.FieldValue.serverTimestamp(),
-      atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-    });
-    result = { status: 'cancelada', motoboy: '' };
-  });
-  rideStatusCache.delete(ref.id);
-  return result;
-}
-
-// Mesmas regras do "Pedir novamente" do app.
-async function renewBookingRide(phone, rideId) {
-  const national = onlyDigits(phone).replace(/^55(?=\d{10,11}$)/, '');
-  const ref = db.collection('corridas').doc(String(rideId || ''));
-  let renewed = null;
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const ride = snap.data() || {};
-    if (!snap.exists || onlyDigits(ride.telefoneCliente) !== national || !['pendente', 'expirada'].includes(ride.status)) return;
-    renewed = { ...ride, status: 'pendente' };
-    tx.update(ref, {
-      status: 'pendente',
-      renovacoes: Number(ride.renovacoes || 0) + 1,
-      expiradaEm: null,
-      renovadaEm: admin.firestore.FieldValue.serverTimestamp(),
-      criadaEm: admin.firestore.FieldValue.serverTimestamp(),
-      atualizadaEm: admin.firestore.FieldValue.serverTimestamp(),
-      whatsappAcompanhar: true,
-      whatsappAvisoExpiradaEm: admin.firestore.FieldValue.delete()
-    });
-  });
-  if (!renewed) return 'nao_renovada';
-  rideStatusCache.delete(ref.id);
-  notifyTelegramAboutRide(ref.id, renewed).catch((error) => console.error('telegram renew notify failed', error));
-  return 'renovada';
-}
-
-// Cadastro obrigatorio depois das corridas gratis (mesma regra do app), contando pelo numero.
-async function bookingRegistrationBlock(phone) {
-  if (!CUSTOMER_REGISTRATION_ENFORCED) return '';
-  if (await bookingCustomer(phone).catch(() => null)) return '';
-  const national = onlyDigits(phone).replace(/^55(?=\d{10,11}$)/, '');
-  const done = await db.collection('corridas').where('telefoneCliente', '==', national).where('status', '==', 'finalizada').limit(CUSTOMER_FREE_RIDES).get();
-  if (done.size < CUSTOMER_FREE_RIDES) return '';
-  return `Você já fez ${CUSTOMER_FREE_RIDES} corridas com a gente! 🎉 Para continuar pedindo, faça seu cadastro rapidinho no app: https://nexusmotoja.com.br/ (use este mesmo número de WhatsApp).`;
-}
-
-const whatsappBooking = createWhatsappBooking({
-  db, encrypt: encryptSecret, decrypt: decryptSecret, rideExpireMs: RIDE_EXPIRE_MS,
-  lookupCustomer: bookingCustomer,
-  resolvePlace: resolveBookingPlace,
-  quote: quoteBookingRide,
-  createRide: createBookingRide,
-  findOpenRide: findOpenBookingRide,
-  cancelRide: cancelBookingRide,
-  renewRide: renewBookingRide,
-  registrationBlock: bookingRegistrationBlock
-});
-
-const supportAutomation = createSupportAutomation({
-  db, instance: supportInstance, encrypt: encryptSecret, decrypt: decryptSecret,
-  booking: whatsappBooking,
-  generateReply: createSupportAiChain({ gemini: geminiSupport, openRouter: openrouterSupport, decrypt: decryptSecretSafe }),
-  isSystemOutgoing: event => (automaticWhatsappMessages.get(hashSecret(`${event.phone}:${event.text}`)) || 0) > Date.now(),
-  rideExpireMs: RIDE_EXPIRE_MS, deliveryExpireMs: DELIVERY_EXPIRE_MS,
-  driverGain: (job, kind) => driverGainText(kind, job),
-  // Mesma lista aberta dos motoboys (espelho ao vivo), em vez de consultar o banco a cada minuto.
-  pendingJobs: (kind) => openJobsSnapshot(kind),
-  // Fora do espelho = nao esta mais aberta (aceita some da lista de pendentes, mas continua no espelho).
-  loadJob: async (kind, id) => (liveJobs.ready(kind) ? liveJobs.doc(kind, id) || { id, exists: false, data: () => ({}) } : null),
-  async sendText(number, text) {
-    const data = await supportEvolution(`/message/sendText/${supportInstancePath}`, 'POST', { number, text });
-    return { sent: true, id: data.key?.id || data.messageId || '' };
-  },
-  // Best effort: the customer sees the message read and "digitando..." before the answer.
-  async markRead(event) {
-    await supportEvolution(`/chat/markMessageAsRead/${supportInstancePath}`, 'POST', { readMessages: [{ remoteJid: event.jid, fromMe: false, id: event.id }] });
-  },
-  async typing(number) {
-    await supportEvolution(`/chat/sendPresence/${supportInstancePath}`, 'POST', { number, delay: 1200, presence: 'composing' });
-  },
-  // Reforcos e lembretes vao so para o grupo da cidade da corrida ou da entrega.
-  groupFor: (job, kind, settings) => whatsappGroupFor(kind === 'entregas' ? deliveryOperatingCity(job) : rideOperatingCity(job), settings),
-  async sendTelegram(job, text, kind) {
-    const chat = telegramGroupChat(kind === 'entregas' ? deliveryOperatingCity(job) : rideOperatingCity(job));
-    if (!chat || !process.env.TELEGRAM_BOT_TOKEN) return { sent: false };
-    const response = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(10000)
-    });
-    return { sent: response.ok };
-  }
-});
-
-app.post('/api/support/whatsapp/webhook', async (req, res) => {
-  bookingDirty = true;
-  try {
-    const settings = await supportAutomation.config();
-    const secret = settings.webhookSecret ? decryptSecret(settings.webhookSecret) : '';
-    if (!secret || !safeEqual(req.header('x-motoja-webhook-secret'), secret)) return res.status(401).json({ error: 'webhook_nao_autorizado' });
-    const body = await enrichSupportMessage(req.body, supportInstance, id => supportEvolution(`/chat/findMessages/${supportInstancePath}`, 'POST', { where: { key: { id } }, limit: 10 }));
-    return res.json({ ok: true, ...await supportAutomation.handle(body) });
-  } catch {
-    // Provider payloads and keys must never be logged or returned.
-    console.error('support automation webhook failed');
-    return res.status(503).json({ error: 'atendimento_temporariamente_indisponivel' });
-  }
-});
-
-// Estado da conexao do WhatsApp do suporte na Evolution (open = conectado).
-async function supportWhatsappConnection() {
-  try {
-    const data = await supportEvolution(`/instance/connectionState/${supportInstancePath}`);
-    const state = String(data?.instance?.state || data?.state || '').toLowerCase();
-    return { state: state || 'desconhecido', connected: state === 'open' };
-  } catch (error) {
-    return { state: 'indisponivel', connected: false, error: String(error?.message || '').slice(0, 120) };
-  }
-}
-
-app.get('/api/admin/support-automation', authLimiter, assertOwner, async (_req, res, next) => {
-  try {
-    const settings = await supportAutomation.config(true);
-    const tickets = await db.collection('supportAutomationTickets').where('status', '==', 'aguardando').get();
-    const whatsapp = await supportWhatsappConnection();
-    res.json({ enabled: !!settings.enabled, groupAlerts: !!settings.groupAlerts, groupName: settings.driverGroupName || '', groupConfigured: !!settings.driverGroupJid, phone: SUPPORT_PHONE,
-      whatsapp, lastGroupNotice: supportAutomation.groupNoticeStatus(),
-      gemini: { enabled: !!settings.geminiEnabled, configured: !!settings.geminiKeyEncrypted, model: settings.geminiModel || GEMINI_DEFAULT_MODEL, ...geminiSupport.status(), dailyLimit: 100, minuteLimit: 4 },
-      openrouter: { enabled: !!settings.openrouterEnabled, configured: !!settings.openrouterKeyEncrypted, model: OPENROUTER_FREE_MODEL, ...openrouterSupport.status(), dailyLimit: 50, minuteLimit: 4 },
-      tickets: tickets.docs.map(doc => ({ id: doc.id, telefone: decryptSecretSafe(doc.data().telefoneCriptografado), mensagem: decryptSecretSafe(doc.data().ultimaMensagemCriptografada), rideId: doc.data().rideId, requestedAt: doc.data().requestedAt })) });
-  } catch (error) { next(error); }
-});
-
-app.post('/api/admin/support-automation/gemini', authLimiter, assertOwner, async (req, res) => {
-  try {
-    if (req.body?.enabled === false) {
-      await supportAutomation.saveConfig({ geminiEnabled: false });
-      return res.json({ ok: true, enabled: false });
-    }
-    const model = req.body?.model || GEMINI_DEFAULT_MODEL;
-    if (!GEMINI_MODELS.includes(model)) return res.status(400).json({ error: 'modelo_gemini_invalido' });
-    if (req.body?.freeTierConfirmed !== true) return res.status(400).json({ error: 'confirme_projeto_gratuito', message: 'Use uma chave de projeto Free Tier, sem faturamento vinculado. A assinatura do aplicativo Gemini não cobre esta API.' });
-    const current = await supportAutomation.config(true);
-    const apiKey = String(req.body?.apiKey || decryptSecretSafe(current.geminiKeyEncrypted) || '').trim();
-    if (!/^[A-Za-z0-9_-]{20,200}$/.test(apiKey)) return res.status(400).json({ error: 'chave_gemini_invalida', message: 'Cole a chave do Google AI Studio neste painel. Não envie no chat.' });
-    geminiSupport.reset();
-    const probe = await geminiSupport.generate({ apiKey, model, text: 'Como faço para pedir uma corrida pelo aplicativo?' });
-    if (!probe.answer) return res.status(503).json({ error: 'gemini_nao_confirmado', message: probe.reason === 'quota' || probe.reason === 'local_limit' ? 'Limite de uso atingido. O atendimento atual continua funcionando; tente ativar a IA depois.' : 'Não consegui confirmar o Gemini. Confira a chave e a disponibilidade do modelo no AI Studio. O atendimento atual continua funcionando.' });
-    await supportAutomation.saveConfig({ geminiKeyEncrypted: encryptSecret(apiKey), geminiEnabled: true, geminiFreeTierConfirmed: true, geminiModel: model, geminiActivatedAt: Date.now() });
-    return res.json({ ok: true, enabled: true, model });
-  } catch {
-    return res.status(503).json({ error: 'gemini_indisponivel', message: 'A IA está indisponível. O atendimento atual continua funcionando.' });
-  }
-});
-
-app.post('/api/admin/support-automation/openrouter', authLimiter, assertOwner, async (req, res) => {
-  try {
-    if (req.body?.enabled === false) {
-      await supportAutomation.saveConfig({ openrouterEnabled: false });
-      return res.json({ ok: true, enabled: false });
-    }
-    const current = await supportAutomation.config(true);
-    const apiKey = String(req.body?.apiKey || decryptSecretSafe(current.openrouterKeyEncrypted) || '').trim();
-    if (!/^[A-Za-z0-9_-]{20,200}$/.test(apiKey)) return res.status(400).json({ error: 'chave_openrouter_invalida', message: 'Cole a chave da OpenRouter neste painel. Não envie no chat.' });
-    openrouterSupport.reset();
-    const probe = await openrouterSupport.generate({ apiKey, text: 'Como faço para pedir uma corrida pelo aplicativo?' });
-    if (!probe.answer) return res.status(503).json({ error: 'openrouter_nao_confirmada', message: 'Não consegui confirmar um modelo gratuito disponível. Confira a chave ou tente depois. O atendimento atual continua funcionando.' });
-    await supportAutomation.saveConfig({ openrouterKeyEncrypted: encryptSecret(apiKey), openrouterEnabled: true, openrouterActivatedAt: Date.now() });
-    return res.json({ ok: true, enabled: true, model: OPENROUTER_FREE_MODEL });
-  } catch {
-    return res.status(503).json({ error: 'openrouter_indisponivel', message: 'A IA reserva está indisponível. O atendimento atual continua funcionando.' });
-  }
-});
-
-app.post('/api/admin/support-automation/tickets/:ticketId/resolve', authLimiter, assertOwner, async (req, res, next) => {
-  try {
-    if (!/^[a-f0-9]{64}$/.test(req.params.ticketId)) return res.status(400).json({ error: 'ticket_invalido' });
-    await db.collection('supportAutomationTickets').doc(req.params.ticketId).set({ status: 'resolvido', resolvedAt: Date.now(), expiresAt: new Date(Date.now() + 7 * 86400000) }, { merge: true });
-    res.json({ ok: true });
-  } catch (error) { next(error); }
-});
-
-app.post('/api/admin/support-automation/setup', authLimiter, assertOwner, async (_req, res) => {
-  try {
-    const list = await supportEvolution(`/instance/fetchInstances?instanceName=${supportInstancePath}`);
-    const selected = (Array.isArray(list) ? list : []).find(item => (item.name || item.instance?.instanceName) === supportInstance);
-    const connectedPhone = brazilPhone(String(selected?.ownerJid || selected?.instance?.owner || '').split('@')[0]);
-    if (!selected || connectedPhone !== SUPPORT_PHONE || (selected.connectionStatus || selected.instance?.status) !== 'open') return res.status(409).json({ error: 'conecte_whatsapp_suporte', phone: SUPPORT_PHONE });
-    const previous = await supportEvolution(`/webhook/find/${supportInstancePath}`);
-    const webhook = previous?.webhook || previous || {};
-    const url = `${BACKEND_BASE_URL}/api/support/whatsapp/webhook`;
-    if (webhook.enabled && webhook.url !== url) return res.status(409).json({ error: 'webhook_existente_preservado' });
-    const groups = await supportEvolution(`/group/fetchAllGroups/${supportInstancePath}?getParticipants=false`);
-    const group = chooseDriverGroup(groups);
-    if (!group) return res.status(409).json({ error: 'grupo_motoristas_nao_identificado' });
-    const existing = await supportAutomation.config(true);
-    const secret = existing.webhookSecret ? decryptSecret(existing.webhookSecret) : crypto.randomBytes(32).toString('hex');
-    await supportAutomation.saveConfig({ webhookSecret: encryptSecret(secret), driverGroupJid: group.id, driverGroupName: group.subject });
-    await supportEvolution(`/webhook/set/${supportInstancePath}`, 'POST', { webhook: {
-      enabled: true, url, byEvents: false, base64: false, events: ['MESSAGES_UPSERT', 'SEND_MESSAGE'], headers: { 'x-motoja-webhook-secret': secret }
-    } });
-    const verified = await supportEvolution(`/webhook/find/${supportInstancePath}`);
-    const saved = verified.webhook || verified;
-    if (!saved.enabled || saved.url !== url || saved.headers?.['x-motoja-webhook-secret'] !== secret || !saved.events?.includes('MESSAGES_UPSERT')) throw new Error('webhook_nao_confirmado');
-    await supportAutomation.saveConfig({ enabled: true, groupAlerts: true, activatedAt: Date.now() });
-    return res.json({ ok: true, enabled: true, phone: SUPPORT_PHONE, groupName: group.subject });
-  } catch {
-    return res.status(503).json({ error: 'integracao_whatsapp_indisponivel', message: 'Não consegui confirmar a configuração. Confira a conexão da Evolution e tente novamente.' });
-  }
-});
-
-// Manda uma mensagem de teste no grupo dos motoboys para conferir se o WhatsApp esta entregando.
-app.post('/api/admin/support-automation/test-group', authLimiter, assertOwner, async (_req, res) => {
-  const settings = await supportAutomation.config(true).catch(() => ({}));
-  if (!settings.driverGroupJid) return res.status(409).json({ error: 'grupo_nao_configurado', message: 'O grupo dos motoboys ainda nao foi configurado. Toque em Ativar atendimento e avisos nos grupos.' });
-  try {
-    await supportEvolution(`/message/sendText/${supportInstancePath}`, 'POST', { number: settings.driverGroupJid, text: 'Teste Nexus MotoJá: os avisos de corridas e entregas estão chegando neste grupo.' });
-    supportAutomation.recordGroupNotice('sent');
-    return res.json({ ok: true, message: 'Mensagem de teste enviada no grupo.' });
-  } catch (error) {
-    supportAutomation.recordGroupNotice('failed', error?.message || 'erro_desconhecido');
-    const connection = await supportWhatsappConnection();
-    return res.status(503).json({ error: 'teste_grupo_falhou', message: connection.connected
-      ? `O WhatsApp esta conectado, mas o envio no grupo falhou (${String(error?.message || 'erro').slice(0, 80)}). Confira se o numero do suporte ainda esta no grupo e se pode enviar mensagens.`
-      : 'O WhatsApp do suporte esta desconectado da integracao. Leia o QR Code de novo na Evolution e depois toque em Enviar teste no grupo.' });
-  }
-});
-
-app.post('/api/admin/support-automation/pause', authLimiter, assertOwner, async (_req, res, next) => {
-  try { await supportAutomation.saveConfig({ enabled: false, groupAlerts: false }); res.json({ ok: true }); }
-  catch (error) { next(error); }
-});
-
 app.post('/api/jobs/cleanup', assertAdmin, async (_req, res, next) => {
   try {
     res.json(await cleanupRides());
@@ -16476,51 +13123,11 @@ async function scheduledCleanup() {
 
 setInterval(() => dbUsage.run('rotina: limpeza das corridas', scheduledCleanup), CLEANUP_INTERVAL_MS);
 
-// Economia do banco: os avisos do grupo so procuram chamadas quando existe chamada aberta
-// (a lista aberta e a mesma, compartilhada, que os motoboys usam).
-setInterval(() => dbUsage.run('rotina: avisos nos grupos', async () => {
-  try {
-    const [rides, deliveries] = await Promise.all([openJobsSnapshot('corridas'), openJobsSnapshot('entregas')]);
-    if (!rides.length && !deliveries.length) return;
-  } catch { /* na duvida, roda */ }
-  supportAutomation.tick().catch(() => console.error('support automation tick failed'));
-}), 60 * 1000);
-
-// Avisos das corridas pedidas pelo WhatsApp (motoboy chegou, ninguem aceitou, finalizada).
-let bookingTickRunning = false;
-// Sem corrida pedida pelo WhatsApp em andamento: confere so a cada 3 min (ou na hora em que
-// chega mensagem no WhatsApp), em vez de a cada 30 s.
-let bookingIdleUntil = 0;
-let bookingDirty = true;
-setInterval(() => dbUsage.run('rotina: corridas pedidas pelo WhatsApp', async () => {
-  if (bookingTickRunning) return;
-  if (!bookingDirty && Date.now() < bookingIdleUntil) return;
-  bookingTickRunning = true;
-  try {
-    const settings = await supportAutomation.config();
-    if (settings.enabled && settings.pedidoWhatsapp !== false) {
-      bookingDirty = false;
-      const ativas = await whatsappBooking.tick({ sendText: sendEvolutionText });
-      // Com o espelho ao vivo, qualquer mudanca numa corrida do WhatsApp marca bookingDirty na hora;
-      // sem corrida dessas, a conferida de seguranca fica a cada 20 min (antes a cada 3 min).
-      bookingIdleUntil = ativas ? 0 : Date.now() + (liveJobs.ready('corridas') ? 20 : 3) * 60 * 1000;
-    }
-  } catch (error) {
-    console.error('whatsapp booking tick failed', String(error?.message || '').slice(0, 120));
-  } finally {
-    bookingTickRunning = false;
-  }
-}), 30 * 1000);
 
 setInterval(() => dbUsage.run('rotina: lembrete dos clientes', () => {
   runCustomerReminderTick().catch((error) => console.error('customer reminder failed', error));
 }), 60 * 1000);
 
-// Os planos com motoboy fixo finalizam por timer na memoria; esta conferida e so a rede de
-// seguranca depois de reiniciar o servidor (antes a cada 30 s, agora a cada 3 min).
-setInterval(() => dbUsage.run('rotina: planos com motoboy fixo', () => {
-  runPlanAutoFinishTick().catch((error) => console.error('plan auto finish tick failed', error));
-}), 3 * 60 * 1000);
 runCustomerReminderTick().catch((error) => console.error('customer reminder startup failed', error));
 
 
@@ -16567,9 +13174,6 @@ httpServer.listen(PORT, () => {
   repairUnsettledRideDebts()
     .then((result) => console.log('ride debt repair', result))
     .catch((error) => console.error('ride debt repair failed', error?.message));
-  backfillActivePlanActivations()
-    .then((count) => console.log('plan activations backfilled', count))
-    .catch((error) => console.error('plan activations backfill failed', error));
   manualDeliveryDateMigrationStatus = { status: 'running' };
   migrateManualDeliveryEarningDates()
     .then((result) => {
