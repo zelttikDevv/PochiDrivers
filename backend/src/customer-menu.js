@@ -1,7 +1,7 @@
 import { SERVED_CITIES } from './served-cities.js';
 import crypto from 'node:crypto';
 
-// Funcoes do menu do cliente: lista publica de motoboys e programa "Indique e ganhe".
+// Funcoes do menu do cliente: lista publica de motoboys.
 const hash = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
 
 // Identificador publico do motoboy (nunca o CPF).
@@ -38,25 +38,4 @@ export function publicDriverCard(cpf, data = {}, presence = {}) {
 // Ordem da lista: online primeiro, depois melhor media e mais avaliacoes.
 export function sortPublicDrivers(cards = []) {
   return [...cards].sort((a, b) => Number(b.online) - Number(a.online) || b.media - a.media || b.avaliacoes - a.avaliacoes || a.nome.localeCompare(b.nome, 'pt-BR'));
-}
-
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-
-// Codigo de indicacao do cliente (6 letras/numeros, sem 0/O/1/I para nao confundir).
-export function referralCode(customerId, attempt = 0) {
-  const digest = hash(`indicacao:${customerId}:${attempt}`);
-  let code = '';
-  for (let i = 0; i < 6; i++) code += CODE_ALPHABET[parseInt(digest.slice(i * 2, i * 2 + 2), 16) % CODE_ALPHABET.length];
-  return code;
-}
-
-export function normalizeReferralCode(value) {
-  const code = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return /^[A-HJ-NP-Z2-9]{6}$/.test(code) ? code : '';
-}
-
-export function monthKey(ms = Date.now()) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit' }).formatToParts(new Date(ms));
-  const get = (type) => parts.find((p) => p.type === type)?.value;
-  return `${get('year')}-${get('month')}`;
 }

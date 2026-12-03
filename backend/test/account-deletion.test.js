@@ -168,30 +168,6 @@ test('cliente sem corrida ativa: apaga cartoes, CPF e cadastro', async () => {
   assert.equal(records.has(`clientes/${CUSTOMER_ID}`), false);
 });
 
-test('motoboy com corrida de carro em andamento: nao exclui', async () => {
-  const records = new Map([
-    [`motoboys/${DRIVER}`, { nome: 'Teste' }],
-    ['corridasCarro/k1', { motoristaCpf: DRIVER, status: 'em_andamento' }],
-  ]);
-  const routes = build({ records });
-  const r = await call(routes, '/api/drivers/:cpf/excluir-conta', { params: { cpf: DRIVER }, body: {} });
-  assert.equal(r.status, 409);
-  assert.equal(records.has(`motoboys/${DRIVER}`), true);
-});
-
-test('motoboy excluido: cadastro do CarroJa do mesmo CPF sai junto', async () => {
-  const records = new Map([
-    [`motoboys/${DRIVER}`, { nome: 'Teste' }],
-    [`carroMotoristas/${DRIVER}`, { placa: 'ABC1D23' }],
-    ['corridasCarro/k2', { motoristaCpf: DRIVER, status: 'finalizada' }],
-  ]);
-  const routes = build({ records });
-  const r = await call(routes, '/api/drivers/:cpf/excluir-conta', { params: { cpf: DRIVER }, body: {} });
-  assert.equal(r.status, 200);
-  assert.equal(records.has(`carroMotoristas/${DRIVER}`), false);
-  assert.equal(records.has('corridasCarro/k2'), true);
-});
-
 test('sessao do motoboy invalida: nada e apagado', async () => {
   const records = new Map([[`motoboys/${DRIVER}`, { nome: 'Teste' }]]);
   const routes = build({

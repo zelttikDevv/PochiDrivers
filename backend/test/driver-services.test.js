@@ -28,7 +28,7 @@ test('motoboy chooses Moto taxi and/or Entregas; standalone deliveries count as 
   assert.equal(context.driverWantsRide({ cidade: 'aguai' }, corrida), false, 'a cidade continua valendo');
 });
 
-test('push, Telegram, open list and accept all respect the choice; the plan delivery still reaches its motoboy', () => {
+test('push, Telegram, open list and accept all respect the choice', () => {
   assert.match(slice('async function repeatRideAlert(', '\n}\n'), /driverWantsRide\(data, ride\)/);
   assert.match(slice('async function notifyDriversAboutRide(', 'if (!tokens.length)'), /telegramReadyDrivers\(drivers\.docs \|\| \[\], \(data\) => driverWantsRide\(data, ride\)\)[\s\S]*if \(!driverWantsRide\(data, ride\)\) return;/);
   assert.match(slice('async function repeatDeliveryAlert(', '\n}\n'), /driverWantsDeliveryIn\(data, city\)/);

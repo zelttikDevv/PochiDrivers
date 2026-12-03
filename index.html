@@ -1902,9 +1902,7 @@
           type="button"
         >
           <span class="mi">◉</span>Motoristas</button
-        ><button class="drawer-link" data-menu-action="indicar" type="button">
-          <span class="mi">↗</span>Indique e ganhe</button
-        ><button class="drawer-link" data-menu-action="promocoes" type="button">
+<button class="drawer-link" data-menu-action="promocoes" type="button">
           <span class="mi">%</span>Grupo de promoções</button
         ><button class="drawer-link" data-menu-action="ajuda" type="button">
           <span class="mi">?</span>Ajuda</button
@@ -1955,9 +1953,6 @@
         <div class="profile-actions">
           <button id="btn-editar-perfil" class="btn-secondary" type="button">
             Conta e segurança</button
-          ><button id="btn-indicar" class="btn-secondary" type="button">
-            Indique e ganhe
-          </button>
         </div>
         <p id="perfil-status" class="small">Seu acesso fica salvo com segurança neste aparelho.</p>
         <div id="historico-cliente" class="profile-history" hidden></div>
@@ -2992,53 +2987,6 @@
               )
               .join("")
           : '<div class="history-item">Nenhuma corrida salva nessa conta ainda.</div>';
-      }
-      function codigoIndicacao() {
-        try {
-          const memo = JSON.parse(
-              localStorage.getItem(MEMORIA_CLIENTE) || "{}",
-            ),
-            tel = String(
-              memo.telefoneCliente || $("telefoneCliente")?.value || "",
-            )
-              .replace(/\D/g, "")
-              .slice(-4),
-            nome = String(memo.nome || $("nome")?.value || "cliente")
-              .normalize("NFD")
-              .replace(/[\u0300-\u036f]/g, "")
-              .replace(/[^a-zA-Z0-9]+/g, "")
-              .slice(0, 16)
-              .toLowerCase();
-          return (nome || "cliente") + (tel || "");
-        } catch (e) {
-          return "cliente";
-        }
-      }
-      function linkIndicacao() {
-        return (
-          "https://nexusmotoja.com.br/?nexus_campanha=indicacao-" +
-          codigoIndicacao()
-        );
-      }
-      function mensagemIndicacao() {
-        return `Use o Nexus MotoJá em Conchal, Aguaí, Engenheiro Coelho ou Araras para pedir corrida rápido pelo celular. Meu link de indicação: ${linkIndicacao()}`;
-      }
-      // Indique e ganhe com conta: codigo, link e amigos que ja andaram (cliente-menu.js).
-      function indicarApp() {
-        if (window.MotojaClienteMenu) return window.MotojaClienteMenu.abrir("indique");
-        const texto = mensagemIndicacao(),
-          url = linkIndicacao();
-        if (window.motoJaTrackFunil)
-          window.motoJaTrackFunil("compartilhou_indicacao", {
-            codigo: codigoIndicacao(),
-          });
-        if (navigator.share) {
-          navigator
-            .share({ title: "Nexus MotoJá", text: texto, url })
-            .catch(() => {});
-        } else {
-          window.location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
-        }
       }
       let modoPedido = "corrida";
       function aplicarModoPedido(modo) {
@@ -4470,10 +4418,8 @@
             } else if (d.status === "finalizada") {
               window.MotojaRideCall?.unwatch(pedido.id);
               if (d.podeAvaliar && d.motoboy) abrirAvaliacaoMotoboy(pedido.id, d);
-              resultadoBox.innerHTML = `<div style="text-align:left"><strong style="font-size:1.12rem">Corrida finalizada. Obrigado por usar a MotoJá!</strong><br><span class="small">Gostou do atendimento? Indique para um amigo e concorra a 1 corrida grátis.</span><div class="actions" style="margin-top:12px"><button id="btn-indicar-finalizada" class="btn-main" type="button">Indicar e concorrer</button><button id="btn-pedir-novamente-finalizada" class="btn-secondary" type="button">Pedir outra corrida</button></div></div>`;
+              resultadoBox.innerHTML = `<div style="text-align:left"><strong style="font-size:1.12rem">Corrida finalizada. Obrigado por usar a MotoJá!</strong><div class="actions" style="margin-top:12px"><button id="btn-pedir-novamente-finalizada" class="btn-secondary" type="button">Pedir outra corrida</button></div></div>`;
               setTimeout(() => {
-                $("btn-indicar-finalizada") &&
-                  ($("btn-indicar-finalizada").onclick = indicarApp);
                 $("btn-pedir-novamente-finalizada") &&
                   ($("btn-pedir-novamente-finalizada").onclick = abrirModal);
               }, 0);
@@ -4649,9 +4595,7 @@
             ...authDraft,
             deviceId: clienteDeviceId(),
             origem: $("origem")?.value?.trim() || "",
-            indicacao: window.MotojaClienteMenu?.indicacaoPendente() || "",
           }, false);
-          window.MotojaClienteMenu?.limparIndicacao();
           localStorage.setItem(TOKEN_CLIENTE, data.token);
           aplicarCliente(data.customer || { ...authDraft, telefoneCliente: authDraft.telefoneCliente });
           clienteAutenticado = true;
@@ -4797,7 +4741,6 @@
           if (a === "minhas") window.MotojaClienteMenu?.abrir("corridas");
           if (a === "cartoes") window.MotojaCartoes?.abrir();
           if (a === "motoristas") window.MotojaClienteMenu?.abrir("motoristas");
-          if (a === "indicar") indicarApp();
           if (a === "promocoes")
             location.href =
               "https://chat.whatsapp.com/InGnbbCtBlvGhjb56KlXVs?s=cl&p=i&mlu=4&ilr=4";
@@ -4843,8 +4786,7 @@
         if (!clienteAutenticado) abrirAuthCliente("login", false);
         else alert("Sua conta está conectada e protegida neste aparelho.");
       });
-      $("btn-indicar")?.addEventListener("click", indicarApp);
-      // Telas do menu (cliente-menu.js). Minhas corridas e Indique pedem conta:
+      // Telas do menu (cliente-menu.js). Minhas corridas pedem conta:
       // sem login, abre o login e depois volta para a tela pedida.
       let telaAposLogin = "";
       function abrirTelaAposLogin() {

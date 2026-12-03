@@ -626,7 +626,6 @@
           font-size: 0.72rem;
         }
       }
-.plano-motoboy{margin-top:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,128,0,.22),rgba(255,172,79,.08));border:1px solid rgba(255,128,0,.55);color:#fff4e6;font-size:.9rem;line-height:1.45}.plano-motoboy strong{color:#ffac4f}.plano-motoboy small{display:block;margin-top:4px;color:#ffd9b0;font-size:.78rem}
     </style>
     <style>
       :root {
@@ -848,7 +847,6 @@
           <div class="availability-caption" aria-live="polite"><span class="availability-dot" aria-hidden="true"></span><span data-availability-status>Conectando disponibilidade…</span></div>
           <div class="availability-caption">Fechar o app não muda sua escolha. Ela fica salva neste aparelho até você alterar. A conexão é confirmada ao voltar.</div>
         </div>
-        <div id="planoMotoboy" class="plano-motoboy" role="status" aria-live="polite" hidden></div>
       </header>
       <section id="login" class="login">
         <div class="driver-onboarding-head">
@@ -1097,7 +1095,6 @@
     <script src="./motoboy-tela-acesa.js?v=1" defer></script>
     <script src="./motoboy-nav.js?v=curvas-1" defer></script>
     <script src="./motoboy-home.js?v=10" defer></script>
-    <script src="./motoboy-food.js?v=11-gps"></script>
     <script src="./motoboy-perfil.js?v=1"></script>
     <script src="./motoboy-ganhos.js?v=1"></script>
     <script type="module">
@@ -2030,8 +2027,6 @@
       // os dados sao frescos, entao um servico que sumiu fecha na hora.
       function sincronizarTelaMapa(docs, posAcao = false) {
         if (!window.MotoNav) return;
-        // Entrega do MotoJÁ Food: quem cuida da tela é o motoboy-food.js.
-        if (String(window.MotoNav.idAtual?.() || "").startsWith("food-")) return;
         const porId = new Map(docs.map((d) => [d.id, { ...d.data, id: d.id }]));
         if (modoMinhas()) {
           const salva = lerNavAtiva();
@@ -2221,28 +2216,12 @@
           .toLowerCase()
           .includes("conchal");
       }
-      function planoDiario(c) {
-        return (
-          /plano diario motoja pro/i.test(String(c?.tipoEntrega || "")) ||
-          c?.planoDiario === true
-        );
-      }
       function appValorEntrega(c) {
         if (Number.isFinite(Number(c?.planoAppFee)) && c?.planoAppFee !== null && c?.planoAppFee !== undefined)
           return Math.min(Number(c.valor || 0), Number(c.planoAppFee));
-        if (/meio periodo motoja/i.test(String(c?.tipoEntrega || "")) || c?.meioPeriodo === true)
-          return Math.min(
-            Number(c.valor || 0),
-            1.5 * Math.max(1, Number(c.paradas || 1)),
-          );
-        if (c?.entregaNaNota === true && !planoDiario(c)) return dinheiro(Math.max(1, Number(c.paradas || 1)) * (c.regiaoEntrega === "conchal" ? 1.5 : 2));
+        if (c?.entregaNaNota === true) return dinheiro(Math.max(1, Number(c.paradas || 1)) * (c.regiaoEntrega === "conchal" ? 1.5 : 2));
         if (servicoExclusivo(c))
           return Number(c.ganhoApp || c.valorApp || c.ganhoAppPrevisto || 20);
-        if (planoDiario(c))
-          return Math.min(
-            Number(c.valor || 0),
-            Math.max(1, Number(c.paradas || 1)),
-          );
         if (comidaFixa(c))
           return Math.min(
             Number(c.valor || 0),
@@ -3473,7 +3452,7 @@
           // cancelou ou expirou): fecha, mesmo se o aviso em tempo real nao chegou.
           if (listas.every(Array.isArray) && window.MotoNav?.modo?.() === "oferta") {
             const idOferta = window.MotoNav.idAtual();
-            if (idOferta && !String(idOferta).startsWith("food-") && !abertas.some((job) => job.id === idOferta)) removerOfertaEncerrada(idOferta, "Esta chamada não está mais disponível: outro motoboy pegou ou ela foi cancelada.");
+            if (idOferta && !abertas.some((job) => job.id === idOferta)) removerOfertaEncerrada(idOferta, "Esta chamada não está mais disponível: outro motoboy pegou ou ela foi cancelada.");
           }
           atualizarContaAbertas(abertas.length);
           const idsAbertos = new Set(abertas.map((job) => job.id));
@@ -3496,7 +3475,6 @@
       window.addEventListener('motoja:call-alert-changed', (event) => {
         const { id, status } = event.detail || {};
         if (status === 'encerrada') removerOfertaEncerrada(id, 'Esta chamada não está mais disponível: outro motoboy pegou ou ela foi cancelada.');
-        if (String(id || '').startsWith('food-')) { window.MotoFood?.refresh(); return; }
         procurarChamadas();
         if (telaAtual === 'servicos') ouvir(true);
       });
@@ -3505,7 +3483,6 @@
       navigator.serviceWorker?.addEventListener("message", (event) => {
         if (event.data?.tipo !== "motoja:push") return;
         if (["nova_corrida", "nova_entrega"].includes(event.data.data?.tipo)) procurarChamadas();
-        if (["entrega_food", "chat_food"].includes(event.data.data?.tipo)) window.MotoFood?.refresh();
       });
       // Contagem regressiva das chamadas abertas na tela Servicos.
       setInterval(() => {
@@ -3752,44 +3729,6 @@
         $("fotoPreview").classList.add("hidden");
         alert("Dados salvos apagados deste celular.");
       };
-      // Planos em que o dono escolheu este motoboy: mostra empresa e quanto tempo falta.
-      let planosMotoboy = [], planosMotoboyTimer = 0, planosMotoboyContagem = 0;
-      function tempoRestantePlano(ms) {
-        const minutos = Math.max(0, Math.ceil((Number(ms) - Date.now()) / 60000));
-        const horas = Math.floor(minutos / 60), resto = minutos % 60;
-        return horas ? `${horas}h ${String(resto).padStart(2, "0")}min` : `${resto} min`;
-      }
-      function renderPlanosMotoboy() {
-        const box = $("planoMotoboy");
-        if (!box) return;
-        const ativos = planosMotoboy.filter((plano) => Number(plano.expiraEmMs) > Date.now());
-        box.hidden = !ativos.length;
-        box.innerHTML = ativos.map((plano) => {
-          const fim = new Date(plano.expiraEmMs).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-          const nomePlano = plano.tipo === "meio_periodo" ? "Plano Meio Período" : "Plano Diário Pro";
-          return `🏍️ Você está no <strong>${nomePlano}</strong> da <strong>${String(plano.empresa || "empresa").replace(/[<>&"']/g, "")}</strong> · faltam <strong>${tempoRestantePlano(plano.expiraEmMs)}</strong><small>As entregas desse plano aparecem só para você até ${fim}. Fique com o app aberto e Disponível.</small>`;
-        }).join("<hr style=\"border:0;border-top:1px solid rgba(255,255,255,.12);margin:8px 0\" />");
-      }
-      async function carregarPlanosMotoboy() {
-        if (!motoboyCpf) return;
-        try {
-          const r = await fetch(`${CONFIG.backend}/api/drivers/${motoboyCpf}/plans`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(driverProof()),
-          });
-          const d = await r.json().catch(() => ({}));
-          if (r.ok && Array.isArray(d.plans)) planosMotoboy = d.plans;
-        } catch (e) {}
-        renderPlanosMotoboy();
-      }
-      function iniciarPlanosMotoboy() {
-        clearInterval(planosMotoboyTimer);
-        clearInterval(planosMotoboyContagem);
-        carregarPlanosMotoboy();
-        planosMotoboyTimer = setInterval(carregarPlanosMotoboy, 2 * 60 * 1000);
-        planosMotoboyContagem = setInterval(renderPlanosMotoboy, 30 * 1000);
-      }
       // Termo do Motoboy Parceiro (motoboy-termo.html). A versao e a mesma de backend/src/driver-terms.js.
       // O servidor diz no /me se este motoboy ja aceitou; sem aceite ele nao fica Disponivel.
       const TERMO_VERSAO = "2026-11-25-v2";
@@ -4011,10 +3950,7 @@
         window.MotojaDriverAvailability?.start({ backend: CONFIG.backend, getProof: driverProof, beforeAvailable: async () => (await garantirTermo()) && confirmarCidadePeloGps(), onChange: () => { limparCache(); atualizarTrabalho(); } });
         // Quem abriu o app ja Disponivel confere a cidade em silencio (o GPS pode ter mudado).
         setTimeout(() => { if (window.MotojaDriverAvailability?.canReceive()) confirmarCidadePeloGps({ silencioso: true }); }, 8000);
-        iniciarPlanosMotoboy();
         window.MotojaDriverExtras?.start({ backend: CONFIG.backend, getProof: driverProof, cidade: () => Object.keys(cidadesAtivas || {}).find((c) => cidadesAtivas[c]) || "" });
-        // Entregas do MotoJÁ Food (cardápio) aparecem na tela Serviços.
-        window.MotoFood?.start({ backend: CONFIG.backend, getProof: driverProof });
         // No app da Play Store, o celular ja se cadastra para as chamadas ao entrar.
         ativarPushNativo(true);
         iniciarAvisoPagamentos();
@@ -4450,7 +4386,7 @@
         }
       };
     </script>
-    <script src="./motoboy-tracking.js?v=217-food-gps" defer></script>
+    <script src="./motoboy-tracking.js?v=218" defer></script>
     <script src="./app-versao.js?v=1" defer></script>
   </body>
 </html>

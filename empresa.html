@@ -291,8 +291,6 @@
       .taxa-avulsa-card.show { display: block; }
       .taxa-avulsa-card h3 { margin: 0 0 6px; font-size: 1.12rem; color: #ffac4f; }
       .taxa-avulsa-card p { margin: 0 0 10px; }
-      .taxa-avulsa-card .taxa-avulsa-acoes { display: grid; gap: 8px; margin-top: 12px; }
-      .taxa-avulsa-card .taxa-avulsa-acoes button { width: 100%; }
       .taxa-avulsa-card small { display: block; margin-top: 8px; color: #ffd9b0; }
       .taxa-avulsa-dica {
         display: none;
@@ -301,18 +299,6 @@
         color: #ffd9b0;
       }
       .taxa-avulsa-dica.show { display: block; }
-      .plano-contagem {
-        display: none;
-        margin: 10px 0;
-        padding: 12px 14px;
-        border-radius: 14px;
-        background: rgba(37, 211, 102, 0.12);
-        border: 1px solid rgba(37, 211, 102, 0.4);
-        color: #d9ffe6;
-        font-size: 0.9rem;
-        line-height: 1.5;
-      }
-      .plano-contagem.show { display: block; }
       .status.error {
         background: rgba(255, 82, 82, 0.1);
         border-color: rgba(255, 82, 82, 0.28);
@@ -1563,57 +1549,6 @@
           <span id="pixManualCodigo" class="muted"></span>
         </div>
       </section>
-      <section class="box app-area hidden">
-        <h2>Plano Diário MotoJá Pro</h2>
-        <div
-          class="status show"
-          style="display: grid; gap: 8px; text-align: left"
-        >
-          <p><strong>R$ 70,00 o expediente · R$ 4,00 por entrega</strong></p>
-          <p>
-            Abra quando começar a trabalhar e finalize quando fechar a loja.
-            Distritos (Martinho Prado, Tujuguaba e Iate): R$ 10,00.
-          </p>
-        </div>
-        <div id="planoDiarioStatus" class="status show">
-          Carregando plano diario...
-        </div>
-        <button id="ativarPlanoDiario" type="button" class="green">
-          Abrir expediente — R$ 70,00
-        </button>
-        <button id="finalizarPlanoDiario" type="button" class="hidden" style="background:#3a1d1d;border:1px solid #b33a3a;color:#fff">
-          Finalizar expediente
-        </button>
-        <div
-          id="planoDiarioAviso"
-          class="status error"
-          aria-live="polite"
-        ></div>
-      </section>
-      <section class="box app-area hidden">
-        <h2>Plano Meio Período MotoJá</h2>
-        <div
-          class="status show"
-          style="display: grid; gap: 8px; text-align: left"
-        >
-          <p><strong>R$ 40,00 por 5 horas · R$ 5,50 por entrega</strong></p>
-          <p>
-            Para um turno só (almoço ou noite). Distritos: R$ 12,00. Depois de
-            5 horas bloqueia sozinho.
-          </p>
-        </div>
-        <div id="meioPeriodoStatus" class="status show">
-          Carregando meio período...
-        </div>
-        <button id="ativarMeioPeriodo" type="button" class="green">
-          Ativar 5 horas — R$ 40,00
-        </button>
-        <div
-          id="meioPeriodoAviso"
-          class="status error"
-          aria-live="polite"
-        ></div>
-      </section>
       <section class="box app-area hidden" id="integracoesPedidosSection">
         <h2>Captura automatica de pedidos</h2>
         <p class="muted">
@@ -2068,30 +2003,11 @@
           <h3>🚀 Sua loja está a todo vapor!</h3>
           <p>
             Você já usou as <strong>5 entregas na taxa avulsa</strong>
-            (R$ 6,50 / R$ 16,00). Para continuar chamando motoboy, ative um dos
-            planos da MotoJá e pague menos por entrega:
+            (R$ 6,50 / R$ 16,00). Fale com o suporte MotoJá para continuar
+            chamando motoboy.
           </p>
-          <p>
-            ⏱️ <strong>Plano Meio Período</strong> — R$ 40,00 por 5 horas:
-            R$ 5,50 em Conchal e R$ 12,00 nos distritos.<br />
-            📅 <strong>Plano Diário Pro</strong> — R$ 70,00 o expediente:
-            R$ 4,00 em Conchal e R$ 10,00 nos distritos.
-          </p>
-          <div class="taxa-avulsa-acoes">
-            <button id="taxaAvulsaMeioPeriodo" type="button" class="green">
-              Ativar Plano Meio Período — R$ 40,00
-            </button>
-            <button id="taxaAvulsaDiario" type="button">
-              Ativar Plano Diário Pro — R$ 70,00
-            </button>
-          </div>
-          <small id="taxaAvulsaFeedback"></small>
-          <small>
-            Depois do plano, você ganha mais 5 entregas na taxa avulsa.
-          </small>
         </div>
         <p id="taxaAvulsaDica" class="taxa-avulsa-dica"></p>
-        <p id="planoContagem" class="plano-contagem" role="status" aria-live="polite"></p>
         <div id="modoEntrega" class="grid2" role="group" aria-label="Modo da entrega">
           <button id="modoComEndereco" type="button" aria-pressed="true">Entrega com endereço</button>
           <button id="modoSemEndereco" type="button" class="secondary" aria-pressed="false">Só chamar motoboy<br><small>Endereços nas notas</small></button>
@@ -2100,12 +2016,6 @@
           >Tipo de entrega
           <select id="tipoEntrega">
             <option value="" selected>Selecione o tipo de entrega</option>
-            <option value="Plano Diario MotoJa Pro" disabled>
-              Plano Diario MotoJa Pro - R$ 4,00 ou R$ 10,00 nos distritos (ative por R$ 70,00)
-            </option>
-            <option value="Plano Meio Periodo MotoJa" disabled>
-              Plano Meio Período MotoJá - R$ 5,50 ou R$ 12,00 nos distritos (ative por R$ 40,00)
-            </option>
             <option value="Lanche / pizza / pastel / marmita">
               Lanche / pizza / pastel / marmita - R$ 6,50 ou R$ 16,00
             </option>
@@ -2306,18 +2216,10 @@
         pediplusAtivo = false,
         pediplusProtegido = false,
         pagamentoModo = "pix_manual",
-        planoDiarioAtivo = false,
-        meioPeriodoAtivo = false,
-        meioPeriodoExpiraEmMs = 0,
-        meioPeriodoTimer = 0,
-        planoDiarioExpiraEmMs = 0,
-        planoDiarioTimer = 0,
         taxaAvulsa = { usadas: 0, limite: 5, restantes: Infinity },
         empresaStatus = "aprovada",
         empresaAprovada = false,
         contaTela = "login";
-      const PLANO_DIARIO_TIPO = "Plano Diario MotoJa Pro";
-      const MEIO_PERIODO_TIPO = "Plano Meio Periodo MotoJa";
       const MEMORIA_EMPRESA = "nexusEmpresaDados",
         MEMORIA_PEDIDOS_PREPARADOS = "nexusEmpresaPedidosPreparados",
         TOKEN_EMPRESA = "nexusEmpresaToken";
@@ -2540,23 +2442,6 @@
         statusBox.textContent = t;
         statusBox.className = `status show${e ? " error" : ""}`;
       }
-      function mostrarPlanoDiarioAviso(t, e = true) {
-        const box = $("planoDiarioAviso");
-        if (!box) return;
-        if (!t) {
-          box.textContent = "";
-          box.className = "status error";
-          return;
-        }
-        box.textContent = t;
-        box.className = `status show${e ? " error" : ""}`;
-      }
-      function mostrarMeioPeriodoAviso(t, e = true) {
-        const box = $("meioPeriodoAviso");
-        if (!box) return;
-        box.textContent = t || "";
-        box.className = t ? `status show${e ? " error" : ""}` : "status error";
-      }
       function mostrarTipoEntregaAviso(t) {
         const box = $("tipoEntregaAviso");
         if (!box) return;
@@ -2773,27 +2658,18 @@
           "Nao consegui conectar ao servidor da MotoJA por este celular. Troque entre Wi-Fi e 4G, desative VPN/bloqueador de anuncios e tente de novo.",
         );
       }
-      function tipoPlanoDiario(tipo) {
-        return tipo === PLANO_DIARIO_TIPO;
-      }
-      function tipoMeioPeriodo(tipo) {
-        return tipo === MEIO_PERIODO_TIPO;
-      }
-      function planoAtivoAgora() {
-        return planoDiarioAtivo || meioPeriodoAtivo;
-      }
       function usaTaxaAvulsa(tipo) {
-        return comidaFixa(tipo) && !tipoPlanoDiario(tipo) && !tipoMeioPeriodo(tipo);
+        return comidaFixa(tipo);
       }
-      // Taxa avulsa: 5 entregas; depois so com plano ativo (o servidor confere de novo).
+      // Taxa avulsa: 5 entregas (o servidor confere de novo).
       function taxaAvulsaLiberada(tipo, paradas = 1) {
-        if (!usaTaxaAvulsa(tipo) || planoAtivoAgora()) return true;
+        if (!usaTaxaAvulsa(tipo)) return true;
         return Math.max(1, Number(paradas) || 1) <= taxaAvulsa.restantes;
       }
       function mensagemTaxaAvulsa(paradas = 1) {
         return taxaAvulsa.restantes > 0
-          ? `Restam ${taxaAvulsa.restantes} entrega(s) na taxa avulsa e esta chamada tem ${paradas}. Diminua os pontos ou ative o Plano Meio Período ou o Plano Diário Pro.`
-          : "Você já usou as 5 entregas na taxa avulsa. Para continuar, ative o Plano Meio Período (R$ 40,00) ou o Plano Diário Pro (R$ 70,00).";
+          ? `Restam ${taxaAvulsa.restantes} entrega(s) na taxa avulsa e esta chamada tem ${paradas}. Diminua os pontos.`
+          : "Você já usou as 5 entregas na taxa avulsa.";
       }
       function definirTaxaAvulsa(dados) {
         if (!dados) return;
@@ -2807,7 +2683,7 @@
       }
       function atualizarTaxaAvulsaUI() {
         const select = $("tipoEntrega"),
-          bloqueado = !!empresaToken && !planoAtivoAgora() && taxaAvulsa.restantes <= 0;
+          bloqueado = !!empresaToken && taxaAvulsa.restantes <= 0;
         if (select) {
           Array.from(select.options).forEach((o) => {
             if (usaTaxaAvulsa(o.value)) o.disabled = bloqueado;
@@ -2818,137 +2694,13 @@
           dica = $("taxaAvulsaDica");
         if (card) card.classList.toggle("show", bloqueado);
         if (dica) {
-          const mostrar = !!empresaToken && !bloqueado && !planoAtivoAgora() && taxaAvulsa.usadas > 0;
+          const mostrar = !!empresaToken && !bloqueado && taxaAvulsa.usadas > 0;
           dica.classList.toggle("show", mostrar);
           dica.textContent = mostrar
-            ? `Você usou ${taxaAvulsa.usadas} de ${taxaAvulsa.limite} entregas na taxa avulsa (R$ 6,50 / R$ 16,00). Depois disso, a taxa avulsa só libera com o Plano Meio Período ou o Plano Diário Pro.`
+            ? `Você usou ${taxaAvulsa.usadas} de ${taxaAvulsa.limite} entregas na taxa avulsa (R$ 6,50 / R$ 16,00).`
             : "";
         }
         if (typeof atualizarResumoLote === "function") atualizarResumoLote();
-      }
-      function horaCurta(ms) {
-        return new Date(ms).toLocaleTimeString("pt-BR", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-      }
-      function tempoRestante(ms) {
-        const minutos = Math.max(0, Math.ceil((Number(ms) - Date.now()) / 60000));
-        const horas = Math.floor(minutos / 60), resto = minutos % 60;
-        return horas ? `${horas}h ${String(resto).padStart(2, "0")}min` : `${resto} min`;
-      }
-      // Plano Diario: vale o expediente (ate "Finalizar expediente" ou meia-noite). Ativacoes antigas sem horario
-      // (active sem expiraEmMs) continuam liberadas ate o servidor dizer o contrario.
-      // Meia-noite de Brasilia (o expediente fecha sozinho nesse horario).
-      function proximaMeiaNoite(agora = Date.now()) {
-        const d = new Date(agora);
-        let fim = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 3);
-        if (fim <= agora) fim += 86400000;
-        return fim;
-      }
-      function definirPlanoDiario(expiraEmMs, ativoSemHorario = false) {
-        planoDiarioExpiraEmMs = Number(expiraEmMs || 0);
-        planoDiarioAtivo = planoDiarioExpiraEmMs > Date.now() || (ativoSemHorario && !planoDiarioExpiraEmMs);
-        clearTimeout(planoDiarioTimer);
-        if (planoDiarioExpiraEmMs > Date.now())
-          planoDiarioTimer = setTimeout(
-            () => definirPlanoDiario(0),
-            Math.min(planoDiarioExpiraEmMs - Date.now() + 1000, 2147483000),
-          );
-        atualizarPlanoDiarioUI();
-      }
-      function atualizarContagemPlanos() {
-        const box = $("planoContagem");
-        if (!box) return;
-        const itens = [];
-        if (planoDiarioAtivo && planoDiarioExpiraEmMs)
-          itens.push(`📅 <strong>Expediente aberto</strong> (Plano Diário Pro) · R$ 4,00 por entrega até você finalizar`);
-        if (meioPeriodoAtivo && meioPeriodoExpiraEmMs)
-          itens.push(`⏱️ <strong>Plano Meio Período ativo</strong> · faltam <strong>${tempoRestante(meioPeriodoExpiraEmMs)}</strong> (até ${horaCurta(meioPeriodoExpiraEmMs)})`);
-        box.innerHTML = itens.join("<br />");
-        box.classList.toggle("show", itens.length > 0);
-      }
-      function definirMeioPeriodo(expiraEmMs) {
-        meioPeriodoExpiraEmMs = Number(expiraEmMs || 0);
-        meioPeriodoAtivo = meioPeriodoExpiraEmMs > Date.now();
-        clearTimeout(meioPeriodoTimer);
-        if (meioPeriodoAtivo)
-          meioPeriodoTimer = setTimeout(
-            () => definirMeioPeriodo(0),
-            Math.min(meioPeriodoExpiraEmMs - Date.now() + 1000, 2147483000),
-          );
-        atualizarMeioPeriodoUI();
-      }
-      function atualizarMeioPeriodoUI() {
-        const opt = Array.from($("tipoEntrega").options).find(
-            (o) => o.value === MEIO_PERIODO_TIPO,
-          ),
-          status = $("meioPeriodoStatus"),
-          btn = $("ativarMeioPeriodo");
-        if (opt) opt.disabled = !meioPeriodoAtivo;
-        if (status) {
-          status.className = "status show";
-          status.textContent = meioPeriodoAtivo
-            ? `Plano Meio Período MotoJá ativo até ${horaCurta(meioPeriodoExpiraEmMs)} · faltam ${tempoRestante(meioPeriodoExpiraEmMs)}. A opção de R$ 5,50 está liberada.`
-            : "Meio Período desligado.";
-        }
-        if (btn) {
-          btn.disabled = meioPeriodoAtivo;
-          btn.textContent = meioPeriodoAtivo
-            ? `Meio período ativo até ${horaCurta(meioPeriodoExpiraEmMs)}`
-            : "Ativar 5 horas — R$ 40,00";
-        }
-        if (meioPeriodoAtivo) mostrarMeioPeriodoAviso("");
-        if (!meioPeriodoAtivo && $("tipoEntrega").value === MEIO_PERIODO_TIPO)
-          $("tipoEntrega").value = "";
-        atualizarContagemPlanos();
-        atualizarTaxaAvulsaUI();
-      }
-      function atualizarPlanoDiarioUI() {
-        const opt = Array.from($("tipoEntrega").options).find(
-            (o) => o.value === PLANO_DIARIO_TIPO,
-          ),
-          status = $("planoDiarioStatus"),
-          btn = $("ativarPlanoDiario");
-        if (opt) opt.disabled = !planoDiarioAtivo;
-        if (status) {
-          status.className = "status show";
-          status.textContent = planoDiarioAtivo
-            ? "✅ Expediente aberto: R$ 4,00 por entrega liberado. Quando fechar a loja, toque em Finalizar expediente (se esquecer, fecha sozinho à meia-noite)."
-            : "Expediente fechado.";
-        }
-        if (btn) {
-          btn.disabled = planoDiarioAtivo;
-          btn.classList.toggle("hidden", planoDiarioAtivo);
-          btn.textContent = "Abrir expediente — R$ 70,00";
-        }
-        $("finalizarPlanoDiario")?.classList.toggle("hidden", !planoDiarioAtivo);
-        if (planoDiarioAtivo) mostrarPlanoDiarioAviso("");
-        if (!planoDiarioAtivo && $("tipoEntrega").value === PLANO_DIARIO_TIPO)
-          $("tipoEntrega").value = "";
-        atualizarContagemPlanos();
-        atualizarTaxaAvulsaUI();
-      }
-      async function carregarPlanoDiario() {
-        if (!empresaToken) {
-          definirPlanoDiario(0);
-          definirMeioPeriodo(0);
-          return;
-        }
-        try {
-          const r = await fetchComTempo(
-            `${CONFIG.backend}/api/companies/daily-plan/status`,
-            { cache: "no-store", headers: authHeaders() },
-            12000,
-          );
-          const d = await r.json().catch(() => ({}));
-          definirPlanoDiario(r.ok && d.active ? d.expiraEmMs || 0 : 0, r.ok && d.active);
-          definirMeioPeriodo(r.ok && d.meioPeriodo?.active ? d.meioPeriodo.expiraEmMs : 0);
-          if (r.ok) definirTaxaAvulsa(d.taxaAvulsa);
-        } catch {
-          definirPlanoDiario(0);
-          definirMeioPeriodo(0);
-        }
       }
       function tipoPrecificado(tipo) {
         return !!tipo && tipo !== "Delivery / encomendas";
@@ -3211,13 +2963,6 @@
       }
       function precoEntrega(km, paradas, tipo, pontos = []) {
         const qtd = Math.max(1, paradas);
-        if (tipoPlanoDiario(tipo) || tipoMeioPeriodo(tipo)) {
-          const [conchal, distrito] = tarifasPlano(tipo);
-          let total = 0;
-          for (let i = 0; i < qtd; i++)
-            total += destinoComidaEspecial(pontos[i] || "") ? distrito : conchal;
-          return Math.round(total * 100) / 100;
-        }
         if (comidaFixa(tipo)) {
           let total = 0;
           for (let i = 0; i < qtd; i++) {
@@ -3227,16 +2972,7 @@
         }
         return Math.ceil(Number(km || 0)) * ENTREGA_EMPRESA_VALOR_KM;
       }
-      function tarifasPlano(tipo) {
-        return tipoMeioPeriodo(tipo) ? [5.5, 12] : [4, 10];
-      }
       function labelPreco(tipo, paradas, pontos = []) {
-        if (tipoPlanoDiario(tipo) || tipoMeioPeriodo(tipo)) {
-          const [conchal, distrito] = tarifasPlano(tipo),
-            especiais = pontos.filter(destinoComidaEspecial).length,
-            normais = Math.max(0, Math.max(1, paradas) - especiais);
-          return `${tipoMeioPeriodo(tipo) ? "Plano Meio Periodo MotoJa" : "Plano Diario MotoJa Pro"} ativo: ${moeda(conchal)} por entrega${especiais ? ` + ${especiais} ponto(s) em distrito a ${moeda(distrito)}` : ""} (${normais} Conchal / ${especiais} distrito)`;
-        }
         if (!comidaFixa(tipo)) return "R$ 2,50 por km";
         const especiais = pontos.filter(destinoComidaEspecial).length,
           normais = Math.max(0, Math.max(1, paradas) - especiais);
@@ -3672,7 +3408,7 @@
             ? `Conta aprovada: ${c.empresa}. Os dados agora abrem tambem em outro celular ou PC.`
             : empresaStatus === "bloqueada"
               ? `Conta bloqueada: ${c.empresa}. Fale com o suporte MotoJa para regularizar.`
-              : `Conta criada: ${c.empresa}. Aguarde o dono aprovar no painel para liberar deposito, plano e chamadas de motoboy.`
+              : `Conta criada: ${c.empresa}. Aguarde o dono aprovar no painel para liberar deposito e chamadas de motoboy.`
           : "Crie uma conta para abrir no celular e no computador com os mesmos dados, saldo e relatorio.";
         if (!empresaAprovada && c.empresa) {
           $("tituloCadastroEnviado").textContent =
@@ -3709,7 +3445,6 @@
           }
           preencherEmpresa(d.company || {});
           await carregarSaldo();
-          await carregarPlanoDiario();
         } catch (e) {
           if (e.status === 401 || e.status === 403) {
             empresaToken = "";
@@ -3833,11 +3568,10 @@
           preencherEmpresa(d.company || {});
           atualizarTelaEmpresa();
           await carregarSaldo();
-          await carregarPlanoDiario();
           mostrarStatus(
             empresaAprovada
               ? "Conta da empresa conectada com sucesso."
-              : "Conta criada. Aguarde o dono aprovar para liberar deposito, plano e chamadas.",
+              : "Conta criada. Aguarde o dono aprovar para liberar deposito e chamadas.",
           );
         } catch (e) {
           if (
@@ -3890,8 +3624,6 @@
         }
       });
       carregarMinhaEmpresa();
-      atualizarPlanoDiarioUI();
-      atualizarMeioPeriodoUI();
       [
         "loginEmpresa",
         "loginResponsavel",
@@ -3937,165 +3669,6 @@
       }
       $("modoPixManual").onclick = () => definirPagamentoModo("pix_manual");
       $("modoMercadoPago").onclick = () => definirPagamentoModo("mercadopago");
-      $("ativarPlanoDiario").onclick = async () => {
-        mostrarPlanoDiarioAviso("");
-        if (!empresaToken) {
-          mostrarPlanoDiarioAviso(
-            "Entre na conta da empresa antes de ativar essa opcao.",
-            true,
-          );
-          return;
-        }
-        if (saldoEmpresa.disponivel < 70) {
-          const falta = Math.max(0, 70 - saldoEmpresa.disponivel);
-          mostrarPlanoDiarioAviso(
-            `Saldo insuficiente para essa opcao. Disponivel: ${moeda(saldoEmpresa.disponivel)}. Falta ${moeda(falta)} para ativar o Plano Diario.`,
-            true,
-          );
-          return;
-        }
-        if (
-          !confirm(
-            `Abrir o expediente? Vai descontar R$ 70,00 agora e liberar R$ 4,00 por entrega até você finalizar o expediente (no máximo até meia-noite — faltam ${tempoRestante(proximaMeiaNoite())}).`,
-          )
-        )
-          return;
-        const btn = $("ativarPlanoDiario");
-        btn.disabled = true;
-        btn.textContent = "Ativando plano...";
-        try {
-          const r = await fetchComTempo(
-            `${CONFIG.backend}/api/companies/daily-plan/activate`,
-            {
-              method: "POST",
-              headers: { "content-type": "application/json", ...authHeaders() },
-            },
-            18000,
-          );
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok)
-            throw new Error(
-              d.message || d.error || "Nao consegui ativar o plano diario.",
-            );
-          definirPlanoDiario(d.expiraEmMs || proximaMeiaNoite());
-          definirTaxaAvulsa({ ativo: taxaAvulsa.ativo, usadas: 0, limite: taxaAvulsa.limite });
-          mostrarPlanoDiarioAviso(
-            "Expediente aberto. A taxa de R$ 4,00 por entrega está liberada.",
-            false,
-          );
-          mostrarStatus(
-            "Expediente aberto (Plano Diário Pro): R$ 4,00 por entrega até você finalizar.",
-          );
-          await carregarSaldo();
-        } catch (e) {
-          if (String(e.message || "").includes("Saldo insuficiente"))
-            carregarSaldo();
-          mostrarPlanoDiarioAviso(
-            e.message || "Erro ao ativar plano diario.",
-            true,
-          );
-          await carregarPlanoDiario();
-        } finally {
-          atualizarPlanoDiarioUI();
-        }
-      };
-      $("finalizarPlanoDiario").onclick = async () => {
-        mostrarPlanoDiarioAviso("");
-        if (!confirm("Finalizar o expediente agora? As entregas já chamadas continuam normais. Para usar R$ 4,00 de novo, será preciso abrir outro expediente (R$ 70,00)."))
-          return;
-        const btn = $("finalizarPlanoDiario");
-        btn.disabled = true;
-        btn.textContent = "Finalizando...";
-        try {
-          const r = await fetchComTempo(
-            `${CONFIG.backend}/api/companies/daily-plan/finish`,
-            { method: "POST", headers: { "content-type": "application/json", ...authHeaders() } },
-            18000,
-          );
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(d.message || "Não consegui finalizar o expediente.");
-          definirPlanoDiario(0);
-          mostrarStatus("Expediente finalizado. Até amanhã!");
-        } catch (e) {
-          mostrarPlanoDiarioAviso(e.message || "Erro ao finalizar o expediente.", true);
-          await carregarPlanoDiario();
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Finalizar expediente";
-        }
-      };
-      $("ativarMeioPeriodo").onclick = async () => {
-        mostrarMeioPeriodoAviso("");
-        if (!empresaToken) {
-          mostrarMeioPeriodoAviso("Entre na conta da empresa antes de ativar essa opção.");
-          return;
-        }
-        if (saldoEmpresa.disponivel < 40) {
-          const falta = Math.max(0, 40 - saldoEmpresa.disponivel);
-          mostrarMeioPeriodoAviso(
-            `Saldo insuficiente para essa opção. Disponível: ${moeda(saldoEmpresa.disponivel)}. Falta ${moeda(falta)} para ativar o Plano Meio Período.`,
-          );
-          return;
-        }
-        if (
-          !confirm(
-            "Ativar o Meio Período? Vai descontar R$ 40,00 agora e liberar R$ 5,50 por entrega durante 5 horas.",
-          )
-        )
-          return;
-        const btn = $("ativarMeioPeriodo");
-        btn.disabled = true;
-        btn.textContent = "Ativando meio período...";
-        try {
-          const r = await fetchComTempo(
-            `${CONFIG.backend}/api/companies/half-plan/activate`,
-            {
-              method: "POST",
-              headers: { "content-type": "application/json", ...authHeaders() },
-            },
-            18000,
-          );
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok)
-            throw new Error(
-              d.message || d.error || "Não consegui ativar o meio período.",
-            );
-          definirMeioPeriodo(d.expiraEmMs);
-          definirTaxaAvulsa({ ativo: taxaAvulsa.ativo, usadas: 0, limite: taxaAvulsa.limite });
-          mostrarMeioPeriodoAviso(
-            `Plano Meio Período ativo até ${horaCurta(meioPeriodoExpiraEmMs)}. A taxa fixa de R$ 5,50 está liberada.`,
-            false,
-          );
-          mostrarStatus(
-            `Plano Meio Período MotoJá ativo até ${horaCurta(meioPeriodoExpiraEmMs)}. A empresa pode usar R$ 5,50 por entrega/ponto.`,
-          );
-          await carregarSaldo();
-        } catch (e) {
-          if (String(e.message || "").includes("Saldo insuficiente"))
-            carregarSaldo();
-          mostrarMeioPeriodoAviso(e.message || "Erro ao ativar meio período.");
-          await carregarPlanoDiario();
-        } finally {
-          atualizarMeioPeriodoUI();
-        }
-      };
-      async function ativarPlanoPeloAviso(botao, aviso) {
-        $("taxaAvulsaFeedback").textContent = "";
-        await $(botao).onclick();
-        const texto = $(aviso)?.textContent || "";
-        if (!planoAtivoAgora() && texto) $("taxaAvulsaFeedback").textContent = texto;
-      }
-      $("taxaAvulsaMeioPeriodo").onclick = () =>
-        ativarPlanoPeloAviso("ativarMeioPeriodo", "meioPeriodoAviso");
-      $("taxaAvulsaDiario").onclick = () =>
-        ativarPlanoPeloAviso("ativarPlanoDiario", "planoDiarioAviso");
-      window.addEventListener("delivery:created", () => carregarPlanoDiario());
-      setInterval(() => {
-        if (planoDiarioAtivo || meioPeriodoAtivo) {
-          atualizarPlanoDiarioUI();
-          atualizarMeioPeriodoUI();
-        }
-      }, 30000);
       companyReport = window.MotojaCompanyReports.create({
         identity: () => empresaToken ? empresaToken + ':' + soNumeros($("telefoneEmpresa").value) : '',
         escapeHtml: esc, money: moeda,
@@ -4423,7 +3996,6 @@
           20000,
         );
         const data = await r.json().catch(() => ({}));
-        if (data.error === "taxa_avulsa_bloqueada") carregarPlanoDiario();
         if (!r.ok)
           throw new Error(
             data.message || data.error || "Nao consegui chamar motoboy.",
@@ -5301,12 +4873,9 @@
         }),
       );
       function tipoLotePermitido(tipo) {
-        if (tipoMeioPeriodo(tipo)) return meioPeriodoAtivo;
-        return tipoPlanoDiario(tipo) ? planoDiarioAtivo : comidaFixa(tipo);
+        return comidaFixa(tipo);
       }
       function tarifaLote(tipo, regiao) {
-        if (tipoMeioPeriodo(tipo)) return regiao === "conchal" ? 5.5 : 12;
-        if (tipoPlanoDiario(tipo)) return regiao === "conchal" ? 4 : 10;
         return regiao === "conchal" ? 6.5 : 16;
       }
       function atualizarResumoLote() {
@@ -5314,7 +4883,7 @@
         const taxaOk = taxaAvulsaLiberada(tipo, count);
         const valido = Number.isInteger(count) && count >= 1 && count <= 30 && tipoLotePermitido(tipo) && taxaOk;
         const tarifa = tarifaLote(tipo, $("regiaoLote").value);
-        $("resumoLote").textContent = valido ? `${count} entrega(s) × ${moeda(tarifa)} = ${moeda(count * tarifa)}. Um motoboy para o lote.${tipoPlanoDiario(tipo) ? ' Plano diário ativo.' : tipoMeioPeriodo(tipo) ? ' Meio período ativo.' : ''}` : "Selecione um tipo com tarifa fixa e uma quantidade de 1 a 30 entregas. O plano diário exige abrir o expediente (R$ 70,00) e o meio período, ativar 5 horas (R$ 40,00). Para cobrança por km, use Entrega com endereço.";
+        $("resumoLote").textContent = valido ? `${count} entrega(s) × ${moeda(tarifa)} = ${moeda(count * tarifa)}. Um motoboy para o lote.` : "Selecione um tipo com tarifa fixa e uma quantidade de 1 a 30 entregas. Para cobrança por km, use Entrega com endereço.";
         if (!taxaOk) $("resumoLote").textContent = mensagemTaxaAvulsa(count);
         $("chamarLote").disabled = !valido || enviando;
       }
@@ -5402,20 +4971,6 @@
           mostrarDetalhesEntrega(true);
           mostrarStatus(
             "Confira o WhatsApp opcional de quem recebe ou deixe o campo vazio.",
-            true,
-          );
-          return;
-        }
-        if (tipoPlanoDiario(tipoEntrega) && !planoDiarioAtivo) {
-          mostrarStatus(
-            "Expediente fechado. Abra o expediente (R$ 70,00) para usar R$ 4,00 por entrega.",
-            true,
-          );
-          return;
-        }
-        if (tipoMeioPeriodo(tipoEntrega) && !meioPeriodoAtivo) {
-          mostrarStatus(
-            "Meio Período desligado. Ative por R$ 40,00 para usar R$ 5,50 por entrega durante 5 horas.",
             true,
           );
           return;
@@ -5623,7 +5178,6 @@
               }),
             });
           const data = await r.json().catch(() => ({}));
-          if (data.error === "taxa_avulsa_bloqueada") carregarPlanoDiario();
           if (!r.ok)
             throw new Error(
               data.message || data.error || "Nao consegui chamar motoboy.",
@@ -5733,15 +5287,13 @@
         const tracking = document.querySelector(".tracking-panel");
         const payment = document.getElementById("modoPixManual")?.closest("section");
         const wallet = document.querySelector("section.wallet");
-        const dailyPlan = document.getElementById("ativarPlanoDiario")?.closest("section");
-        const halfPlan = document.getElementById("ativarMeioPeriodo")?.closest("section");
         const integrations = document.getElementById("integracoesPedidosSection");
         const captured = document.getElementById("pedidosCapturadosLista")?.closest("section");
         const delivery = document.getElementById("calcular")?.closest("section");
         const report = document.getElementById("verRelatorioDia")?.closest("section");
         const autoCardapio = document.getElementById("pedidosAutoCardapio");
         const autoPediplus = document.getElementById("pedidosAutoPediplus");
-        if (!tracking || !payment || !wallet || !dailyPlan || !integrations || !captured || !delivery || !report) return;
+        if (!tracking || !payment || !wallet || !integrations || !captured || !delivery || !report) return;
 
         const shell = document.createElement("div");
         shell.className = "company-shell app-area hidden";
@@ -5809,7 +5361,7 @@
         integrationsView.append(lead("Integracoes", "Gerencie Anota AI, BeeFood, Cardápio Web e as capturas automaticas da loja."), integrations);
 
         const financeView = makeView("finance", "finance-grid");
-        financeView.append(lead("Financeiro", "Adicione saldo, confira a forma de pagamento e gerencie o plano diario e o plano meio periodo."), wallet, payment, dailyPlan, ...(halfPlan ? [halfPlan] : []));
+        financeView.append(lead("Financeiro", "Adicione saldo e confira a forma de pagamento."), wallet, payment);
 
         const reportsView = makeView("reports");
         reportsView.append(lead("Relatorios", "Confira os valores e entregas realizadas pela empresa."), report);

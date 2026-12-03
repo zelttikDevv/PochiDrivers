@@ -33,8 +33,7 @@ function setup() {
     hashSecret: (v) => `h:${v}`,
     admin: { firestore: { FieldValue: { delete: () => DELETE, serverTimestamp: () => 'TS', arrayUnion: (...v) => ({ union: v }), arrayRemove: (...v) => ({ remove: v }) } } } });
   const slice = (a, b) => source.slice(source.indexOf(a), source.indexOf(b, source.indexOf(a)));
-  vm.runInContext(slice('const CUSTOMER_MAX_SESSIONS', 'async function issueCarCustomerSession('), ctx);
-  vm.runInContext(slice('async function findCustomerSession(', 'function carCustomerProfileComplete('), ctx);
+  vm.runInContext(slice('const CUSTOMER_MAX_SESSIONS', 'function clearDriverProofCache('), ctx);
   return { docs, ctx, ref };
 }
 

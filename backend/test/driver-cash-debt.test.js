@@ -22,7 +22,7 @@ function harness(records, payment) {
     hashSecret: (v) => `h${v}`, requiredEnv: () => 'tok', mpFetch: async () => payment, repasseUpdate, mpPaymentForm,
     applyCompanyDepositPayment: async () => {}, app: { post: (p, ...h) => { routes[p] = h.at(-1); } } });
   vm.runInContext(slice('const DEBT_MIN_DRIVER_SHARE', 'function isOutOfConchal('), ctx);
-  vm.runInContext(slice("app.post('/api/mercadopago/webhook'", 'async function supportEvolution('), ctx);
+  vm.runInContext(slice("app.post('/api/mercadopago/webhook'", 'const DRIVER_GROUP_CITIES = SERVED_CITIES;'), ctx);
   return async () => {
     const out = { status: 200 }; let failure;
     const res = { status: (c) => { out.status = c; return res; }, json: (d) => { out.data = d; return res; } };

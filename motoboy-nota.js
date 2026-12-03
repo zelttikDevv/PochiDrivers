@@ -179,36 +179,16 @@
     }
   }
 
-  async function lerComIa(img, opcoes) {
-    if (!opcoes.backend || !opcoes.cpf || !opcoes.prova) return { enderecos: [], aviso: '' };
-    const imagem = prepararCanvas(img, 1280, false).toDataURL('image/jpeg', 0.72);
-    const response = await fetch(`${opcoes.backend}/api/drivers/${encodeURIComponent(opcoes.cpf)}/ler-nota`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...opcoes.prova, imagem })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) return { enderecos: [], aviso: data.message || '' };
-    return { enderecos: (data.enderecos || []).map(limparLinha).filter((e) => e.length >= 5).slice(0, 3), aviso: '' };
-  }
-
-  // Resultado: { enderecos: [...], fonte: 'celular' | 'ia' | '', aviso }
+  // Resultado: { enderecos: [...], fonte: 'celular' | '', aviso }
+  // So leitura no proprio celular (Tesseract.js): a leitura reserva do servidor foi removida.
   async function lerEndereco(arquivo, opcoes = {}) {
     const img = await carregarImagem(arquivo);
-    let falhaCelular = false;
     try {
       const enderecos = await lerNoCelular(img, opcoes.aoProgresso);
       if (enderecos.length) return { enderecos, fonte: 'celular', aviso: '' };
-    } catch (_) {
-      falhaCelular = true;
-    }
-    opcoes.aoReserva?.();
-    try {
-      const ia = await lerComIa(img, opcoes);
-      if (ia.enderecos.length) return { enderecos: ia.enderecos, fonte: 'ia', aviso: '' };
-      return { enderecos: [], fonte: '', aviso: ia.aviso || (falhaCelular ? 'Não consegui abrir o leitor agora. Confira a internet ou digite o endereço.' : '') };
-    } catch (_) {
       return { enderecos: [], fonte: '', aviso: '' };
+    } catch (_) {
+      return { enderecos: [], fonte: '', aviso: 'Não consegui abrir o leitor agora. Confira a internet ou digite o endereço.' };
     }
   }
 

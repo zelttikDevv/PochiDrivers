@@ -9,7 +9,7 @@ const slice = (start, end) => { const i = source.indexOf(start); assert.ok(i >= 
 const onlyDigits = (v) => String(v || '').replace(/\D/g, '');
 const cleanText = (v, n = 200) => String(v || '').trim().slice(0, n);
 
-function sosHarness({ grupo = '120363@g.us', envioFalha = false, job = null } = {}) {
+function sosHarness({ envioFalha = false, job = null } = {}) {
   const enviados = [], gravados = [], routes = {};
   const driver = { nome: 'João Silva', telefone: '19988887777', motoModelo: 'Honda CG 160', motoPlaca: 'ABC1D23', cidadeGps: 'fora' };
   const ctx = vm.createContext({
@@ -20,9 +20,7 @@ function sosHarness({ grupo = '120363@g.us', envioFalha = false, job = null } = 
     rideCityLabel: (c) => ({ conchal: 'Conchal', aguai: 'Aguaí', engenheiro_coelho: 'Eng. Coelho' })[c] || c,
     isStandaloneDelivery: () => false,
     getDriverWithProof: async () => driver,
-    supportAutomation: { config: async () => ({ driverGroupJid: grupo }) },
-    whatsappGroupFor: async (city, settings) => (city === 'conchal' ? settings.driverGroupJid : ''),
-    sendEvolutionText: async (numero, texto) => { if (envioFalha && numero.endsWith('@g.us')) throw new Error('falhou'); enviados.push({ numero, texto }); return { sent: true }; },
+    sendEvolutionText: async (numero, texto) => { enviados.push({ numero, texto }); return { sent: true }; },
     OWNER_WHATSAPP: '5519992306488',
     db: {
       collection: (nome) => ({
@@ -43,14 +41,16 @@ function sosHarness({ grupo = '120363@g.us', envioFalha = false, job = null } = 
   return { call, enviados, gravados, ctx };
 }
 
-test('SOS manda no grupo da cidade onde ele esta, com nome, WhatsApp dele, moto, mapa e o servico (sem telefone do cliente)', async () => {
+// Sem grupos de WhatsApp: o SOS vai so para o dono (OWNER_WHATSAPP).
+test('SOS avisa o dono, com nome, WhatsApp dele, moto, mapa e o servico (sem telefone do cliente)', async () => {
   const h = sosHarness({ job: { motoboyCpf: '52998224725', status: 'aceita', origem: 'Centro', destino: 'Rodoviária', telefoneCliente: '19911112222' } });
   const r = await h.call({ lat: -22.33, lon: -47.17, accuracy: 12 });
   assert.equal(r.status, 200);
   assert.equal(r.data.cidade, 'conchal');
-  assert.match(r.data.message, /grupo de Conchal/);
+  assert.equal(r.data.destino, 'dono');
+  assert.match(r.data.message, /para a central da MotoJá/);
   assert.equal(h.enviados.length, 1);
-  assert.equal(h.enviados[0].numero, '120363@g.us');
+  assert.equal(h.enviados[0].numero, '5519992306488');
   const t = h.enviados[0].texto;
   assert.match(t, /SOS/);
   assert.match(t, /João Silva · WhatsApp \(19\) 98888-7777/);
@@ -60,20 +60,20 @@ test('SOS manda no grupo da cidade onde ele esta, com nome, WhatsApp dele, moto,
   assert.match(t, /190/);
   assert.doesNotMatch(t, /19911112222|99111-2222/, 'nunca o telefone do cliente');
   assert.equal(h.gravados[0][0], 'sosMotoboys');
-  // Segundo SOS logo em seguida: nao repete no grupo.
+  // Segundo SOS logo em seguida: nao repete.
   const de_novo = await h.call({ lat: -22.33, lon: -47.17 });
   assert.equal(de_novo.status, 429);
   assert.equal(h.enviados.length, 1);
-  // "Estou bem": avisa o mesmo grupo.
+  // "Estou bem": avisa o dono tambem.
   const ok = await h.call({ acao: 'ok' });
   assert.equal(ok.status, 200);
   assert.match(h.enviados[1].texto, /João Silva avisou pelo app que está tudo bem/);
-  assert.equal(h.enviados[1].numero, '120363@g.us');
+  assert.equal(h.enviados[1].numero, '5519992306488');
   assert.equal((await h.call({ acao: 'ok' })).status, 409, 'sem SOS aberto');
 });
 
-test('SOS sem grupo na cidade ou com o grupo fora do ar vai para o WhatsApp do dono; sem GPS pede para ligar', async () => {
-  const semGrupo = sosHarness({ grupo: '' });
+test('SOS sem GPS vai para o WhatsApp do dono e pede para ligar', async () => {
+  const semGrupo = sosHarness();
   const r = await semGrupo.call({});
   assert.equal(r.status, 200);
   assert.equal(r.data.destino, 'dono');

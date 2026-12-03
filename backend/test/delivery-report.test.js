@@ -16,24 +16,24 @@ const jobs = [
   { id: 'address', status: 'finalizada', paradas: 1, valor: 6.5, ganhoMotoboy: 5, ganhoApp: 1.5, criadaEm: reportStart + 60 }
 ];
 const helpers = { timestampMs: Number, money, deliverySplit: () => ({ driverAmount: 5, appFee: 1.5 }), bairroFromAddress: () => 'Centro' };
-const report = () => buildCompanyDeliveryReport(jobs, [{ dia: '2026-10-04', status: 'ativo', valor: 70 }], helpers, { empresa: 'Loja Áçaí', sinceMs: reportStart, untilMs: reportStart + 86399999 });
+const report = () => buildCompanyDeliveryReport(jobs, helpers, { empresa: 'Loja Áçaí', sinceMs: reportStart, untilMs: reportStart + 86399999 });
 const source = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
 function extract(name, next) {
   const start = source.indexOf('function ' + name + '('), end = source.indexOf('\n' + next, start);
   return source.slice(source.slice(start - 6, start) === 'async ' ? start - 6 : start, end);
 }
 
-test('report counts calls and deliveries separately, only completed amounts as charged, daily activation separately', () => {
+test('report counts calls and deliveries separately, only completed amounts as charged', () => {
   const d = report();
   assert.equal(d.totalChamadas, 6); assert.equal(d.totalEntregas, 14); assert.equal(d.chamadasConcluidas, 2); assert.equal(d.entregasConcluidas, 4);
-  assert.equal(d.totalGasto, 26); assert.equal(d.totalReservado, 25); assert.equal(d.totalDiarias, 70); assert.equal(d.totalDebitado, 96);
+  assert.equal(d.totalGasto, 26); assert.equal(d.totalReservado, 25); assert.equal(d.totalDebitado, 26);
   assert.equal(d.totalMotoboy, 20); assert.equal(d.totalApp, 6); assert.equal(d.chamadasCanceladas, 1); assert.equal(d.chamadasExpiradas, 1);
   const batch = d.ultimas.find(row => row.id === 'lot-3');
   assert.equal(batch.motoboy, 'José'); assert.equal(batch.quantidade, 3); assert.equal(batch.bairroEntrega, 'Conchal urbano');
   assert.equal(d.ultimas.find(row => row.id === 'daily-3').cobrado, 0);
   assert.equal(d.ultimas.find(row => row.id === 'cancel-4').reservado, 0);
   assert.equal('motoboyCpf' in batch, false); assert.equal('telefoneRecebedor' in batch, false);
-  const multi = buildCompanyDeliveryReport([{ ...jobs[5], paradas: 2, pontosExtras: [{ ordem: 2, digitado: 'Rua São Paulo, 100', telefoneRecebedor: 'private' }] }], [], helpers, { sinceMs: reportStart, untilMs: reportStart + 86399999 });
+  const multi = buildCompanyDeliveryReport([{ ...jobs[5], paradas: 2, pontosExtras: [{ ordem: 2, digitado: 'Rua São Paulo, 100', telefoneRecebedor: 'private' }] }], helpers, { sinceMs: reportStart, untilMs: reportStart + 86399999 });
   assert.equal(multi.ultimas[0].pontosExtras[0].digitado,'Rua São Paulo, 100');
   assert.equal('telefoneRecebedor' in multi.ultimas[0].pontosExtras[0],false);
 });
@@ -45,7 +45,7 @@ test('quantity guards old jobs, normal multi-stop deliveries and exclusive total
 
 test('legacy geocoder country or postal-code labels are never presented as neighborhoods', () => {
   for (const label of ['Brasil', '13835-000', 'Conchal', '', 'SP']) {
-    const result = buildCompanyDeliveryReport([{ ...jobs[5], bairroEntrega: label }], [], { ...helpers, bairroFromAddress: () => label }, { sinceMs: reportStart, untilMs: reportStart + 86399999 });
+    const result = buildCompanyDeliveryReport([{ ...jobs[5], bairroEntrega: label }], { ...helpers, bairroFromAddress: () => label }, { sinceMs: reportStart, untilMs: reportStart + 86399999 });
     assert.equal(result.ultimas[0].bairroEntrega, 'Bairro não informado');
     assert.equal(result.totalGasto,6.5); assert.equal(result.totalChamadas,1);
   }
@@ -127,18 +127,18 @@ test('real Excel export preserves numeric currency/counts, accents, full rows an
   const workbook = exporter.excelWorkbook(d,XLSX);
   const bytes = XLSX.write(workbook, { type:'buffer', bookType:'xlsx' });
   const restored = XLSX.read(bytes, { type:'buffer' });
-  assert.deepEqual(restored.SheetNames, ['Resumo','Chamadas','Diárias']);
+  assert.deepEqual(restored.SheetNames, ['Resumo','Chamadas']);
   assert.equal(restored.Sheets.Chamadas.K2.t,'n'); assert.equal(restored.Sheets.Chamadas.F2.t,'n');
   assert.equal(restored.Sheets.Chamadas.A2.t,'n'); assert.match(restored.Sheets.Chamadas.A2.w,/04\/10\/2026/);
   assert.equal(restored.Sheets.Chamadas.H2.t,'s'); assert.equal(restored.Sheets.Chamadas.H2.f,undefined);
-  assert.equal(restored.Sheets.Resumo.B1.v,'Loja Áçaí'); assert.equal(restored.Sheets.Diárias.B2.v,70);
+  assert.equal(restored.Sheets.Resumo.B1.v,'Loja Áçaí');
   assert.equal(XLSX.utils.sheet_to_json(restored.Sheets.Chamadas).length,6);
   d.ultimas[0].pontosExtras=[{ ordem:2,digitado:'Rua São Paulo, 100' }];
   assert.match(exporter.excelWorkbook(d,XLSX).Sheets.Chamadas.Q2.v,/Rua São Paulo, 100/);
   assert.throws(() => exporter.excelWorkbook({ ...d,parcial:true },XLSX));
 });
 
-test('owner dashboard and detail report use actual fees and batch quantities for every fixed region and daily plan', () => {
+test('owner dashboard and detail report use actual fees and batch quantities for every fixed region', () => {
   const owner = fs.readFileSync(new URL('../../dono.html', import.meta.url), 'utf8');
   const dashboard = fs.readFileSync(new URL('../../owner-dashboard.js', import.meta.url), 'utf8');
   const context = vm.createContext({});
@@ -151,8 +151,6 @@ test('owner dashboard and detail report use actual fees and batch quantities for
     assert.equal(context.qtdEntregas(job),3);
     assert.equal(context.appEntrega(job),region==='conchal'?4.5:6);
     assert.equal(context.deliveryAppValue(job),region==='conchal'?4.5:6);
-    job.tipoEntrega='Plano Diário MotoJa Pro'; job.valor=12;
-    assert.equal(context.appEntrega(job),3); assert.equal(context.deliveryAppValue(job),3);
     job.ganhoApp=2.5; assert.equal(context.appEntrega(job),2.5); assert.equal(context.deliveryAppValue(job),2.5);
   }
 });
