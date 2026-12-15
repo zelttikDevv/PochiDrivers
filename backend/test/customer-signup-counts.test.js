@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
-test('owner sees total customer accounts and new signups today, 7 and 30 days (Sao Paulo time)', async () => {
-  const day = 86400000, now = Date.parse('2026-10-10T15:00:00-03:00');
+test('owner sees total customer accounts and new signups today, 7 and 30 days (Cancún time)', async () => {
+  const day = 86400000, now = Date.parse('2026-10-10T15:00:00-05:00');
   const signups = [now - 3600000, now - 2 * day, now - 10 * day, now - 40 * day];
   const queries = [];
   const db = { collection: name => ({
-    count: () => ({ get: async () => ({ data: () => ({ count: name === 'customerCpf' ? signups.length : 0 }) }) }),
+    count: () => ({ get: async () => ({ data: () => ({ count: name === 'clientes' ? signups.length : 0 }) }) }),
     where: (field, op, ts) => { queries.push([name, field, op]); return { count: () => ({ get: async () => ({ data: () => ({ count: signups.filter(ms => ms >= ts).length }) }) }) }; }
   }) };
   const ctx = vm.createContext({ db, Date, admin: { firestore: { Timestamp: { fromMillis: ms => ms } } },
-    dateKeySaoPaulo: d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d) });
+    dateKeySaoPaulo: d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(d) });
   const start = source.indexOf('async function customerSignupCounts(');
   vm.runInContext(source.slice(start, source.indexOf("app.get('/api/admin/state'", start)), ctx);
   const counts = await ctx.customerSignupCounts(now);

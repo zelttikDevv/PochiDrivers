@@ -1,12 +1,12 @@
-// Perfil do motoboy: avisos de chamada (grupo do Telegram da cidade, teste e guia de bateria)
-// e "Minha avaliação" (media e comentarios dos clientes, sem nome, como na 99).
+// Perfil del conductor: avisos de viaje (grupo de Telegram de la ciudad, prueba y guía de batería)
+// y "Mi calificación" (promedio y comentarios de los clientes, sin nombre, como en la 99).
 // Uso: MotojaDriverExtras.start({ backend, getProof })
 (function () {
   "use strict";
   let options = null;
   const $ = (id) => document.getElementById(id);
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  // Estrelas preenchidas na proporcao da nota (4,67 mostra quase 5 cheias).
+  // Estrellas llenas en proporción a la nota (4.67 muestra casi 5 llenas).
   const estrelas = (nota) => `<span class="mjx-estrelas" style="--p:${Math.max(0, Math.min(100, (Number(nota) || 0) * 20))}%">★★★★★</span>`;
 
   function injectStyle() {
@@ -53,7 +53,7 @@
       cache: "no-store",
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || "Não consegui falar com o servidor agora.");
+    if (!response.ok) throw new Error(data.message || "No pude comunicarme con el servidor ahora.");
     return data;
   }
 
@@ -61,64 +61,64 @@
     return String(options.getProof()?.driverCpf || "").replace(/\D/g, "");
   }
 
-  // ---------- Minha avaliação ----------
+  // ---------- Mi calificación ----------
   async function loadRatings() {
     const box = $("minhaAvaliacao");
     if (!box || !cpf()) return;
     try {
       const d = await post(`/api/drivers/${cpf()}/ratings`);
       if (!d.total) {
-        box.innerHTML = `<h3>⭐ Minha avaliação</h3><p class="mjx-sub">Você ainda não recebeu avaliações. Depois de cada corrida o cliente pode dar de 1 a 5 estrelas e deixar um comentário.</p>`;
+        box.innerHTML = `<h3>⭐ Mi calificación</h3><p class="mjx-sub">Aún no has recibido calificaciones. Después de cada viaje el cliente puede dar de 1 a 5 estrellas y dejar un comentario.</p>`;
         return;
       }
       const max = Math.max(1, ...Object.values(d.distribuicao || {}));
       const contagem = {};
       for (const r of d.recentes || []) if (r.nota === 5) for (const t of r.tags || []) contagem[t] = (contagem[t] || 0) + 1;
       const elogios = Object.entries(contagem).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      box.innerHTML = `<h3>⭐ Minha avaliação</h3>
-        <div class="mjx-media"><strong>${d.media.toFixed(2).replace(".", ",")}</strong><div><span>${estrelas(d.media)}</span><small>${d.total} avaliaç${d.total === 1 ? "ão" : "ões"} de clientes</small></div></div>
+      box.innerHTML = `<h3>⭐ Mi calificación</h3>
+        <div class="mjx-media"><strong>${d.media.toFixed(2)}</strong><div><span>${estrelas(d.media)}</span><small>${d.total} calificaci${d.total === 1 ? "ón" : "ones"} de clientes</small></div></div>
         <div class="mjx-barras">${[5, 4, 3, 2, 1].map((n) => `<div class="mjx-barra">${n}★<i><b style="width:${Math.round((Number(d.distribuicao[n] || 0) / max) * 100)}%"></b></i><span>${d.distribuicao[n] || 0}</span></div>`).join("")}</div>
-        ${elogios.length ? `<div><p class="mjx-sub">Elogios mais recebidos</p><div class="mjx-elogios">${elogios.map(([t, n]) => `<span>${esc(t)} · ${n}</span>`).join("")}</div></div>` : ""}
-        <p class="mjx-sub">Últimas avaliações (os clientes ficam anônimos)</p>
+        ${elogios.length ? `<div><p class="mjx-sub">Elogios más recibidos</p><div class="mjx-elogios">${elogios.map(([t, n]) => `<span>${esc(t)} · ${n}</span>`).join("")}</div></div>` : ""}
+        <p class="mjx-sub">Últimas calificaciones (los clientes quedan anónimos)</p>
         <div class="mjx-lista">${(d.recentes || []).map((r) => `<div class="mjx-item"><header>${estrelas(r.nota)}<small>${esc(r.dia)}</small></header>${r.tags?.length ? `<em>${r.tags.map(esc).join(" · ")}</em>` : ""}${r.comentario ? `<p>“${esc(r.comentario)}”</p>` : ""}</div>`).join("")}</div>`;
     } catch (error) {
-      box.innerHTML = `<h3>⭐ Minha avaliação</h3><p class="mjx-sub">${esc(error.message)}</p>`;
+      box.innerHTML = `<h3>⭐ Mi calificación</h3><p class="mjx-sub">${esc(error.message)}</p>`;
     }
   }
 
-  // ---------- Avisos de chamada ----------
+  // ---------- Avisos de viaje ----------
   function guiaBateria() {
-    return `<details><summary>🔋 Celular não apita com a tela bloqueada? Veja como arrumar</summary><ol>
-      <li><b>Telegram:</b> Configurações do Android → Apps → Telegram → Bateria → <b>Sem restrições</b>.</li>
-      <li><b>Navegador/app MotoJá:</b> faça o mesmo com o Chrome (ou o app MotoJá instalado): Bateria → <b>Sem restrições</b>.</li>
-      <li><b>Notificações:</b> Apps → Telegram → Notificações → deixe ligadas, com <b>som</b> e <b>pop-up</b>.</li>
-      <li><b>Xiaomi/Redmi/Poco:</b> Segurança → Permissões → <b>Início automático</b> → ligue Telegram e Chrome.</li>
-      <li><b>Samsung:</b> Bateria → Limites de uso em segundo plano → tire Telegram e Chrome de “Apps em suspensão”.</li>
-      <li><b>Motorola/outros:</b> procure “Otimização de bateria” → Todos os apps → Telegram → <b>Não otimizar</b>.</li>
-      <li>Não feche o Telegram pela tela de apps recentes. Depois, toque em <b>Testar aviso</b> com a tela bloqueada.</li>
+    return `<details><summary>🔋 ¿El celular no suena con la pantalla bloqueada? Mira cómo arreglarlo</summary><ol>
+      <li><b>Telegram:</b> Configuración de Android → Apps → Telegram → Batería → <b>Sin restricciones</b>.</li>
+      <li><b>Navegador/app PochiDrivers:</b> haz lo mismo con Chrome (o la app PochiDrivers instalada): Batería → <b>Sin restricciones</b>.</li>
+      <li><b>Notificaciones:</b> Apps → Telegram → Notificaciones → déjalas encendidas, con <b>sonido</b> y <b>pop-up</b>.</li>
+      <li><b>Xiaomi/Redmi/Poco:</b> Seguridad → Permisos → <b>Inicio automático</b> → enciende Telegram y Chrome.</li>
+      <li><b>Samsung:</b> Batería → Límites de uso en segundo plano → saca Telegram y Chrome de “Apps en suspensión”.</li>
+      <li><b>Motorola/otros:</b> busca “Optimización de batería” → Todas las apps → Telegram → <b>No optimizar</b>.</li>
+      <li>No cierres Telegram desde la pantalla de apps recientes. Después, toca en <b>Probar aviso</b> con la pantalla bloqueada.</li>
     </ol></details>`;
   }
 
-  // Pelo link (app da tela inicial) a notificacao com o app fechado usa o som do Android.
-  // O motoboy pode trocar esse som pela voz do MotoJa nas configuracoes do celular.
+  // Por el enlace (app de la pantalla inicial) la notificación con la app cerrada usa el sonido de Android.
+  // El conductor puede cambiar ese sonido por la voz de PochiDrivers en la configuración del celular.
   function guiaSomVoz() {
-    return `<details><summary>🔊 Ouvir “MotoJá, bora rodar” com o app fechado</summary>
-      <p class="mjx-sub">Com o app aberto a voz já toca sozinha. Com o celular bloqueado, a notificação usa o som do Android — dá para trocar pela voz do MotoJá:</p>
+    return `<details><summary>🔊 Escuchar “PochiDrivers, vamos a rodar” con la app cerrada</summary>
+      <p class="mjx-sub">Con la app abierta la voz ya suena sola. Con el celular bloqueado, la notificación usa el sonido de Android — se puede cambiar por la voz de PochiDrivers:</p>
       <audio controls preload="none" src="./audio/motoja-bora-rodar.mp3" style="width:100%;margin-top:8px"></audio>
-      <a class="secondary mjx-grupo" href="./audio/motoja-bora-rodar.mp3" download="motoja-bora-rodar.mp3" style="margin-top:8px">⬇️ Baixar o som</a>
+      <a class="secondary mjx-grupo" href="./audio/motoja-bora-rodar.mp3" download="pochidrivers-vamos-a-rodar.mp3" style="margin-top:8px">⬇️ Descargar el sonido</a>
       <ol>
-        <li>Toque em <b>Baixar o som</b> (vai para a pasta <b>Downloads</b>).</li>
-        <li>Abra <b>Configurações</b> do Android → <b>Apps</b> → <b>Nexus MotoJÁ Motorista</b> (o ícone da tela inicial; se não aparecer, abra o <b>Chrome</b>) → <b>Notificações</b>.</li>
-        <li>Toque na categoria das notificações (ex.: <b>Geral</b> ou <b>nexusmotoja.com.br</b>) → <b>Som</b>.</li>
-        <li>Escolha <b>Adicionar</b> / <b>+</b> / <b>Do armazenamento</b> (Samsung) ou <b>Escolher arquivo</b> (Xiaomi) e selecione <b>motoja-bora-rodar</b>.</li>
-        <li>Deixe a importância em <b>Urgente</b> / <b>Pop-up</b> e o celular no <b>modo som</b>. Depois toque em <b>Testar aviso agora</b> com a tela bloqueada.</li>
+        <li>Toca en <b>Descargar el sonido</b> (va a la carpeta <b>Descargas</b>).</li>
+        <li>Abre <b>Configuración</b> de Android → <b>Apps</b> → <b>PochiDrivers Conductor</b> (el ícono de la pantalla inicial; si no aparece, abre <b>Chrome</b>) → <b>Notificaciones</b>.</li>
+        <li>Toca en la categoría de las notificaciones (ej.: <b>General</b> o <b>nexusmotoja.com.br</b>) → <b>Sonido</b>.</li>
+        <li>Elige <b>Agregar</b> / <b>+</b> / <b>Del almacenamiento</b> (Samsung) o <b>Elegir archivo</b> (Xiaomi) y selecciona <b>motoja-bora-rodar</b>.</li>
+        <li>Deja la importancia en <b>Urgente</b> / <b>Pop-up</b> y el celular en <b>modo sonido</b>. Después toca en <b>Probar aviso ahora</b> con la pantalla bloqueada.</li>
       </ol></details>`;
   }
 
-  // Tela acesa enquanto esta Disponivel esperando chamada (pelo link a voz
-  // so toca com o app aberto na tela). Gasta bateria: melhor no carregador da moto.
+  // Pantalla encendida mientras está Disponible esperando un viaje (por el enlace la voz
+  // solo suena con la app abierta en pantalla). Gasta batería: mejor en el cargador de la moto.
   const CHAVE_ESPERANDO = "motojaTelaAcesaEsperando";
-  // Ligado por padrao: Disponivel com o app aberto = tela acesa (so desliga se o motoboy desmarcar).
+  // Encendido por defecto: Disponible con la app abierta = pantalla encendida (solo se apaga si el conductor lo desmarca).
   function querTelaEsperando() {
     try { return localStorage.getItem(CHAVE_ESPERANDO) !== "0"; } catch (_) { return true; }
   }
@@ -131,33 +131,32 @@
   function opcaoTelaEsperando() {
     return `<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#0c0f16;border:1px solid #232a38;cursor:pointer">
       <input type="checkbox" data-mjx-tela ${querTelaEsperando() ? "checked" : ""} style="width:22px;height:22px;margin:2px 0 0;accent-color:#ff6b00">
-      <span><b>📱 Tela acesa enquanto estiver Disponível</b><small class="mjx-sub">Ligado: com o app aberto e você Disponível, a tela não apaga e a voz “MotoJá, bora rodar” toca na hora. Gasta mais bateria: se quiser economizar, desmarque.</small></span>
+      <span><b>📱 Pantalla encendida mientras estés Disponible</b><small class="mjx-sub">Encendido: con la app abierta y tú Disponible, la pantalla no se apaga y la voz “PochiDrivers, vamos a rodar” suena al momento. Gasta más batería: si quieres ahorrar, desmárcalo.</small></span>
     </label>`;
   }
 
-  // Grupos dos motoboys no Telegram: toda corrida e entrega da cidade chega neles.
+  // Grupos de los conductores en Telegram: cada viaje y entrega de la ciudad llega a ellos.
+  // Solo Cozumel. TODO: enlace real del grupo de Telegram de Cozumel (se reutiliza
+  // por ahora el enlace del grupo de Conchal; cambiarlo cuando el dueño lo cree).
   const GRUPOS_TELEGRAM = [
-    ["conchal", "Conchal", "https://t.me/+M49aycYVf_kyZjUx"],
-    ["aguai", "Aguaí", "https://t.me/+-4wK_5c2Rks3OTMx"],
-    ["engenheiro_coelho", "Engenheiro Coelho", "https://t.me/+hxfRgsNR1VcxYzVh"],
-    ["araras", "Araras", ""], // grupo de Araras ainda nao criado: aparece como "em breve"
+    ["cozumel", "Cozumel", "https://t.me/+M49aycYVf_kyZjUx"],
   ];
 
-  // App da Play Store: mostra se o alerta continuo ("MotoJa, bora rodar" ate alguem aceitar,
-  // mesmo com o app fechado) esta pronto neste celular, e o botao para liberar a bateria.
+  // App de la Play Store: muestra si la alerta continua ("PochiDrivers, vamos a rodar" hasta que alguien acepte,
+  // aunque la app esté cerrada) está lista en este celular, y el botón para liberar la batería.
   function nativo() {
     try { return window.NexusNative || null; } catch (_) { return null; }
   }
   function statusAlertaContinuo() {
     const app = nativo();
-    if (!app) return `<p class="mjx-sub">📲 Para a chamada tocar <b>sem parar, mesmo com o app fechado</b> (igual ligação), instale o app <b>Nexus MotoJÁ Motorista</b> pela Play Store.</p>`;
+    if (!app) return `<p class="mjx-sub">📲 Para que el aviso suene <b>sin parar, aunque la app esté cerrada</b> (como una llamada), instala la app <b>PochiDrivers Conductor</b> en la Play Store.</p>`;
     let continuo = false, bateria = true;
     try { continuo = Number(app.callAlertVersion?.()) === 1; } catch (_) {}
     try { bateria = typeof app.batteryUnrestricted === "function" ? app.batteryUnrestricted() === true : true; } catch (_) {}
-    const linhas = [`<span class="${continuo ? "ok" : "no"}">${continuo ? "✅ Alerta contínuo ligado neste celular" : "⚠️ Atualize o app pela Play Store para o alerta contínuo"}</span>`];
-    if (typeof app.batteryUnrestricted === "function") linhas.push(`<span class="${bateria ? "ok" : "no"}">${bateria ? "✅ Bateria sem restrições" : "⚠️ Bateria restringindo o app"}</span>`);
+    const linhas = [`<span class="${continuo ? "ok" : "no"}">${continuo ? "✅ Alerta continua encendida en este celular" : "⚠️ Actualiza la app en la Play Store para la alerta continua"}</span>`];
+    if (typeof app.batteryUnrestricted === "function") linhas.push(`<span class="${bateria ? "ok" : "no"}">${bateria ? "✅ Batería sin restricciones" : "⚠️ Batería restringiendo la app"}</span>`);
     const botao = !bateria && typeof app.openBatterySettings === "function"
-      ? `<button type="button" class="secondary" data-mjx-bateria>🔋 Liberar bateria (toque em Bateria → Sem restrições)</button>` : "";
+      ? `<button type="button" class="secondary" data-mjx-bateria>🔋 Liberar batería (toca en Batería → Sin restricciones)</button>` : "";
     return `<div class="mjx-status">${linhas.join("")}</div>${botao}`;
   }
 
@@ -168,17 +167,17 @@
     try { status = await post(`/api/drivers/${cpf()}/notification-status`); } catch (_) {}
     const devices = Number(status?.push?.devices || 0);
     const cidade = options.cidade?.() || "";
-    box.innerHTML = `<h3>🔔 Avisos de chamada</h3>
-      <p class="mjx-sub">Toda corrida e entrega da sua cidade chega no <b>grupo dos motoboys no Telegram</b>. Entre no grupo da sua cidade e deixe as notificações dele ligadas: o Telegram avisa mesmo com o celular bloqueado.</p>
+    box.innerHTML = `<h3>🔔 Avisos de viaje</h3>
+      <p class="mjx-sub">Cada viaje y entrega de tu ciudad llega al <b>grupo de los conductores en Telegram</b>. Entra al grupo de tu ciudad y deja sus notificaciones encendidas: Telegram avisa aunque el celular esté bloqueado.</p>
       <div class="mjx-status">
-        <span class="${devices ? "ok" : "no"}">${devices ? `✅ Notificação em ${devices} aparelho${devices > 1 ? "s" : ""}` : "⚠️ Notificação do aparelho desligada"}</span>
+        <span class="${devices ? "ok" : "no"}">${devices ? `✅ Notificación en ${devices} dispositivo${devices > 1 ? "s" : ""}` : "⚠️ Notificación del dispositivo apagada"}</span>
       </div>
       ${statusAlertaContinuo()}
       ${GRUPOS_TELEGRAM.map(([id, nome, link]) => link
-        ? `<a class="secondary mjx-grupo${id === cidade ? " sua" : ""}" href="${link}" target="_blank" rel="noopener">✈️ Grupo de ${nome}${id === cidade ? " (sua cidade)" : ""}</a>`
-        : `<span class="secondary mjx-grupo" aria-disabled="true" style="opacity:.55">✈️ Grupo de ${nome} (em breve)</span>`).join("")}
+        ? `<a class="secondary mjx-grupo${id === cidade ? " sua" : ""}" href="${link}" target="_blank" rel="noopener">✈️ Grupo de ${nome}${id === cidade ? " (tu ciudad)" : ""}</a>`
+        : `<span class="secondary mjx-grupo" aria-disabled="true" style="opacity:.55">✈️ Grupo de ${nome} (próximamente)</span>`).join("")}
       ${opcaoTelaEsperando()}
-      <button type="button" class="secondary" data-mjx-teste>Testar aviso agora</button>
+      <button type="button" class="secondary" data-mjx-teste>Probar aviso ahora</button>
       <p class="mjx-sub" data-mjx-msg></p>
       ${guiaSomVoz()}
       ${guiaBateria()}`;
@@ -191,17 +190,17 @@
 
   async function test(button) {
     button.disabled = true;
-    button.textContent = "Enviando teste...";
+    button.textContent = "Enviando prueba...";
     try {
       const d = await post(`/api/drivers/${cpf()}/notification-test`);
       const partes = [];
-      partes.push(d.push.sent ? `✅ Notificação enviada para ${d.push.sent} aparelho(s).` : "⚠️ Nenhum aparelho recebeu notificação. Toque em Ativar notificações neste aparelho.");
-      message(`${partes.join(" ")} Se não apitou com a tela bloqueada, siga o guia da bateria abaixo.`);
+      partes.push(d.push.sent ? `✅ Notificación enviada a ${d.push.sent} dispositivo(s).` : "⚠️ Ningún dispositivo recibió la notificación. Toca en Activar notificaciones en este dispositivo.");
+      message(`${partes.join(" ")} Si no sonó con la pantalla bloqueada, sigue la guía de la batería abajo.`);
     } catch (error) {
       message(error.message);
     } finally {
       button.disabled = false;
-      button.textContent = "Testar aviso agora";
+      button.textContent = "Probar aviso ahora";
     }
   }
 
@@ -230,14 +229,14 @@
     aplicarTelaEsperando();
   }
 
-  // Ao abrir a aba Perfil, atualiza a media e o status dos avisos.
+  // Al abrir la pestaña Perfil, actualiza el promedio y el estado de los avisos.
   function refresh() {
     if (!options) return;
     loadRatings();
     loadAlerts();
   }
 
-  // Voltou das configuracoes da bateria: atualiza o status.
+  // Volvió de la configuración de la batería: actualiza el estado.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && options && $("avisosMotoboy")) loadAlerts();
   });

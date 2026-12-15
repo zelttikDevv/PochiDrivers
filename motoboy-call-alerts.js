@@ -89,8 +89,8 @@
         .catch(error => { loading = null; throw error; });
       return loading;
     }
-    // Pelo link (navegador) o som so toca depois de um toque na tela. Com o login automatico
-    // o motoboy pode nunca tocar: mostra um aviso ate o som ficar liberado.
+    // Por el enlace (navegador) el sonido solo suena después de un toque en la pantalla. Con el inicio de sesión automático
+    // el conductor puede no tocar nunca: muestra un aviso hasta que el sonido quede liberado.
     function needsTap() { return logged && !native && (!context || context.state !== 'running'); }
     function paintBanner() {
       const doc = env.document;
@@ -102,12 +102,12 @@
         banner.type = 'button';
         banner.className = 'mj-som-chamada';
         banner.innerHTML = '<span style="font-size:20px;line-height:1">🔇</span>' +
-          '<span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:14px">Som das chamadas desligado</b>' +
-          '<small style="display:block;font-size:12px;color:#c8cdd6;font-weight:600">Toque para ouvir “MotoJá, bora rodar”</small></span>' +
-          '<span style="flex:none;padding:8px 12px;border-radius:999px;background:#ff6b00;color:#fff;font-weight:900;font-size:13px">Ligar som</span>';
+          '<span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:14px">Sonido de los viajes apagado</b>' +
+          '<small style="display:block;font-size:12px;color:#c8cdd6;font-weight:600">Toca para escuchar “PochiDrivers, vamos a rodar”</small></span>' +
+          '<span style="flex:none;padding:8px 12px;border-radius:999px;background:#ff6b00;color:#fff;font-weight:900;font-size:13px">Encender sonido</span>';
         banner.addEventListener('click', () => { unlock(true); });
       }
-      // Na tela inicial fica logo abaixo do "Procurando chamadas" (sem cobrir o saldo);
+      // En la pantalla inicial queda justo debajo de "Buscando viajes" (sin tapar el saldo);
       // fora dela, em cima da barra de baixo; com o GPS aberto, no topo.
       const base = 'display:flex;align-items:center;gap:10px;padding:9px 10px 9px 12px;border:1px solid rgba(255,107,0,.75);border-radius:14px;' +
         'background:rgba(17,19,25,.95);color:#fff;font:inherit;font-family:inherit;box-shadow:0 8px 20px rgba(0,0,0,.4);cursor:pointer;z-index:2147483000;';
@@ -123,7 +123,7 @@
       }
       banner.hidden = false;
     }
-    // Toque no aviso: libera e toca a voz uma vez para o motoboy saber que esta ligado.
+    // Toque en el aviso: libera y toca la voz una vez para que el conductor sepa que está encendido.
     async function preview() {
       try {
         await load();
@@ -190,7 +190,7 @@
     env.addEventListener('motoja:call-alert-changed', event => controller.changed(event.detail));
     env.addEventListener('motoja:availability-changed', () => controller.refresh());
     env.addEventListener('pagehide', () => { if (!native) stopWeb(); });
-    // A tela inicial muda (Procurando chamadas aparece/some, GPS abre): reposiciona o aviso.
+    // La pantalla inicial cambia (Buscando viajes aparece/desaparece, GPS abre): reposiciona el aviso.
     env.setInterval(() => { if (needsTap()) paintBanner(); }, 1500);
     env.addEventListener('resize', () => { if (needsTap()) paintBanner(); });
     env.document.addEventListener('visibilitychange', () => {

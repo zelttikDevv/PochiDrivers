@@ -29,11 +29,11 @@ export function lateCancelState(ride = {}, acceptedAtMs = 0, now = Date.now()) {
 // Motivo para recusar o cancelamento pedido pelo cliente (null = pode).
 export function lateCancelBlocker(ride = {}, acceptedAtMs = 0, now = Date.now()) {
   const fail = (code, message, status = 409) => Object.assign(new Error(message), { code, status });
-  if (ride.status !== 'aceita') return fail('corrida_nao_aceita', 'Esta corrida não está mais esperando o motoboy.');
-  if (ride.motoboyChegouEm) return fail('motoboy_chegou', 'O motoboy já chegou ao local de embarque.');
+  if (ride.status !== 'aceita') return fail('corrida_nao_aceita', 'Este viaje ya no está esperando al conductor.');
+  if (ride.motoboyChegouEm) return fail('motoboy_chegou', 'El conductor ya llegó al punto de salida.');
   const state = lateCancelState(ride, acceptedAtMs, now);
-  if (!state.pode) return fail('ainda_no_prazo', 'O motoboy ainda está dentro dos 15 minutos para chegar.');
-  if (state.pagoOnline) return fail('corrida_paga', 'Você já pagou esta corrida online. Fale com o suporte para trocar de motoboy e receber o valor de volta.');
+  if (!state.pode) return fail('ainda_no_prazo', 'El conductor aún está dentro de los 15 minutos para llegar.');
+  if (state.pagoOnline) return fail('corrida_paga', 'Ya pagaste este viaje en línea. Habla con soporte para cambiar de conductor y recibir el valor de vuelta.');
   return null;
 }
 
@@ -41,11 +41,11 @@ export function lateCancelBlocker(ride = {}, acceptedAtMs = 0, now = Date.now())
 // 10 minutos; passado isso, pode cancelar informando o motivo (o dono ve no painel).
 export const WAIT_CANCEL_MS = 10 * 60 * 1000;
 export const WAIT_CANCEL_REASONS = [
-  'Cliente não apareceu',
-  'Cliente não responde no chat',
-  'Endereço errado ou não encontrado',
-  'Cliente desistiu da corrida',
-  'Outro motivo'
+  'El cliente no apareció',
+  'El cliente no responde en el chat',
+  'Dirección errada o no encontrada',
+  'El cliente canceló el viaje',
+  'Otro motivo'
 ];
 
 export function waitCancelState(ride = {}, arrivedAtMs = 0, now = Date.now()) {
@@ -57,15 +57,15 @@ export function waitCancelState(ride = {}, arrivedAtMs = 0, now = Date.now()) {
 // Confere o pedido de cancelamento por espera do motoboy (null = pode).
 export function waitCancelBlocker(ride = {}, arrivedAtMs = 0, motivo = '', detalhe = '', now = Date.now()) {
   const fail = (code, message, status = 409) => Object.assign(new Error(message), { code, status });
-  if (ride.status !== 'aceita') return fail('corrida_nao_aceita', 'Esta corrida não está mais em andamento.');
-  if (!arrivedAtMs) return fail('motoboy_nao_chegou', 'Toque em "Cheguei no local" quando chegar. A espera de 10 minutos conta a partir daí.');
+  if (ride.status !== 'aceita') return fail('corrida_nao_aceita', 'Este viaje ya no está en curso.');
+  if (!arrivedAtMs) return fail('motoboy_nao_chegou', 'Toca "Llegué al lugar" cuando llegues. La espera de 10 minutos cuenta desde ahí.');
   const state = waitCancelState(ride, arrivedAtMs, now);
   if (!state.pode) {
-    const hora = new Date(state.liberaEmMs).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+    const hora = new Date(state.liberaEmMs).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Cancun' });
     const faltam = Math.max(1, Math.ceil((state.liberaEmMs - now) / 60000));
-    return fail('ainda_esperando', `Espere o cliente até ${hora} (faltam ${faltam} min). Depois disso você pode cancelar.`);
+    return fail('ainda_esperando', `Espera al cliente hasta ${hora} (faltan ${faltam} min). Después de eso puedes cancelar.`);
   }
-  if (!WAIT_CANCEL_REASONS.includes(motivo)) return fail('motivo_invalido', 'Escolha o motivo do cancelamento.', 400);
-  if (motivo === 'Outro motivo' && String(detalhe).trim().length < 5) return fail('detalhe_obrigatorio', 'Escreva o motivo do cancelamento.', 400);
+  if (!WAIT_CANCEL_REASONS.includes(motivo)) return fail('motivo_invalido', 'Elige el motivo de la cancelación.', 400);
+  if (motivo === 'Otro motivo' && String(detalhe).trim().length < 5) return fail('detalhe_obrigatorio', 'Escribe el motivo de la cancelación.', 400);
   return null;
 }

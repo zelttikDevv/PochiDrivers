@@ -1,15 +1,15 @@
-// Tela Ganhos do motoboy: quanto ficou pra ele, de onde veio o dinheiro (bolso x app x
-// empresa), meta do dia, melhores horarios, extrato por dia e comprovante em PDF.
-// motoboy.html chama MotoGanhos.iniciar(opcoes) e depois carregar()/render().
+// Pantalla Ganancias del conductor: cuánto le quedó, de dónde vino el dinero (bolsillo x app x
+// empresa), meta del día, mejores horarios, extracto por día y comprobante en PDF.
+// motoboy.html llama MotoGanhos.iniciar(opcoes) y después carregar()/render().
 (function () {
   'use strict';
 
-  const ROTULOS = { today: 'Hoje', '7days': '7 dias', '30days': '30 dias', all: 'Geral' };
+  const ROTULOS = { today: 'Hoy', '7days': '7 días', '30days': '30 días', all: 'General' };
   const DIAS = { today: 1, '7days': 7, '30days': 30 };
   const FORMAS = {
-    dinheiro: ['DINHEIRO', 'd'],
+    dinheiro: ['EFECTIVO', 'd'],
     pix: ['PIX', 'p'],
-    cartao: ['CARTÃO', 'c'],
+    cartao: ['TARJETA', 'c'],
     app: ['APP', 'p'],
     empresa: ['EMPRESA', 'e']
   };
@@ -23,10 +23,10 @@
   const cache = new Map();
 
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const moeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const diaSP = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  const horaSP = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
-  const km = (v) => Number(v || 0).toFixed(1).replace('.', ',');
+  const moeda = (v) => Number(v || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+  const diaCUN = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Cancun' });
+  const horaCUN = (ms) => new Date(ms).toLocaleTimeString('es-MX', { timeZone: 'America/Cancun', hour: '2-digit', minute: '2-digit' });
+  const km = (v) => Number(v || 0).toFixed(1);
 
   function chaveMeta() { return `motoJaMetaDia:${o?.cpf?.() || ''}`; }
   function meta() {
@@ -47,7 +47,7 @@
       cache: 'no-store'
     }, 25000);
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.message || d.error || 'Não consegui carregar os ganhos.');
+    if (!r.ok) throw new Error(d.message || d.error || 'No pude cargar las ganancias.');
     return d;
   }
 
@@ -84,7 +84,7 @@
       precisaHistorico(atualizar);
     } catch (error) {
       if (seq !== st.seq || !o.ativo()) return;
-      st.erro = error.message || 'Não consegui carregar os ganhos.';
+      st.erro = error.message || 'No pude cargar las ganancias.';
       render();
     }
   }
@@ -104,7 +104,7 @@
       st.historico.push(...(Array.isArray(d.items) ? d.items : []));
       st.cursor = d.nextCursor || '';
     } catch (error) {
-      if (st.periodo === 'all') st.erroHist = error.message || 'Não consegui carregar o histórico.';
+      if (st.periodo === 'all') st.erroHist = error.message || 'No pude cargar el historial.';
     } finally {
       st.carregandoHist = false;
       if (o.ativo()) render();
@@ -116,29 +116,29 @@
   function heroi() {
     const r = st.resumo;
     const n = DIAS[st.periodo];
-    const rotulo = st.periodo === 'today' ? 'Ficou pra você hoje' : st.periodo === 'all' ? 'Ficou pra você desde o começo' : `Ficou pra você nos últimos ${n} dias`;
+    const rotulo = st.periodo === 'today' ? 'Te quedó hoy' : st.periodo === 'all' ? 'Te quedó desde el inicio' : `Te quedó en los últimos ${n} días`;
     let lado = '';
     if (st.periodo === 'today' && st.ontem) {
       const dif = Number(r.ganho || 0) - Number(st.ontem.ganho || 0);
-      lado = `<span class="mjg-lado">ontem<b class="${dif >= 0 ? 'ok' : 'menos'}">${moeda(st.ontem.ganho)} ${dif >= 0 ? '▲' : '▼'}</b></span>`;
+      lado = `<span class="mjg-lado">ayer<b class="${dif >= 0 ? 'ok' : 'menos'}">${moeda(st.ontem.ganho)} ${dif >= 0 ? '▲' : '▼'}</b></span>`;
     } else if (n > 1) {
-      lado = `<span class="mjg-lado">por dia<b>${moeda(Number(r.ganho || 0) / n)}</b></span>`;
+      lado = `<span class="mjg-lado">por día<b>${moeda(Number(r.ganho || 0) / n)}</b></span>`;
     }
     let metaHtml = '';
     if (st.periodo === 'today') {
       const alvo = meta();
       if (st.metaEditando) {
-        metaHtml = `<form class="mjg-meta-form" data-meta-form><label>Meta de hoje (R$)<input type="number" inputmode="numeric" min="0" max="2000" step="10" value="${alvo || ''}" placeholder="150" data-meta-valor></label><button type="submit">Salvar</button><button type="button" class="sec" data-meta-cancelar>Cancelar</button></form>`;
+        metaHtml = `<form class="mjg-meta-form" data-meta-form><label>Meta de hoy ($)<input type="number" inputmode="numeric" min="0" max="2000" step="10" value="${alvo || ''}" placeholder="150" data-meta-valor></label><button type="submit">Guardar</button><button type="button" class="sec" data-meta-cancelar>Cancelar</button></form>`;
       } else if (alvo) {
         const feito = Number(r.ganho || 0);
         const pct = Math.min(100, Math.round((feito / alvo) * 100));
         const falta = Math.max(0, alvo - feito);
         const media = Number(r.mediaPorServico || 0) || 6;
         metaHtml = `<div class="mjg-bar"><i style="width:${pct}%"></i></div><p class="mjg-meta-txt">${falta > 0
-          ? `Meta ${moeda(alvo)} · faltam ${moeda(falta)} (umas <b>${Math.max(1, Math.ceil(falta / media))} corridas</b>)`
-          : `🎉 Meta de ${moeda(alvo)} batida!`} <button type="button" class="mjg-link" data-meta-editar>mudar</button></p>`;
+          ? `Meta ${moeda(alvo)} · faltan ${moeda(falta)} (unos <b>${Math.max(1, Math.ceil(falta / media))} viajes</b>)`
+          : `🎉 ¡Meta de ${moeda(alvo)} lograda!`} <button type="button" class="mjg-link" data-meta-editar>cambiar</button></p>`;
       } else {
-        metaHtml = `<button type="button" class="mjg-link mjg-meta-nova" data-meta-editar>🎯 Definir meta do dia</button>`;
+        metaHtml = `<button type="button" class="mjg-link mjg-meta-nova" data-meta-editar>🎯 Definir meta del día</button>`;
       }
     }
     return `<div class="mjg-card mjg-heroi"><div class="mjg-heroi-top"><span><small>${esc(rotulo)}</small><strong>${moeda(r.ganho)}</strong></span>${lado}</div>${metaHtml}</div>`;
@@ -146,8 +146,8 @@
 
   function diaVazio() {
     const ultimo = st.historico[0];
-    const quando = ultimo ? `${new Date(ultimo.finalizadaEmMs).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })} às ${horaSP(ultimo.finalizadaEmMs)}` : '';
-    return `<div class="mjg-card mjg-vazio"><b>Você ainda não rodou hoje.</b><p>Fique Disponível no Início para receber chamadas.${ultimo ? `<br>Seu último serviço: ${esc(quando)} · ${moeda(ultimo.ganho)}` : ''}</p></div>`;
+    const quando = ultimo ? `${new Date(ultimo.finalizadaEmMs).toLocaleDateString('es-MX', { timeZone: 'America/Cancun' })} a las ${horaCUN(ultimo.finalizadaEmMs)}` : '';
+    return `<div class="mjg-card mjg-vazio"><b>Aún no has rodado hoy.</b><p>Ponte Disponible en Inicio para recibir viajes.${ultimo ? `<br>Tu último servicio: ${esc(quando)} · ${moeda(ultimo.ganho)}` : ''}</p></div>`;
   }
 
   function separacao(itens) {
@@ -163,17 +163,17 @@
       else soma.outros += ganho;
     }
     const cartoes = [];
-    if (soma.dinheiro) cartoes.push(['💵 Em dinheiro', soma.dinheiro, 'já ficou no seu bolso']);
-    if (soma.app) cartoes.push(['📲 Pago pelo app', soma.app, motoja && mp ? 'Mercado Pago e repasse' : motoja ? 'a MotoJá te repassa' : 'direto no seu Mercado Pago']);
+    if (soma.dinheiro) cartoes.push(['💵 En efectivo', soma.dinheiro, 'ya quedó en tu bolsillo']);
+    if (soma.app) cartoes.push(['📲 Pagado por la app', soma.app, motoja && mp ? 'Mercado Pago y liquidación' : motoja ? 'PochiDrivers te lo liquida' : 'directo en tu Mercado Pago']);
     if (soma.empresa) cartoes.push(['📦 Entregas', soma.empresa, 'de empresas']);
-    if (soma.outros) cartoes.push(['⏳ A confirmar', soma.outros, 'pagamento sem registro']);
+    if (soma.outros) cartoes.push(['⏳ Por confirmar', soma.outros, 'pago sin registro']);
     if (!cartoes.length) return '';
     return `<div class="mjg-grid">${cartoes.map(([t, v, s]) => `<div class="mjg-mini"><small>${t}</small><b>${moeda(v)}</b><small>${s}</small></div>`).join('')}</div>`;
   }
 
   function numeros() {
     const r = st.resumo;
-    return `<div class="mjg-grid mjg-grid3"><div class="mjg-mini"><small>Serviços</small><b>${Number(r.servicos || 0)}</b><small>${Number(r.corridas || 0)} corridas · ${Number(r.entregas || 0)} entregas</small></div><div class="mjg-mini"><small>Distância</small><b>${km(r.quilometros)} km</b><small>rodados</small></div><div class="mjg-mini"><small>Média</small><b>${moeda(r.mediaPorServico)}</b><small>por serviço</small></div></div>`;
+    return `<div class="mjg-grid mjg-grid3"><div class="mjg-mini"><small>Servicios</small><b>${Number(r.servicos || 0)}</b><small>${Number(r.corridas || 0)} viajes · ${Number(r.entregas || 0)} entregas</small></div><div class="mjg-mini"><small>Distancia</small><b>${km(r.quilometros)} km</b><small>rodados</small></div><div class="mjg-mini"><small>Promedio</small><b>${moeda(r.mediaPorServico)}</b><small>por servicio</small></div></div>`;
   }
 
   function cartaoSaldo() {
@@ -181,13 +181,13 @@
     if (!saldo) return '';
     const partes = [];
     if (saldo.devendo || saldo.credito) {
-      const movimentos = (saldo.historico || []).slice(0, 5).map((m) => `<div class="mjg-mov"><span>${esc(m.descricao || (m.valor > 0 ? 'Corrida em dinheiro' : 'Desconto'))}<small>${m.emMs ? new Date(m.emMs).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }) : ''}</small></span><b class="${m.valor > 0 ? 'menos' : 'ok'}">${m.valor > 0 ? '−' : '+'} ${moeda(Math.abs(m.valor))}</b></div>`).join('');
-      partes.push(`<div class="mjg-card ${saldo.devendo ? 'mjg-deve' : 'mjg-credito'}"><div class="mjg-heroi-top"><span><small>💵 Saldo com o app</small><strong class="${saldo.devendo ? 'menos' : 'ok'}">${saldo.devendo ? '− ' + moeda(saldo.devendo) : moeda(saldo.credito)}</strong></span></div><p class="mjg-nota">${saldo.devendo
-        ? 'Taxa do app das corridas pagas em dinheiro. Ela é descontada sozinha da próxima corrida paga pelo app' + (saldo.repasseAPagar ? ' ou do seu repasse.' : '.')
-        : 'Crédito a seu favor: entra no próximo repasse.'}</p>${movimentos}</div>`);
+      const movimentos = (saldo.historico || []).slice(0, 5).map((m) => `<div class="mjg-mov"><span>${esc(m.descricao || (m.valor > 0 ? 'Viaje en efectivo' : 'Descuento'))}<small>${m.emMs ? new Date(m.emMs).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Cancun' }) : ''}</small></span><b class="${m.valor > 0 ? 'menos' : 'ok'}">${m.valor > 0 ? '−' : '+'} ${moeda(Math.abs(m.valor))}</b></div>`).join('');
+      partes.push(`<div class="mjg-card ${saldo.devendo ? 'mjg-deve' : 'mjg-credito'}"><div class="mjg-heroi-top"><span><small>💵 Saldo con la app</small><strong class="${saldo.devendo ? 'menos' : 'ok'}">${saldo.devendo ? '− ' + moeda(saldo.devendo) : moeda(saldo.credito)}</strong></span></div><p class="mjg-nota">${saldo.devendo
+        ? 'Comisión de la app de los viajes pagados en efectivo. Se descuenta sola del próximo viaje pagado por la app' + (saldo.repasseAPagar ? ' o de tu liquidación.' : '.')
+        : 'Crédito a tu favor: entra en la próxima liquidación.'}</p>${movimentos}</div>`);
     }
     if (Number(saldo.repasseAPagar || 0) > 0) {
-      partes.push(`<div class="mjg-card mjg-repasse"><span>🏦 A MotoJá vai te repassar</span><b>${moeda(saldo.repasseAPagar)}</b><small>corridas pagas no cartão/Pix da conta MotoJá${saldo.devendo ? ' (a taxa em dinheiro sai daqui)' : ''}</small></div>`);
+      partes.push(`<div class="mjg-card mjg-repasse"><span>🏦 PochiDrivers te va a liquidar</span><b>${moeda(saldo.repasseAPagar)}</b><small>viajes pagados con tarjeta/Pix de la cuenta PochiDrivers${saldo.devendo ? ' (la comisión en efectivo sale de aquí)' : ''}</small></div>`);
     }
     return partes.join('');
   }
@@ -196,7 +196,7 @@
     if (itens.length < 2) return '';
     const porHora = Array.from({ length: 24 }, () => 0);
     for (const item of itens) {
-      const h = Number(new Date(item.finalizadaEmMs).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hourCycle: 'h23' }));
+      const h = Number(new Date(item.finalizadaEmMs).toLocaleString('en-US', { timeZone: 'America/Cancun', hour: 'numeric', hourCycle: 'h23' }));
       if (Number.isFinite(h)) porHora[h] += Number(item.ganho || 0);
     }
     const de = 6, ate = 23;
@@ -206,69 +206,69 @@
     let pico = de;
     for (let h = de; h < ate; h += 1) if (porHora[h] + porHora[h + 1] > porHora[pico] + porHora[pico + 1]) pico = h;
     const barras = faixa.map((v, i) => `<i class="${de + i === pico || de + i === pico + 1 ? 'pico' : ''}" style="height:${Math.max(4, Math.round((v / maior) * 60))}px" title="${de + i}h: ${moeda(v)}"></i>`).join('');
-    return `<div class="mjg-card"><div class="mjg-titulo"><b>${st.periodo === 'today' ? 'Seus horários hoje' : 'Seus melhores horários'}</b><span class="mjg-laranja">pico ${pico}h–${pico + 2}h</span></div><div class="mjg-horas">${barras}</div><div class="mjg-horas-leg"><span>6h</span><span>10h</span><span>14h</span><span>18h</span><span>23h</span></div></div>`;
+    return `<div class="mjg-card"><div class="mjg-titulo"><b>${st.periodo === 'today' ? 'Tus horarios hoy' : 'Tus mejores horarios'}</b><span class="mjg-laranja">pico ${pico}h–${pico + 2}h</span></div><div class="mjg-horas">${barras}</div><div class="mjg-horas-leg"><span>6h</span><span>10h</span><span>14h</span><span>18h</span><span>23h</span></div></div>`;
   }
 
   function graficoDias() {
     if (!['7days', '30days'].includes(st.periodo) || !st.dias.length) return '';
     const maior = Math.max(1, ...st.dias.map((d) => Number(d.ganho || 0)));
-    return `<div class="mjg-card"><div class="mjg-titulo"><b>Por dia</b></div><div class="mjg-dias ${st.periodo === '30days' ? 'mjg-dias30' : ''}">${st.dias.map((d) => `<div title="${esc(d.dia)}: ${moeda(d.ganho)}"><i style="height:${Math.max(3, Math.round((Number(d.ganho || 0) / maior) * 80))}px"></i><small>${esc(String(d.dia || '').slice(8, 10))}</small></div>`).join('')}</div></div>`;
+    return `<div class="mjg-card"><div class="mjg-titulo"><b>Por día</b></div><div class="mjg-dias ${st.periodo === '30days' ? 'mjg-dias30' : ''}">${st.dias.map((d) => `<div title="${esc(d.dia)}: ${moeda(d.ganho)}"><i style="height:${Math.max(3, Math.round((Number(d.ganho || 0) / maior) * 80))}px"></i><small>${esc(String(d.dia || '').slice(8, 10))}</small></div>`).join('')}</div></div>`;
   }
 
   function linha(item) {
     const entrega = item.tipo === 'entrega';
     const n = Number(item.quantidadeEntregas || 1);
-    const tipo = entrega ? (item.entregaNaNota ? `Lote de ${n} entregas` : n > 1 ? `${n} entregas` : 'Entrega') : 'Corrida';
+    const tipo = entrega ? (item.entregaNaNota ? `Lote de ${n} entregas` : n > 1 ? `${n} entregas` : 'Entrega') : 'Viaje';
     const forma = FORMAS[item.forma];
     const tag = forma ? `<span class="mjg-tag ${forma[1]}">${forma[0]}</span>` : '';
     const trajeto = [item.origem, item.destino].filter(Boolean).join(' → ');
-    const sub = [trajeto, Number(item.quilometros || 0) ? `${km(item.quilometros)} km` : '', horaSP(item.finalizadaEmMs)].filter(Boolean).join(' · ');
-    const nota = item.forma === 'dinheiro' && Number(item.taxaApp || 0) > 0 ? `taxa ${moeda(item.taxaApp)}`
-      : item.recebedor === 'motoja' ? 'repasse MotoJá' : item.recebedor === 'mercadopago' ? 'no seu MP' : '';
+    const sub = [trajeto, Number(item.quilometros || 0) ? `${km(item.quilometros)} km` : '', horaCUN(item.finalizadaEmMs)].filter(Boolean).join(' · ');
+    const nota = item.forma === 'dinheiro' && Number(item.taxaApp || 0) > 0 ? `comisión ${moeda(item.taxaApp)}`
+      : item.recebedor === 'motoja' ? 'liquidación PochiDrivers' : item.recebedor === 'mercadopago' ? 'en tu MP' : '';
     return `<div class="mjg-tx"><span class="mjg-ic">${entrega ? '📦' : '🏍️'}</span><div><b>${tipo}${item.titulo ? ` · ${esc(item.titulo)}` : ''} ${tag}</b><small>${esc(sub)}</small></div><em>${moeda(item.ganho)}${nota ? `<small>${esc(nota)}</small>` : ''}</em></div>`;
   }
 
   function nomeDia(dia) {
-    const hoje = diaSP(Date.now());
-    const ontem = diaSP(Date.now() - 86400000);
-    if (dia === hoje) return 'Hoje';
-    if (dia === ontem) return 'Ontem';
-    const d = new Date(`${dia}T12:00:00-03:00`);
-    return d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+    const hoje = diaCUN(Date.now());
+    const ontem = diaCUN(Date.now() - 86400000);
+    if (dia === hoje) return 'Hoy';
+    if (dia === ontem) return 'Ayer';
+    const d = new Date(`${dia}T12:00:00-06:00`);
+    return d.toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Cancun' });
   }
 
   function extrato(itens, { paginado = false } = {}) {
     const filtrados = itens.filter((i) => st.filtro === 'todos' || (st.filtro === 'corridas' ? i.tipo !== 'entrega' : i.tipo === 'entrega'));
     const grupos = new Map();
     for (const item of filtrados) {
-      const dia = diaSP(item.finalizadaEmMs);
+      const dia = diaCUN(item.finalizadaEmMs);
       if (!grupos.has(dia)) grupos.set(dia, []);
       grupos.get(dia).push(item);
     }
-    const filtros = `<div class="mjg-chips mjg-chips-sm">${[['todos', 'Todos'], ['corridas', 'Corridas'], ['entregas', 'Entregas']].map(([k, t]) => `<button type="button" data-filtro-ganhos="${k}" class="${st.filtro === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const filtros = `<div class="mjg-chips mjg-chips-sm">${[['todos', 'Todos'], ['corridas', 'Viajes'], ['entregas', 'Entregas']].map(([k, t]) => `<button type="button" data-filtro-ganhos="${k}" class="${st.filtro === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const corpo = grupos.size
       ? [...grupos.entries()].map(([dia, lista]) => `<div class="mjg-dia"><span>${esc(nomeDia(dia))}</span><b>${moeda(lista.reduce((s, i) => s + Number(i.ganho || 0), 0))}</b></div><div class="mjg-card mjg-lista">${lista.map(linha).join('')}</div>`).join('')
-      : `<div class="mjg-vazio-lista">${st.carregandoHist ? 'Carregando...' : 'Nenhum serviço neste período.'}</div>`;
-    const mais = paginado && st.cursor ? `<button type="button" class="mjg-mais" data-mais-ganhos ${st.carregandoHist ? 'disabled' : ''}>${st.carregandoHist ? 'Carregando...' : 'Carregar mais 20'}</button>` : '';
-    return `<div class="mjg-sec"><h3>Extrato</h3>${filtros}</div>${corpo}${mais}`;
+      : `<div class="mjg-vazio-lista">${st.carregandoHist ? 'Cargando...' : 'Ningún servicio en este periodo.'}</div>`;
+    const mais = paginado && st.cursor ? `<button type="button" class="mjg-mais" data-mais-ganhos ${st.carregandoHist ? 'disabled' : ''}>${st.carregandoHist ? 'Cargando...' : 'Cargar más 20'}</button>` : '';
+    return `<div class="mjg-sec"><h3>Extracto</h3>${filtros}</div>${corpo}${mais}`;
   }
 
   function render() {
     const lista = o?.lista?.();
     if (!lista || !o.ativo()) return;
     estilos();
-    const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long' });
-    const cabeca = `<div class="mjg-head"><div><h2>Meus ganhos</h2><p>${esc(st.periodo === 'today' ? hoje : 'Resumo do período')}</p></div><button type="button" class="mjg-refresh" data-atualizar-ganhos aria-label="Atualizar ganhos">↻</button></div><div class="mjg-chips">${Object.entries(ROTULOS).map(([k, t]) => `<button type="button" data-periodo-ganhos="${k}" class="${st.periodo === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const hoje = new Date().toLocaleDateString('es-MX', { timeZone: 'America/Cancun', weekday: 'long', day: 'numeric', month: 'long' });
+    const cabeca = `<div class="mjg-head"><div><h2>Mis ganancias</h2><p>${esc(st.periodo === 'today' ? hoje : 'Resumen del periodo')}</p></div><button type="button" class="mjg-refresh" data-atualizar-ganhos aria-label="Actualizar ganancias">↻</button></div><div class="mjg-chips">${Object.entries(ROTULOS).map(([k, t]) => `<button type="button" data-periodo-ganhos="${k}" class="${st.periodo === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     let corpo;
     if (st.erro) {
-      corpo = `<div class="mjg-card mjg-erro">${esc(st.erro)}<button type="button" class="mjg-mais" data-atualizar-ganhos>Tentar de novo</button></div>`;
+      corpo = `<div class="mjg-card mjg-erro">${esc(st.erro)}<button type="button" class="mjg-mais" data-atualizar-ganhos>Intentar de nuevo</button></div>`;
     } else if (!st.resumo) {
-      corpo = '<div class="mjg-card mjg-carregando">Carregando seus ganhos...</div>';
+      corpo = '<div class="mjg-card mjg-carregando">Cargando tus ganancias...</div>';
     } else {
       const itens = st.periodo === 'all' ? st.historico : (st.extrato || []);
       const vazio = !Number(st.resumo.servicos || 0);
       const pdf = DIAS[st.periodo] && itens.length
-        ? `<button type="button" class="mjg-pdf" data-pdf-ganhos ${st.gerandoPdf ? 'disabled' : ''}>${st.gerandoPdf ? 'Gerando comprovante...' : `📄 Comprovante de ganhos (PDF) · ${ROTULOS[st.periodo].toLowerCase()}`}</button>`
+        ? `<button type="button" class="mjg-pdf" data-pdf-ganhos ${st.gerandoPdf ? 'disabled' : ''}>${st.gerandoPdf ? 'Generando comprobante...' : `📄 Comprobante de ganancias (PDF) · ${ROTULOS[st.periodo].toLowerCase()}`}</button>`
         : '';
       corpo = [
         heroi(),
@@ -312,7 +312,7 @@
       const s = document.createElement('script');
       s.src = src;
       s.onload = resolve;
-      s.onerror = () => { s.remove(); reject(new Error('Não consegui preparar o PDF. Confira a internet e tente de novo.')); };
+      s.onerror = () => { s.remove(); reject(new Error('No pude preparar el PDF. Revisa el internet e inténtalo de nuevo.')); };
       document.head.append(s);
     });
   }
@@ -333,39 +333,39 @@
       const n = DIAS[st.periodo];
       const ate = new Date();
       const desde = new Date(Date.now() - (n - 1) * 86400000);
-      const data = (d) => d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+      const data = (d) => d.toLocaleDateString('es-MX', { timeZone: 'America/Cancun' });
       const r = st.resumo || {};
       let y = 18;
       const linhaTxt = (txt, x, tam = 10, negrito = false) => { doc.setFont('helvetica', negrito ? 'bold' : 'normal'); doc.setFontSize(tam); doc.text(pdfTexto(txt), x, y); };
       doc.setFillColor(255, 107, 0); doc.rect(0, 0, 210, 6, 'F');
-      linhaTxt('Comprovante de ganhos', 14, 18, true); y += 7;
-      linhaTxt('Nexus MotoJá - mototáxi e entregas', 14, 10); y += 10;
-      linhaTxt(`Motoboy: ${o.nome?.() || ''}`, 14, 11, true); y += 6;
+      linhaTxt('Comprobante de ganancias', 14, 18, true); y += 7;
+      linhaTxt('PochiDrivers - moto taxi y entregas', 14, 10); y += 10;
+      linhaTxt(`Conductor: ${o.nome?.() || ''}`, 14, 11, true); y += 6;
       linhaTxt(`CPF: ${cpfFormatado(o.cpf())}`, 14, 10); y += 6;
-      linhaTxt(`Período: ${data(desde)} a ${data(ate)}`, 14, 10); y += 10;
+      linhaTxt(`Periodo: ${data(desde)} a ${data(ate)}`, 14, 10); y += 10;
       const sep = { dinheiro: 0, app: 0, empresa: 0, outros: 0 };
       itens.forEach((i) => { const v = Number(i.ganho || 0); if (i.forma === 'dinheiro') sep.dinheiro += v; else if (['pix', 'cartao', 'app'].includes(i.forma)) sep.app += v; else if (i.forma === 'empresa') sep.empresa += v; else sep.outros += v; });
       const resumoLinhas = [
-        ['Total que ficou para o motoboy', moeda(r.ganho)],
-        ['Serviços realizados', `${Number(r.servicos || 0)} (${Number(r.corridas || 0)} corridas, ${Number(r.entregas || 0)} entregas)`],
-        ['Distância rodada', `${km(r.quilometros)} km`],
-        ['Recebido em dinheiro', moeda(sep.dinheiro)],
-        ['Pago pelo aplicativo (Pix/cartão)', moeda(sep.app)],
+        ['Total que quedó para el conductor', moeda(r.ganho)],
+        ['Servicios realizados', `${Number(r.servicos || 0)} (${Number(r.corridas || 0)} viajes, ${Number(r.entregas || 0)} entregas)`],
+        ['Distancia rodada', `${km(r.quilometros)} km`],
+        ['Recibido en efectivo', moeda(sep.dinheiro)],
+        ['Pagado por la aplicación (Pix/tarjeta)', moeda(sep.app)],
         ['Entregas de empresas', moeda(sep.empresa)]
       ];
-      if (sep.outros) resumoLinhas.push(['Pagamento a confirmar', moeda(sep.outros)]);
+      if (sep.outros) resumoLinhas.push(['Pago por confirmar', moeda(sep.outros)]);
       doc.setDrawColor(220); doc.roundedRect(12, y - 5, 186, resumoLinhas.length * 6.5 + 4, 2, 2);
       resumoLinhas.forEach(([k, v]) => { linhaTxt(k, 16, 10); doc.setFont('helvetica', 'bold'); doc.text(pdfTexto(v), 194, y, { align: 'right' }); y += 6.5; });
       y += 8;
-      linhaTxt('Serviços', 14, 12, true); y += 6;
-      const cab = () => { doc.setFillColor(245, 245, 245); doc.rect(12, y - 4.5, 186, 6.5, 'F'); linhaTxt('Data', 14, 9, true); doc.text('Serviço', 44, y); doc.text('Trajeto', 82, y); doc.text('Valor', 194, y, { align: 'right' }); y += 6; };
+      linhaTxt('Servicios', 14, 12, true); y += 6;
+      const cab = () => { doc.setFillColor(245, 245, 245); doc.rect(12, y - 4.5, 186, 6.5, 'F'); linhaTxt('Fecha', 14, 9, true); doc.text('Servicio', 44, y); doc.text('Trayecto', 82, y); doc.text('Valor', 194, y, { align: 'right' }); y += 6; };
       cab();
       for (const i of itens) {
         if (y > 280) { doc.addPage(); y = 18; cab(); }
         const entrega = i.tipo === 'entrega';
-        const tipo = entrega ? (Number(i.quantidadeEntregas || 1) > 1 ? `${i.quantidadeEntregas} entregas` : 'Entrega') : 'Corrida';
+        const tipo = entrega ? (Number(i.quantidadeEntregas || 1) > 1 ? `${i.quantidadeEntregas} entregas` : 'Entrega') : 'Viaje';
         const forma = FORMAS[i.forma]?.[0] || '';
-        linhaTxt(`${new Date(i.finalizadaEmMs).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })} ${horaSP(i.finalizadaEmMs)}`, 14, 8.5);
+        linhaTxt(`${new Date(i.finalizadaEmMs).toLocaleDateString('es-MX', { timeZone: 'America/Cancun', day: '2-digit', month: '2-digit' })} ${horaCUN(i.finalizadaEmMs)}`, 14, 8.5);
         doc.text(pdfTexto(`${tipo}${forma ? ` (${forma.toLowerCase()})` : ''}`), 44, y);
         doc.text(pdfTexto(`${i.origem || ''} > ${i.destino || ''}`).slice(0, 62), 82, y);
         doc.text(pdfTexto(moeda(i.ganho)), 194, y, { align: 'right' });
@@ -374,19 +374,19 @@
       y = Math.min(y + 8, 285);
       if (y > 270) { doc.addPage(); y = 20; }
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110);
-      doc.text(pdfTexto('Valores que ficaram para o motoboy, já sem a taxa do aplicativo. Corridas em dinheiro: o motoboy recebeu direto do cliente.'), 14, y); y += 4.5;
-      doc.text(pdfTexto(`Gerado em ${ate.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} pelo app Nexus MotoJá (nexusmotoja.com.br).`), 14, y);
-      const nome = `ganhos-motoja-${diaSP(desde.getTime())}-a-${diaSP(ate.getTime())}.pdf`;
+      doc.text(pdfTexto('Valores que quedaron para el conductor, ya sin la comisión de la aplicación. Viajes en efectivo: el conductor recibió directo del cliente.'), 14, y); y += 4.5;
+      doc.text(pdfTexto(`Generado el ${ate.toLocaleString('es-MX', { timeZone: 'America/Cancun' })} por la app PochiDrivers.`), 14, y);
+      const nome = `ganancias-pochidrivers-${diaCUN(desde.getTime())}-a-${diaCUN(ate.getTime())}.pdf`;
       const blob = doc.output('blob');
       const arquivo = typeof File === 'function' ? new File([blob], nome, { type: 'application/pdf' }) : null;
       // No celular abre "Compartilhar" (salvar, WhatsApp...); senao baixa o arquivo.
       if (arquivo && navigator.canShare?.({ files: [arquivo] })) {
-        await navigator.share({ files: [arquivo], title: 'Comprovante de ganhos MotoJá' }).catch(() => {});
+        await navigator.share({ files: [arquivo], title: 'Comprobante de ganancias PochiDrivers' }).catch(() => {});
       } else {
         doc.save(nome);
       }
     } catch (error) {
-      alert(error.message || 'Não consegui gerar o PDF agora.');
+      alert(error.message || 'No pude generar el PDF ahora.');
     } finally {
       st.gerandoPdf = false;
       render();

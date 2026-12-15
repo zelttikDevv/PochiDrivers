@@ -1,16 +1,16 @@
 (function () {
   'use strict';
 
-  // Tela cheia estilo app de motorista: oferta com mapa/rota antes de aceitar
-  // e navegacao com GPS depois do aceite. Este arquivo so cuida da interface;
-  // aceitar, avisar cliente, retirada e finalizar continuam no motoboy.html.
+  // Pantalla completa estilo app de conductor: oferta con mapa/ruta antes de aceptar
+  // y navegación con GPS después de la aceptación. Este archivo solo cuida la interfaz;
+  // aceptar, avisar al cliente, recolección y terminar siguen en motoboy.html.
   const LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
   const LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
   const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
   const ROTA_CACHE_MS = 2 * 60 * 1000;
   const REROTA_METROS = 60;
   const REROTA_MS = 45000;
-  // Na linha da rota a faixa e o tempo andam com o GPS; so confere a rota de novo de vez em quando.
+  // En la línea de la ruta la franja y el tiempo andan con el GPS; solo revisa la ruta de nuevo de vez en cuando.
   const REROTA_NA_ROTA_MS = 120000;
   const FORA_DA_ROTA_M = 40;
   const VELOCIDADE_MOTO_KMH = 28;
@@ -27,8 +27,8 @@
   let seguirMotoboy = true;
   let rotaNav = { chave: '', em: 0, origem: null };
   const rotasCache = new Map();
-  // O alarme pertence à fila de chamados, não à abertura/fechamento do mapa.
-  // Clicar em Aceitar só o encerra depois que o servidor confirmar o aceite.
+  // La alarma pertenece a la fila de llamados, no a la apertura/cierre del mapa.
+  // Tocar en Aceptar solo la termina después de que el servidor confirme la aceptación.
   function iniciarAlarme() { window.MotojaCallAlerts?.refresh(); }
   function pararAlarme() {}
 
@@ -55,7 +55,7 @@
   function textoKm(metros) {
     if (!Number.isFinite(metros)) return '-';
     if (metros < 1000) return `${Math.max(10, Math.round(metros / 10) * 10)} m`;
-    return `${(metros / 1000).toFixed(1).replace('.', ',')} km`;
+    return `${(metros / 1000).toFixed(1)} km`;
   }
 
   function textoMin(segundos) {
@@ -66,7 +66,7 @@
 
   function horaChegada(segundos) {
     if (!Number.isFinite(segundos)) return '';
-    return new Date(Date.now() + segundos * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return new Date(Date.now() + segundos * 1000).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
   }
 
   function carregarLeaflet() {
@@ -84,7 +84,7 @@
       script.onload = () => resolve(window.L);
       script.onerror = () => {
         leafletPromise = null;
-        reject(new Error('Nao consegui carregar o mapa.'));
+        reject(new Error('No pude cargar el mapa.'));
       };
       document.head.appendChild(script);
     });
@@ -128,11 +128,11 @@
       const metros = Number(data.km) * 1000;
       const rota = {
         metros,
-        // A rota do servidor e calculada para carro; moto no trecho urbano
-        // costuma chegar um pouco antes, entao usamos o menor dos dois.
+        // La ruta del servidor se calcula para auto; la moto en el tramo urbano
+        // suele llegar un poco antes, así que usamos el menor de los dos.
         segundos: Math.min(Number(data.durationSeconds) || Infinity, metros / (VELOCIDADE_MOTO_KMH / 3.6) * 1.15),
         geometria: data.geometry,
-        // Curvas da rota (servidor novo): faixa com seta e voz.
+        // Curvas de la ruta (servidor nuevo): franja con flecha y voz.
         passos: Array.isArray(data.passos) ? data.passos.filter(pontoValido) : [],
         aproximada: false
       };
@@ -159,7 +159,7 @@
     return `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SETAS[tipo] || SETAS.frente}</svg>`;
   }
 
-  // Metros ao longo da linha da rota e onde fica cada curva nela (calcula uma vez por rota).
+  // Metros a lo largo de la línea de la ruta y dónde queda cada curva en ella (calcula una vez por ruta).
   function prepararNavRota(rota) {
     if (!rota) return null;
     if (rota.nav !== undefined) return rota.nav;
@@ -173,7 +173,7 @@
     for (let i = 1; i < g.length; i += 1) acum.push(acum[i - 1] + distanciaMetros(ponto(i - 1), ponto(i)));
     let inicio = 0;
     const passos = (rota.passos || []).map((p) => {
-      // As curvas vem em ordem: procura sempre dali para frente na linha.
+      // Las curvas vienen en orden: busca siempre de ahí para adelante en la línea.
       let melhor = inicio;
       let menor = Infinity;
       for (let i = inicio; i < g.length; i += 1) {
@@ -187,7 +187,7 @@
     return rota.nav;
   }
 
-  // Onde o motoboy esta na linha: metros ja andados e distancia ate a linha.
+  // Dónde está el conductor en la línea: metros ya andados y distancia hasta la línea.
   function progressoNaRota(nav, geometria, eu) {
     const cosLat = Math.cos((eu.lat * Math.PI) / 180);
     const xy = (p) => [(p[1] - eu.lon) * 111320 * cosLat, (p[0] - eu.lat) * 110540];
@@ -238,7 +238,7 @@
     }
     const recalculando = est && est.gpsBom && est.fora > FORA_DA_ROTA_M;
     return `<div class="mjnav-arrow">${cfg.etapa === 'levar' ? '🏁' : '📍'}</div>
-      <div class="mjnav-faixa-txt"><b>${esc(distancia)}</b><span>${esc(destino)}</span>${recalculando ? '<small>Fora da rota · recalculando...</small>' : ''}</div>`;
+      <div class="mjnav-faixa-txt"><b>${esc(distancia)}</b><span>${esc(destino)}</span>${recalculando ? '<small>Fuera de la ruta · recalculando...</small>' : ''}</div>`;
   }
 
   function textosEta(cfg, rota, est) {
@@ -247,11 +247,11 @@
     const tempo = resta ? textoMin(resta.segundos) : '';
     return {
       big: tempo || distancia,
-      meta: `${distancia}${resta ? ` · chegada ${horaChegada(resta.segundos)}` : ''}${rota?.aproximada ? ' · estimado' : ''}`
+      meta: `${distancia}${resta ? ` · llegada ${horaChegada(resta.segundos)}` : ''}${rota?.aproximada ? ' · estimado' : ''}`
     };
   }
 
-  // Voz: "Em 200 metros, vire à direita na Rua X" e "Agora, vire à direita...".
+  // Voz: "En 200 metros, gira a la derecha en la Calle X" y "Ahora, gira a la derecha...".
   const VOZ_CHAVE = 'mjnav-voz';
   const avisosFalados = new Map();
   let vozLiberada = false;
@@ -268,15 +268,15 @@
     if (!texto || !temVoz() || (!forcar && !vozLigada())) return;
     try {
       const fala = new SpeechSynthesisUtterance(texto);
-      fala.lang = 'pt-BR';
-      const voz = window.speechSynthesis.getVoices().find((v) => /^pt[-_]BR/i.test(v.lang));
+      fala.lang = 'es-MX';
+      const voz = window.speechSynthesis.getVoices().find((v) => /^es[-_]MX/i.test(v.lang));
       if (voz) fala.voice = voz;
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(fala);
     } catch (_) {}
   }
 
-  // iPhone so deixa o app falar depois de um toque na tela.
+  // iPhone solo deja que la app hable después de un toque en la pantalla.
   function liberarVoz() {
     if (vozLiberada || !temVoz()) return;
     vozLiberada = true;
@@ -301,21 +301,21 @@
     if (p.tipo === 'chegada') {
       if (est.ateProxima <= 40 && ja !== 'perto') {
         avisosFalados.set(chave, 'perto');
-        falar(`Você chegou. ${cfg.alvo?.titulo || ''}`);
+        falar(`Llegaste. ${cfg.alvo?.titulo || ''}`);
       }
       return;
     }
     if (est.ateProxima <= 45) {
       if (ja === 'perto') return;
       avisosFalados.set(chave, 'perto');
-      falar(`Agora, ${instrucao}`);
+      falar(`Ahora, ${instrucao}`);
     } else if (est.ateProxima <= 300 && !ja) {
       avisosFalados.set(chave, 'longe');
-      falar(`Em ${metrosFalados(est.ateProxima)}, ${instrucao}`);
+      falar(`En ${metrosFalados(est.ateProxima)}, ${instrucao}`);
     }
   }
 
-  // Faixa, aviso e botao de voz ficam um embaixo do outro, qualquer que seja a altura da faixa.
+  // Franja, aviso y botón de voz quedan uno debajo del otro, cualquiera que sea la altura de la franja.
   function posicionarSobreMapa() {
     const banner = ui().querySelector('.mjnav-banner');
     if (!banner) return;
@@ -329,7 +329,7 @@
     if (voz) voz.style.top = `${baixo}px`;
   }
 
-  // A cada GPS: atualiza a faixa e o tempo sem redesenhar a tela (nao atrapalha quem digita).
+  // Con cada GPS: actualiza la franja y el tiempo sin redibujar la pantalla (no estorba a quien escribe).
   function atualizarFaixa(cfg) {
     const atual = tela;
     if (!root || !atual || atual.modo !== 'nav' || atual.cfg !== cfg) return;
@@ -360,7 +360,7 @@
     garantirRoot();
     if (!mapa) {
       mapa = L.map(root.querySelector('.mjnav-map'), { zoomControl: false, attributionControl: true })
-        .setView(centro ? [centro.lat, centro.lon] : [-22.3308, -47.1724], 15);
+        .setView(centro ? [centro.lat, centro.lon] : [20.51, -86.95], 15);
       L.tileLayer(TILE_URL, { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapa);
       mapa.on('dragstart', () => {
         seguirMotoboy = false;
@@ -473,7 +473,7 @@
     garantirRoot();
     root.classList.remove('hidden');
     document.documentElement.classList.add('mjnav-aberto');
-    // Rodando pelo GPS do app a tela nao pode apagar (igual Google Maps).
+    // Rodando por el GPS de la app la pantalla no puede apagarse (igual que Google Maps).
     window.MotojaTelaAcesa?.ligar('mapa');
   }
 
@@ -511,12 +511,12 @@
       ? `<div class="mjnav-notas">${Array.from({ length: total }, (_, i) => `<i>${i + 1}</i>`).join('')}</div>`
       : '';
     return `<div class="mjnav-stops">
-      <div class="mjnav-stop"><b>${esc(cfg.coleta?.titulo || '-')}</b><span>${esc(cfg.coleta?.detalhe || '')}${tempoAteColeta ? `${cfg.coleta?.detalhe ? ' · ' : ''}<em>${esc(tempoAteColeta)}</em> de você` : ''}</span></div>
+      <div class="mjnav-stop"><b>${esc(cfg.coleta?.titulo || '-')}</b><span>${esc(cfg.coleta?.detalhe || '')}${tempoAteColeta ? `${cfg.coleta?.detalhe ? ' · ' : ''}<em>${esc(tempoAteColeta)}</em> de ti` : ''}</span></div>
       <div class="mjnav-stop fim"><b>${esc(cfg.destino?.titulo || '-')}</b><span>${esc(cfg.destino?.detalhe || '')}</span>${numeros}</div>
     </div>`;
   }
 
-  // Conta do servico: total cobrado, taxa do app e quanto o motoboy recebe.
+  // Cuenta del servicio: total cobrado, comisión de la app y cuánto recibe el conductor.
   function htmlConta(conta) {
     if (!Array.isArray(conta) || !conta.length) return '';
     return `<div class="mjnav-conta">${conta.map((linha) =>
@@ -528,10 +528,10 @@
     const tempoColeta = rotaColeta ? textoMin(rotaColeta.segundos) : '';
     ui().innerHTML = `
       <div class="mjnav-top">
-        <button type="button" class="mjnav-round" data-mjnav-recusar aria-label="Fechar">✕</button>
-        <span class="mjnav-pill"><i class="online"></i>${esc(cfg.topo || 'Online')}</span>
+        <button type="button" class="mjnav-round" data-mjnav-recusar aria-label="Cerrar">✕</button>
+        <span class="mjnav-pill"><i class="online"></i>${esc(cfg.topo || 'En línea')}</span>
       </div>
-      <section class="mjnav-sheet" role="dialog" aria-label="Nova ${esc(cfg.tipo)}">
+      <section class="mjnav-sheet" role="dialog" aria-label="Nueva ${esc(cfg.tipo === 'entrega' ? 'entrega' : 'viaje')}">
         <div class="mjnav-grab"></div>
         <div class="mjnav-offerhead">
           <div>
@@ -542,17 +542,17 @@
         </div>
         ${htmlConta(cfg.conta)}
         <div class="mjnav-stats">
-          <div><b>${esc(ateColeta)}</b><span>${cfg.tipo === 'entrega' ? 'até a coleta' : 'até buscar'}</span></div>
+          <div><b>${esc(ateColeta)}</b><span>${cfg.tipo === 'entrega' ? 'hasta la recolección' : 'hasta buscar'}</span></div>
           ${cfg.meio
             ? `<div><b>${esc(cfg.meio.valor)}</b><span>${esc(cfg.meio.rotulo)}</span></div>`
-            : `<div><b>${esc(cfg.kmViagemTexto || '-')}</b><span>${cfg.tipo === 'entrega' ? 'da entrega' : 'da viagem'}</span></div>`}
+            : `<div><b>${esc(cfg.kmViagemTexto || '-')}</b><span>${cfg.tipo === 'entrega' ? 'de la entrega' : 'del viaje'}</span></div>`}
           <div><b>${esc(cfg.extra?.valor || '-')}</b><span>${esc(cfg.extra?.rotulo || '')}</span></div>
         </div>
         ${htmlParadas(cfg, tempoColeta)}
         ${cfg.observacao ? `<p class="mjnav-obs">${esc(cfg.observacao)}</p>` : ''}
         <p class="mjnav-erro" data-mjnav-erro hidden></p>
         <button type="button" class="mjnav-btn" data-mjnav-aceitar>${esc(cfg.textoAceitar)}</button>
-        <button type="button" class="mjnav-ghost" data-mjnav-recusar>Recusar</button>
+        <button type="button" class="mjnav-ghost" data-mjnav-recusar>Rechazar</button>
       </section>`;
     ui().querySelectorAll('[data-mjnav-recusar]').forEach((btn) => {
       btn.onclick = () => {
@@ -566,17 +566,17 @@
       const erro = ui().querySelector('[data-mjnav-erro]');
       pararAlarme();
       aceitar.disabled = true;
-      aceitar.textContent = 'Aceitando...';
+      aceitar.textContent = 'Aceptando...';
       erro.hidden = true;
       try {
         pararContagem();
         await cfg.onAceitar();
       } catch (error) {
         if (tela?.cfg !== cfg) return;
-        erro.textContent = error?.message || `Nao consegui aceitar essa ${cfg.tipo}.`;
+        erro.textContent = error?.message || `No pude aceptar este ${cfg.tipo === 'entrega' ? 'entrega' : 'viaje'}.`;
         erro.hidden = false;
         aceitar.disabled = false;
-        aceitar.textContent = `Tentar aceitar ${cfg.tipo}`;
+        aceitar.textContent = `Intentar aceptar ${cfg.tipo === 'entrega' ? 'entrega' : 'viaje'}`;
       }
     };
   }
@@ -620,18 +620,18 @@
     limparCamadas();
     linha(L, rotaViagem?.geometria, '#ff7200', false);
     linha(L, rotaColeta?.geometria, '#9aa3b5', true);
-    if (rotaColeta) etiqueta(L, rotaColeta.geometria, `${esc(textoKm(rotaColeta.metros))} · ${esc(textoMin(rotaColeta.segundos))}<small>${cfg.tipo === 'entrega' ? 'até a coleta' : 'até o passageiro'}</small>`, 'cinza');
-    if (rotaViagem) etiqueta(L, rotaViagem.geometria, `${esc(textoKm(rotaViagem.metros))}<small>${cfg.tipo === 'entrega' ? 'entrega' : 'viagem'}</small>`);
+    if (rotaColeta) etiqueta(L, rotaColeta.geometria, `${esc(textoKm(rotaColeta.metros))} · ${esc(textoMin(rotaColeta.segundos))}<small>${cfg.tipo === 'entrega' ? 'hasta la recolección' : 'hasta el pasajero'}</small>`, 'cinza');
+    if (rotaViagem) etiqueta(L, rotaViagem.geometria, `${esc(textoKm(rotaViagem.metros))}<small>${cfg.tipo === 'entrega' ? 'entrega' : 'viaje'}</small>`);
     if (pontoValido(cfg.coleta)) adicionar(L.marker([cfg.coleta.lat, cfg.coleta.lon], { icon: iconePino(L, cfg.tipo === 'entrega' ? 'pacote' : 'coleta') }));
     if (pontoValido(cfg.destino)) adicionar(L.marker([cfg.destino.lat, cfg.destino.lon], { icon: iconePino(L, 'destino') }));
     else if (cfg.lote && pontoValido(cfg.coleta)) {
-      etiqueta(L, [[cfg.coleta.lat, cfg.coleta.lon]], `${esc(cfg.lote.total)} ${Number(cfg.lote.total) > 1 ? 'entregas' : 'entrega'}<small>endereços nas notas</small>`, 'nota');
+      etiqueta(L, [[cfg.coleta.lat, cfg.coleta.lon]], `${esc(cfg.lote.total)} ${Number(cfg.lote.total) > 1 ? 'entregas' : 'entrega'}<small>direcciones en las notas</small>`, 'nota');
     }
     atualizarMarcadorMotoboy(L, eu);
     renderOferta(cfg, rotaColeta);
     if (!pontoValido(eu)) {
       const erro = ui().querySelector('[data-mjnav-erro]');
-      erro.textContent = 'Ative a localização para ver a distância até a coleta.';
+      erro.textContent = 'Activa la ubicación para ver la distancia hasta la recolección.';
       erro.hidden = false;
     }
     enquadrar([eu, cfg.coleta, cfg.destino], alturaRodape());
@@ -639,9 +639,9 @@
 
   // ---------- Navegacao (depois de aceitar) ----------
 
-  // ---------- Lote "endereco pela nota" ----------
-  // A empresa so informou quantas entregas sao; o motoboy digita o endereco
-  // de cada nota e ele vira um numero no mapa. Fica salvo neste celular.
+  // ---------- Lote "dirección por la nota" ----------
+  // La empresa solo informó cuántas entregas son; el conductor escribe la dirección
+  // de cada nota y se vuelve un número en el mapa. Queda guardado en este celular.
   const PARADAS_PREFIXO = 'mjnav-paradas:';
   const PARADAS_VALIDADE_MS = 3 * 24 * 60 * 60 * 1000;
   let paradaFormAberto = '';
@@ -668,17 +668,17 @@
   }
 
   const MOTIVOS_PROBLEMA = {
-    ninguem_atende: 'Ninguém atende',
-    endereco_nao_existe: 'Não achei o endereço',
-    cliente_recusou: 'Cliente recusou',
-    outro: 'Outro problema'
+    ninguem_atende: 'Nadie atiende',
+    endereco_nao_existe: 'No encontré la dirección',
+    cliente_recusou: 'El cliente rechazó',
+    outro: 'Otro problema'
   };
   let paradaProblema = '';
-  // Lista das notas recolhida (padrao): na folha fica so a entrega da vez e o
-  // mapa ganha espaco. O botao "Notas" ou puxar a folha para cima abre tudo.
+  // Lista de las notas recogida (por defecto): en la hoja queda solo la entrega del momento y el
+  // mapa gana espacio. El botón "Notas" o jalar la hoja hacia arriba abre todo.
   let listaAberta = '';
 
-  // Celular trocado ou app reinstalado: a lista volta do servidor.
+  // Celular cambiado o app reinstalada: la lista vuelve del servidor.
   function restaurarDoServidor(cfg) {
     const salvas = cfg.paradas?.salvas;
     if (!Array.isArray(salvas) || !salvas.length || lerParadas(cfg.id).lista.length) return;
@@ -691,7 +691,7 @@
     });
   }
 
-  // Manda a lista para o servidor (a loja acompanha e o app aprende os enderecos).
+  // Manda la lista al servidor (la tienda acompaña y la app aprende las direcciones).
   const sincronizacoes = new Map();
   function sincronizarParadas(cfg) {
     if (!cfg.backend || !cfg.prova?.driverCpf) return;
@@ -711,7 +711,7 @@
     }, 1200));
   }
 
-  // Distancia pela rua ate cada parada (servidor consulta o OSRM); sem resposta, linha reta.
+  // Distancia por la calle hasta cada parada (el servidor consulta OSRM); sin respuesta, línea recta.
   const distRua = { chave: '', origem: null, em: 0, metros: new Map() };
   function distanciaAteMim(p) {
     if (!pontoValido(ultimaPosicao)) return Infinity;
@@ -748,8 +748,8 @@
     return comMapa.reduce((melhor, p) => (distanciaAteMim(p) < distanciaAteMim(melhor) ? p : melhor));
   }
 
-  // O alvo da navegacao e a parada escolhida ("Ir") ou, sem escolha, a mais perto pela rua.
-  // Entrega com problema (cliente nao achado) sai da fila ate a loja responder.
+  // El objetivo de la navegación es la parada elegida ("Ir") o, sin elección, la más cercana por la calle.
+  // Entrega con problema (cliente no encontrado) sale de la fila hasta que la tienda responda.
   function aplicarAlvoParadas(cfg) {
     if (!cfg.paradas) return;
     restaurarDoServidor(cfg);
@@ -764,31 +764,31 @@
     const comProblema = dados.lista.filter((p) => !p.entregue && p.problema).length;
     cfg.alvo = ativa
       ? { lat: ativa.lat, lon: ativa.lon, titulo: ativa.texto, busca: ativa.texto, rotulo: `Entrega ${dados.lista.indexOf(ativa) + 1}` }
-      : { lat: 0, lon: 0, titulo: comProblema ? `${comProblema} com problema · fale com a loja` : dados.lista.length ? 'todas marcadas como entregues' : 'adicione os endereços abaixo', rotulo: 'Endereços das notas' };
+      : { lat: 0, lon: 0, titulo: comProblema ? `${comProblema} con problema · habla con la tienda` : dados.lista.length ? 'todas marcadas como entregadas' : 'agrega las direcciones abajo', rotulo: 'Direcciones de las notas' };
   }
 
   async function buscarEndereco(cfg, texto) {
     const dica = cfg.paradas?.cidade || '';
     const params = new URLSearchParams({
-      text: dica && !texto.toLowerCase().includes(dica.split(',')[0].toLowerCase()) ? `${texto}, ${dica} - SP` : texto,
+      text: dica && !texto.toLowerCase().includes(dica.split(',')[0].toLowerCase()) ? `${texto}, ${dica} - QR` : texto,
       original: texto,
       limit: '4'
     });
     if (pontoValido(ultimaPosicao)) params.set('bias', `proximity:${ultimaPosicao.lon.toFixed(5)},${ultimaPosicao.lat.toFixed(5)}`);
     const response = await fetch(`${cfg.backend}/api/maps/geocode?${params}`);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || 'Não consegui procurar o endereço agora.');
+    if (!response.ok) throw new Error(data.message || 'No pude buscar la dirección ahora.');
     const achados = (data.features || []).map((feature) => {
       const props = feature.properties || {};
       const coords = feature.geometry?.coordinates || [];
       return { lat: Number(props.lat ?? coords[1]), lon: Number(props.lon ?? coords[0]), formatado: props.formatted || texto };
     }).filter(pontoValido).slice(0, 4);
-    // Sem resultado, o servidor manda as ruas parecidas do cadastro ("Rua X - Bairro").
+    // Sin resultado, el servidor manda las calles parecidas del registro ("Calle X - Colonia").
     const sugestoes = achados.length ? [] : (Array.isArray(data.suggestions) ? data.suggestions : []).map(String).filter(Boolean).slice(0, 3);
     return { achados, sugestoes, mensagem: data.message || '' };
   }
 
-  // "Rua X - Bairro" + numero digitado -> "Rua X, 120, Bairro" para buscar de novo.
+  // "Calle X - Colonia" + número escrito -> "Calle X, 120, Colonia" para buscar de nuevo.
   function textoDaSugestao(sugestao, digitado) {
     const [rua, bairro] = sugestao.split(' - ');
     const semRua = digitado.replace(/^[^,\d]*/, '');
@@ -816,7 +816,7 @@
     const destaque = pendentes.find((p) => p.id === dados.ativa) || perto || pendentes[0] || comProblema[0] || null;
     const faltam = total - dados.lista.length;
     const entregues = dados.lista.filter((p) => p.entregue).length;
-    // Faltando endereco, com o campo aberto ou com problema em outra parada, a lista fica aberta.
+    // Faltando dirección, con el campo abierto o con problema en otra parada, la lista queda abierta.
     const forcada = faltam > 0 || paradaFormAberto === cfg.id || (!!paradaProblema && paradaProblema !== destaque?.id);
     return { dados, total, pendentes, comProblema, perto, destaque, faltam, entregues, forcada, aberta: forcada || listaAberta === cfg.id };
   }
@@ -827,27 +827,27 @@
     const ativa = !p.entregue && !p.problema && p.id === dados.ativa;
     let info;
     if (p.entregue) {
-      info = esc(`Entregue${p.entregueEm ? ` ${new Date(p.entregueEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}`);
+      info = esc(`Entregado${p.entregueEm ? ` ${new Date(p.entregueEm).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}` : ''}`);
     } else if (p.problema) {
-      info = `<em class="mjnav-problema-tag">⚠️ ${esc(MOTIVOS_PROBLEMA[p.problema] || 'Problema')} · loja avisada</em>`;
+      info = `<em class="mjnav-problema-tag">⚠️ ${esc(MOTIVOS_PROBLEMA[p.problema] || 'Problema')} · tienda avisada</em>`;
     } else {
-      const dist = pontoValido(p) ? textoKm(distanciaAteMim(p)) : 'sem mapa';
-      const pelaRua = Number.isFinite(distRua.metros.get(p.id)) ? ' pela rua' : '';
-      const marcas = [p === perto && pendentes.length > 1 ? 'mais perto' : '', ativa ? 'indo agora' : ''].filter(Boolean).join(' · ');
-      info = `${esc(dist === '-' ? '' : dist)}${dist !== '-' && dist !== 'sem mapa' ? `${pelaRua}` : ''}${marcas ? `${dist === '-' ? '' : ' · '}<em>${marcas}</em>` : dist !== '-' && dist !== 'sem mapa' ? ' de você' : ''}`;
+      const dist = pontoValido(p) ? textoKm(distanciaAteMim(p)) : 'sin mapa';
+      const pelaRua = Number.isFinite(distRua.metros.get(p.id)) ? ' por la calle' : '';
+      const marcas = [p === perto && pendentes.length > 1 ? 'más cerca' : '', ativa ? 'yendo ahora' : ''].filter(Boolean).join(' · ');
+      info = `${esc(dist === '-' ? '' : dist)}${dist !== '-' && dist !== 'sin mapa' ? `${pelaRua}` : ''}${marcas ? `${dist === '-' ? '' : ' · '}<em>${marcas}</em>` : dist !== '-' && dist !== 'sin mapa' ? ' de ti' : ''}`;
     }
-    // Recolhida: sem "Ir" e sem ✕ (ficam na lista inteira), para nao apagar endereco sem querer.
+    // Recogida: sin "Ir" y sin ✕ (quedan en la lista entera), para no borrar la dirección sin querer.
     const botoes = p.entregue
-      ? `<button type="button" class="mjnav-mini" data-mjnav-desfazer="${esc(p.id)}" aria-label="Desfazer entrega ${numero}">↺</button>`
+      ? `<button type="button" class="mjnav-mini" data-mjnav-desfazer="${esc(p.id)}" aria-label="Deshacer entrega ${numero}">↺</button>`
       : p.problema
-        ? `<button type="button" class="mjnav-mini" data-mjnav-voltar="${esc(p.id)}" aria-label="Voltar a entrega ${numero} para a fila">↺ Fila</button><button type="button" class="mjnav-mini ok" data-mjnav-ok="${esc(p.id)}" aria-label="Marcar entrega ${numero} como entregue">✓</button>`
-        : `${ativa || compacta ? '' : `<button type="button" class="mjnav-mini" data-mjnav-ir="${esc(p.id)}">Ir</button>`}<button type="button" class="mjnav-mini ok" data-mjnav-ok="${esc(p.id)}" aria-label="Marcar entrega ${numero} como entregue">${ativa || compacta ? '✓ Entregue' : '✓'}</button><button type="button" class="mjnav-mini aviso" data-mjnav-problema="${esc(p.id)}" aria-label="Não encontrei o cliente da entrega ${numero}">⚠️</button>${compacta ? '' : `<button type="button" class="mjnav-mini x" data-mjnav-del="${esc(p.id)}" aria-label="Remover endereço ${numero}">✕</button>`}`;
+        ? `<button type="button" class="mjnav-mini" data-mjnav-voltar="${esc(p.id)}" aria-label="Volver la entrega ${numero} a la fila">↺ Fila</button><button type="button" class="mjnav-mini ok" data-mjnav-ok="${esc(p.id)}" aria-label="Marcar entrega ${numero} como entregada">✓</button>`
+        : `${ativa || compacta ? '' : `<button type="button" class="mjnav-mini" data-mjnav-ir="${esc(p.id)}">Ir</button>`}<button type="button" class="mjnav-mini ok" data-mjnav-ok="${esc(p.id)}" aria-label="Marcar entrega ${numero} como entregada">${ativa || compacta ? '✓ Entregada' : '✓'}</button><button type="button" class="mjnav-mini aviso" data-mjnav-problema="${esc(p.id)}" aria-label="No encontré al cliente de la entrega ${numero}">⚠️</button>${compacta ? '' : `<button type="button" class="mjnav-mini x" data-mjnav-del="${esc(p.id)}" aria-label="Quitar dirección ${numero}">✕</button>`}`;
     const painel = paradaProblema === p.id && !p.entregue
       ? `<div class="mjnav-problema" data-mjnav-problema-painel="${esc(p.id)}">
-          <b>Qual o problema na entrega ${numero}?</b>
+          <b>¿Cuál es el problema en la entrega ${numero}?</b>
           <div class="mjnav-motivos">${Object.entries(MOTIVOS_PROBLEMA).map(([chave, texto]) => `<button type="button" class="mjnav-mini" data-mjnav-motivo="${chave}">${esc(texto)}</button>`).join('')}</div>
-          <input type="text" data-mjnav-problema-obs maxlength="200" placeholder="Detalhe para a loja (opcional)">
-          <div class="mjnav-motivos"><button type="button" class="mjnav-mini laranja" data-mjnav-problema-enviar disabled>Avisar a loja</button><button type="button" class="mjnav-mini" data-mjnav-problema-cancelar>Cancelar</button></div>
+          <input type="text" data-mjnav-problema-obs maxlength="200" placeholder="Detalle para la tienda (opcional)">
+          <div class="mjnav-motivos"><button type="button" class="mjnav-mini laranja" data-mjnav-problema-enviar disabled>Avisar a la tienda</button><button type="button" class="mjnav-mini" data-mjnav-problema-cancelar>Cancelar</button></div>
         </div>`
       : '';
     return `<div class="mjnav-parada${ativa || (compacta && !p.problema) ? ' ativa' : ''}${p.entregue ? ' feita' : ''}${p.problema ? ' problema' : ''}">
@@ -862,30 +862,30 @@
     const estado = estadoParadas(cfg);
     const { dados, total, pendentes, comProblema, faltam, entregues } = estado;
     if (!estado.aberta) {
-      const tudoFeito = `<div class="mjnav-parada fim"><span class="mjnav-num">✓</span><div class="mjnav-parada-txt"><b>${entregues === 1 ? 'Entrega marcada' : `As ${entregues} entregas marcadas`}</b><span>Agora toque no botão verde para concluir.</span></div></div>`;
+      const tudoFeito = `<div class="mjnav-parada fim"><span class="mjnav-num">✓</span><div class="mjnav-parada-txt"><b>${entregues === 1 ? 'Entrega marcada' : `Las ${entregues} entregas marcadas`}</b><span>Ahora toca el botón verde para concluir.</span></div></div>`;
       return `<div class="mjnav-paradas compacta">${estado.destaque ? linhaParada(estado.destaque, estado, true) : tudoFeito}</div>`;
     }
     const resumo = faltam > 0
-      ? `${dados.lista.length} de ${total} endereços · ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`}`
-      : `${entregues} de ${dados.lista.length} entregues${comProblema.length ? ` · ${comProblema.length} com problema` : ''}`;
-    // Pendentes da mais perto (pela rua) para a mais longe; depois as com problema; entregues no fim.
+      ? `${dados.lista.length} de ${total} direcciones · ${faltam === 1 ? 'falta 1' : `faltan ${faltam}`}`
+      : `${entregues} de ${dados.lista.length} entregadas${comProblema.length ? ` · ${comProblema.length} con problema` : ''}`;
+    // Pendientes de la más cercana (por la calle) a la más lejana; después las con problema; entregadas al final.
     const ordenadas = [...pendentes]
       .sort((a, b) => (pontoValido(ultimaPosicao) ? distanciaAteMim(a) - distanciaAteMim(b) : 0) || 0)
       .concat(comProblema, dados.lista.filter((p) => p.entregue));
     const linhas = ordenadas.map((p) => linhaParada(p, estado, false)).join('');
     const formAberto = faltam > 0 || paradaFormAberto === cfg.id;
     return `<div class="mjnav-paradas">
-      <div class="mjnav-paradas-head"><div><b>📝 Endereços das notas</b><span>${esc(resumo)}</span></div>${estado.forcada ? '' : '<button type="button" class="mjnav-mini" data-mjnav-lista aria-expanded="true">▴ Recolher</button>'}</div>
+      <div class="mjnav-paradas-head"><div><b>📝 Direcciones de las notas</b><span>${esc(resumo)}</span></div>${estado.forcada ? '' : '<button type="button" class="mjnav-mini" data-mjnav-lista aria-expanded="true">▴ Recoger</button>'}</div>
       ${linhas}
       ${formAberto
         ? `<form class="mjnav-add" data-mjnav-add-form>
-            <button type="button" class="mjnav-mini mjnav-cam" data-mjnav-cam aria-label="Escanear o endereço da nota com a câmera">📷</button>
+            <button type="button" class="mjnav-mini mjnav-cam" data-mjnav-cam aria-label="Escanear la dirección de la nota con la cámara">📷</button>
             <input type="file" accept="image/*" data-mjnav-foto hidden>
-            <input type="text" name="endereco" placeholder="Endereço da nota ${dados.lista.length + 1}: rua, número, bairro" autocomplete="off" enterkeyhint="search" maxlength="160">
+            <input type="text" name="endereco" placeholder="Dirección de la nota ${dados.lista.length + 1}: calle, número, colonia" autocomplete="off" enterkeyhint="search" maxlength="160">
             <button type="submit" class="mjnav-mini laranja">Buscar</button>
           </form>
           <div class="mjnav-resultados" data-mjnav-resultados></div>`
-        : '<button type="button" class="mjnav-act mjnav-add-btn" data-mjnav-add>+ Adicionar endereço</button>'}
+        : '<button type="button" class="mjnav-act mjnav-add-btn" data-mjnav-add>+ Agregar dirección</button>'}
     </div>`;
   }
 
@@ -902,7 +902,7 @@
         atualizarRotaNav(window.L, cfg, true).then(() => {
           paradaFocar = '';
           if (tela?.cfg !== cfg) return;
-          // Mostra no mapa todos os numeros que faltam; o botao ◎ volta a seguir o GPS.
+          // Muestra en el mapa todos los números que faltan; el botón ◎ vuelve a seguir el GPS.
           const pendentes = lerParadas(cfg.id).lista.filter((p) => !p.entregue && pontoValido(p));
           if (pendentes.length > 1) {
             seguirMotoboy = false;
@@ -944,8 +944,8 @@
     caixa.querySelectorAll('[data-mjnav-voltar]').forEach((btn) => {
       btn.onclick = () => mudar(btn.dataset.mjnavVoltar, (p) => { p.problema = ''; });
     });
-    // ⚠️ Nao encontrei o cliente: escolhe o motivo, avisa a loja pelo chat (toca na empresa)
-    // e a entrega vai para o fim da fila.
+    // ⚠️ No encontré al cliente: elige el motivo, avisa a la tienda por el chat (suena en la empresa)
+    // y la entrega va al final de la fila.
     caixa.querySelectorAll('[data-mjnav-problema]').forEach((btn) => {
       btn.onclick = () => {
         paradaProblema = btn.dataset.mjnavProblema;
@@ -977,7 +977,7 @@
         enviar.disabled = true;
         enviar.textContent = 'Avisando...';
         const numero = dados.lista.indexOf(parada) + 1;
-        const texto = `⚠️ Entrega ${numero} (${parada.texto}): ${MOTIVOS_PROBLEMA[motivo]}.${obs ? ` ${obs.replace(/[.!?\s]*$/, '.')}` : ''} Pode me ajudar?`;
+        const texto = `⚠️ Entrega ${numero} (${parada.texto}): ${MOTIVOS_PROBLEMA[motivo]}.${obs ? ` ${obs.replace(/[.!?\s]*$/, '.')}` : ''} ¿Me puedes ayudar?`;
         try {
           const response = await fetch(`${cfg.backend}/api/deliveries/${encodeURIComponent(cfg.id)}/chat/send`, {
             method: 'POST',
@@ -985,11 +985,11 @@
             body: JSON.stringify({ ...cfg.prova, texto })
           });
           const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.message || 'Não consegui avisar a loja agora.');
+          if (!response.ok) throw new Error(data.message || 'No pude avisar a la tienda ahora.');
         } catch (error) {
           enviar.disabled = false;
-          enviar.textContent = 'Avisar a loja';
-          alert(`${error.message || 'Não consegui avisar a loja agora.'} Tente de novo ou ligue para a loja.`);
+          enviar.textContent = 'Avisar a la tienda';
+          alert(`${error.message || 'No pude avisar a la tienda ahora.'} Inténtalo de nuevo o llama a la tienda.`);
           return;
         }
         paradaProblema = '';
@@ -1004,7 +1004,7 @@
       btn.onclick = () => {
         const dados = lerParadas(cfg.id);
         const parada = dados.lista.find((p) => p.id === btn.dataset.mjnavDel);
-        if (!parada || !confirm(`Remover o endereço "${parada.texto}"?`)) return;
+        if (!parada || !confirm(`¿Quitar la dirección "${parada.texto}"?`)) return;
         dados.lista = dados.lista.filter((p) => p !== parada);
         if (dados.ativa === parada.id) dados.ativa = '';
         salvarParadas(cfg.id, dados);
@@ -1021,9 +1021,9 @@
     if (!form) return;
     const input = form.querySelector('input[name="endereco"]');
     const resultados = caixa.querySelector('[data-mjnav-resultados]');
-    // Depois de adicionar um endereco, ja deixa o campo pronto para a proxima nota.
+    // Después de agregar una dirección, ya deja el campo listo para la próxima nota.
     if (paradaFocar === cfg.id) input.focus();
-    // Enquanto digita, o GPS e a lista nao redesenham a tela (perderia o texto).
+    // Mientras escribe, el GPS y la lista no redibujan la pantalla (perdería el texto).
     input.oninput = () => {
       if (tela) tela.editando = !!input.value.trim();
     };
@@ -1045,30 +1045,30 @@
     const buscar = async () => {
       const texto = input.value.trim();
       if (texto.length < 4) {
-        resultados.innerHTML = '<p class="mjnav-erro">Digite a rua e o número que estão na nota.</p>';
+        resultados.innerHTML = '<p class="mjnav-erro">Escribe la calle y el número que están en la nota.</p>';
         return;
       }
       if (tela) tela.editando = true;
-      resultados.innerHTML = '<p class="mjnav-busca">Procurando no mapa...</p>';
+      resultados.innerHTML = '<p class="mjnav-busca">Buscando en el mapa...</p>';
       let busca = { achados: [], sugestoes: [], mensagem: '' };
       let falha = '';
       try {
         busca = await buscarEndereco(cfg, texto);
       } catch (error) {
-        falha = error?.message || 'Não consegui procurar o endereço agora.';
+        falha = error?.message || 'No pude buscar la dirección ahora.';
       }
       if (tela?.cfg !== cfg || !resultados.isConnected) return;
       const { achados, sugestoes } = busca;
-      // Rua escrita errada na nota: mostra as ruas parecidas para o motoboy escolher e ir conferir.
+      // Calle escrita mal en la nota: muestra las calles parecidas para que el conductor elija y vaya a verificar.
       const aviso = achados.length
-        ? '<p class="mjnav-busca">Toque no endereço certo:</p>'
+        ? '<p class="mjnav-busca">Toca la dirección correcta:</p>'
         : sugestoes.length
-          ? '<p class="mjnav-erro">Não achei essa rua exata. Será alguma destas?</p>'
-          : `<p class="mjnav-erro">${esc(falha || busca.mensagem || 'Não achei esse endereço no mapa. Confira rua e número.')}</p>`;
+          ? '<p class="mjnav-erro">No encontré esa calle exacta. ¿Será alguna de estas?</p>'
+          : `<p class="mjnav-erro">${esc(falha || busca.mensagem || 'No encontré esa dirección en el mapa. Revisa calle y número.')}</p>`;
       resultados.innerHTML = `${aviso}
-        ${achados.map((achado, index) => `<button type="button" class="mjnav-achado" data-mjnav-achado="${index}">📍 ${esc(achado.formatado)}<small>${esc(textoKm(distanciaAteMim(achado)))}${pontoValido(ultimaPosicao) ? ' de você' : ''}</small></button>`).join('')}
-        ${sugestoes.map((sugestao, index) => `<button type="button" class="mjnav-achado sugestao" data-mjnav-sugestao="${index}">🔎 ${esc(sugestao)}<small>toque para procurar esta rua</small></button>`).join('')}
-        <button type="button" class="mjnav-achado sem" data-mjnav-sem-mapa>Adicionar só o texto, sem mapa</button>`;
+        ${achados.map((achado, index) => `<button type="button" class="mjnav-achado" data-mjnav-achado="${index}">📍 ${esc(achado.formatado)}<small>${esc(textoKm(distanciaAteMim(achado)))}${pontoValido(ultimaPosicao) ? ' de ti' : ''}</small></button>`).join('')}
+        ${sugestoes.map((sugestao, index) => `<button type="button" class="mjnav-achado sugestao" data-mjnav-sugestao="${index}">🔎 ${esc(sugestao)}<small>toca para buscar esta calle</small></button>`).join('')}
+        <button type="button" class="mjnav-achado sem" data-mjnav-sem-mapa>Agregar solo el texto, sin mapa</button>`;
       resultados.querySelectorAll('[data-mjnav-achado]').forEach((btn) => {
         btn.onclick = () => adicionar(texto, achados[Number(btn.dataset.mjnavAchado)]);
       });
@@ -1085,9 +1085,9 @@
       buscar();
     };
 
-    // 📷: abre a camera dentro da tela (o app Android perde a foto se for para o app de camera).
-    // O motoboy mira no endereco (nota, tela do PC, papel) e o app le sozinho e preenche.
-    // "Galeria" escolhe uma foto ja tirada.
+    // 📷: abre la cámara dentro de la pantalla (la app Android pierde la foto si va a la app de cámara).
+    // El conductor apunta a la dirección (nota, pantalla de la PC, papel) y la app lee sola y llena.
+    // "Galería" elige una foto ya tomada.
     const foto = form.querySelector('[data-mjnav-foto]');
     const abrirGaleria = () => {
       if (tela) tela.editando = true;
@@ -1111,7 +1111,7 @@
     foto.oncancel = () => {
       if (tela) tela.editando = !!input.value.trim();
       const lista = ui().querySelector('[data-mjnav-resultados]');
-      if (lista) lista.innerHTML = '<p class="mjnav-erro">A foto não chegou ao app. Tire a foto com a câmera do celular e depois escolha pela galeria, ou digite o endereço.</p>';
+      if (lista) lista.innerHTML = '<p class="mjnav-erro">La foto no llegó a la app. Toma la foto con la cámara del celular y después elige por la galería, o escribe la dirección.</p>';
     };
     foto.onchange = () => {
       const arquivo = foto.files?.[0];
@@ -1123,8 +1123,8 @@
     };
   }
 
-  // Coloca o endereco lido no campo que esta na tela agora e ja procura no mapa
-  // (a tela pode ter sido redesenhada enquanto a camera estava aberta).
+  // Pone la dirección leída en el campo que está en pantalla ahora y ya busca en el mapa
+  // (la pantalla puede haberse redibujado mientras la cámara estaba abierta).
   function usarEnderecoLido(texto) {
     const form = ui().querySelector('[data-mjnav-add-form]');
     const input = form?.querySelector('input[name="endereco"]');
@@ -1138,20 +1138,20 @@
     const lista = () => ui().querySelector('[data-mjnav-resultados]');
     const progresso = (texto) => { const el = lista(); if (el) el.innerHTML = `<p class="mjnav-busca">${texto}</p>`; };
     if (tela) tela.editando = true;
-    progresso('📷 Lendo a nota no celular...');
+    progresso('📷 Leyendo la nota en el celular...');
     let leitura = { enderecos: [], fonte: '', aviso: '' };
     try {
       const leitor = await carregarLeitorNota();
       leitura = await leitor.lerEndereco(arquivo, {
-        aoProgresso: (p) => progresso(`📷 Lendo a nota no celular... ${Math.round(p * 100)}%`)
+        aoProgresso: (p) => progresso(`📷 Leyendo la nota en el celular... ${Math.round(p * 100)}%`)
       });
     } catch (_) {
-      leitura.aviso = 'Não consegui abrir o leitor agora. Confira a internet ou digite o endereço.';
+      leitura.aviso = 'No pude abrir el lector ahora. Revisa el internet o escribe la dirección.';
     }
     if (tela?.cfg?.id !== cfg.id || !lista()) return;
     if (leitura.enderecos.length === 1) return usarEnderecoLido(leitura.enderecos[0]);
     if (leitura.enderecos.length > 1) {
-      lista().innerHTML = `<p class="mjnav-busca">Achei mais de um endereço na nota. Qual é o da entrega?</p>
+      lista().innerHTML = `<p class="mjnav-busca">Encontré más de una dirección en la nota. ¿Cuál es la de la entrega?</p>
         ${leitura.enderecos.map((e, index) => `<button type="button" class="mjnav-achado" data-mjnav-lido="${index}">🧾 ${esc(e)}</button>`).join('')}`;
       lista().querySelectorAll('[data-mjnav-lido]').forEach((btn) => {
         btn.onclick = () => usarEnderecoLido(leitura.enderecos[Number(btn.dataset.mjnavLido)]);
@@ -1160,13 +1160,13 @@
     }
     const input = ui().querySelector('[data-mjnav-add-form] input[name="endereco"]');
     if (tela) tela.editando = !!input?.value.trim();
-    lista().innerHTML = `<p class="mjnav-erro">${esc(leitura.aviso || 'Não consegui ler o endereço na foto. Tente de novo mais perto e com luz, ou digite.')}</p>`;
+    lista().innerHTML = `<p class="mjnav-erro">${esc(leitura.aviso || 'No pude leer la dirección en la foto. Inténtalo de nuevo más cerca y con luz, o escribe.')}</p>`;
     input?.focus();
   }
 
   function linksNavegacao(alvo) {
     if (!pontoValido(alvo)) {
-      // Endereco da nota que o mapa nao achou: abre a busca pelo texto.
+      // Dirección de la nota que el mapa no encontró: abre la búsqueda por el texto.
       if (!alvo?.busca) return { waze: '', maps: '' };
       const q = encodeURIComponent(alvo.busca);
       return { waze: `https://waze.com/ul?q=${q}&navigate=yes`, maps: `https://www.google.com/maps/search/?api=1&query=${q}` };
@@ -1187,7 +1187,7 @@
     const avatar = cliente.foto
       ? `<img class="mjnav-avatar" src="${esc(cliente.foto)}" alt="">`
       : `<span class="mjnav-avatar">${esc(String(cliente.nome || 'C').trim().charAt(0).toUpperCase() || 'C')}</span>`;
-    // Lote pela nota: com a lista recolhida, "Notas" divide a linha com Waze e Maps.
+    // Lote por la nota: con la lista recogida, "Notas" divide la línea con Waze y Maps.
     const lote = cfg.paradas ? estadoParadas(cfg) : null;
     const podeRecolher = !!(lote && lote.dados.lista.length && !lote.forcada);
     const botaoNotas = podeRecolher && !lote.aberta;
@@ -1197,10 +1197,10 @@
         <button type="button" class="mjnav-round" data-mjnav-fechar aria-label="Minimizar mapa">⌄</button>
       </div>
       ${cfg.aviso ? `<div class="mjnav-toast ${cfg.aviso.tipo === 'alerta' ? 'alerta' : ''}">${esc(cfg.aviso.texto)}</div>` : ''}
-      <button type="button" class="mjnav-round mjnav-recenter" data-mjnav-centralizar aria-label="Centralizar no meu GPS">◎</button>
-      ${temVoz() ? `<button type="button" class="mjnav-round mjnav-voz${vozLigada() ? '' : ' desligada'}" data-mjnav-voz aria-pressed="${vozLigada()}" aria-label="${vozLigada() ? 'Desligar a voz das curvas' : 'Ligar a voz das curvas'}">${vozLigada() ? '🔊' : '🔇'}</button>` : ''}
+      <button type="button" class="mjnav-round mjnav-recenter" data-mjnav-centralizar aria-label="Centrar en mi GPS">◎</button>
+      ${temVoz() ? `<button type="button" class="mjnav-round mjnav-voz${vozLigada() ? '' : ' desligada'}" data-mjnav-voz aria-pressed="${vozLigada()}" aria-label="${vozLigada() ? 'Apagar la voz de las curvas' : 'Encender la voz de las curvas'}">${vozLigada() ? '🔊' : '🔇'}</button>` : ''}
       <section class="mjnav-sheet${lote && !lote.aberta ? ' compacta' : ''}">
-        ${podeRecolher ? `<div class="mjnav-grab-zona" data-mjnav-lista role="button" tabindex="0" aria-expanded="${lote.aberta}" aria-label="${lote.aberta ? 'Recolher a lista de endereços' : 'Abrir a lista de endereços'}"><div class="mjnav-grab"></div></div>` : '<div class="mjnav-grab"></div>'}
+        ${podeRecolher ? `<div class="mjnav-grab-zona" data-mjnav-lista role="button" tabindex="0" aria-expanded="${lote.aberta}" aria-label="${lote.aberta ? 'Recoger la lista de direcciones' : 'Abrir la lista de direcciones'}"><div class="mjnav-grab"></div></div>` : '<div class="mjnav-grab"></div>'}
         <div class="mjnav-eta">
           <div><div class="mjnav-eta-big">${esc(eta.big)}</div><div class="mjnav-meta">${esc(eta.meta)}</div></div>
           <div class="mjnav-tag verde">● ${esc(cfg.etapaTexto || '')}</div>
@@ -1209,7 +1209,7 @@
           ${avatar}
           <div><b>${esc(cliente.nome || '-')}</b><span>${esc(cliente.linha || '')}</span></div>
           <div class="mjnav-client-icons">
-            ${typeof cliente.chat === 'function' ? `<button type="button" class="mjnav-round" data-mjnav-chat aria-label="${cfg.paradas ? 'Chat com a loja' : 'Chat com o cliente'}" style="position:relative">💬${cliente.chatNaoLido ? '<span class="mjchat-badge" style="position:absolute;top:2px;right:2px;margin:0"></span>' : ''}</button>${fone ? `<a class="mjnav-round" href="tel:${esc(fone)}" aria-label="Ligar pelo telefone">☎️</a>` : ''}${typeof cliente.ligar === 'function' ? `<button type="button" class="mjnav-round" data-mjnav-ligar aria-label="Ligar pelo app" style="background:#1fbf5b;color:#fff">📞</button>` : ''}` : `${fone ? `<a class="mjnav-round" href="https://api.whatsapp.com/send?phone=55${esc(fone)}" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a><a class="mjnav-round" href="tel:${esc(fone)}" aria-label="Ligar">📞</a>` : ''}${typeof cliente.ligarLoja === 'function' ? `<button type="button" class="mjnav-round" data-mjnav-ligar-loja aria-label="Ligar pra loja pelo app" style="background:#1fbf5b;color:#fff;width:auto;padding:0 12px;font-weight:800;font-size:.85rem;white-space:nowrap">📞 Loja</button>` : ''}`}
+            ${typeof cliente.chat === 'function' ? `<button type="button" class="mjnav-round" data-mjnav-chat aria-label="${cfg.paradas ? 'Chat con la tienda' : 'Chat con el cliente'}" style="position:relative">💬${cliente.chatNaoLido ? '<span class="mjchat-badge" style="position:absolute;top:2px;right:2px;margin:0"></span>' : ''}</button>${fone ? `<a class="mjnav-round" href="tel:${esc(fone)}" aria-label="Llamar por teléfono">☎️</a>` : ''}${typeof cliente.ligar === 'function' ? `<button type="button" class="mjnav-round" data-mjnav-ligar aria-label="Llamar por la app" style="background:#1fbf5b;color:#fff">📞</button>` : ''}` : `${fone ? `<a class="mjnav-round" href="https://api.whatsapp.com/send?phone=52${esc(fone)}" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a><a class="mjnav-round" href="tel:${esc(fone)}" aria-label="Llamar">📞</a>` : ''}${typeof cliente.ligarLoja === 'function' ? `<button type="button" class="mjnav-round" data-mjnav-ligar-loja aria-label="Llamar a la tienda por la app" style="background:#1fbf5b;color:#fff;width:auto;padding:0 12px;font-weight:800;font-size:.85rem;white-space:nowrap">📞 Tienda</button>` : ''}`}
           </div>
         </div>
         ${htmlParadasNav(cfg)}
@@ -1227,7 +1227,7 @@
       aoFechar?.();
     };
     const centralizar = ui().querySelector('[data-mjnav-centralizar]');
-    // O ◎ fica logo acima da folha, que muda de altura com a lista aberta ou recolhida.
+    // El ◎ queda justo arriba de la hoja, que cambia de altura con la lista abierta o recogida.
     centralizar.style.bottom = `${alturaRodape() + 14}px`;
     posicionarSobreMapa();
     const botaoVoz = ui().querySelector('[data-mjnav-voz]');
@@ -1236,7 +1236,7 @@
       try { localStorage.setItem(VOZ_CHAVE, ligar ? 'on' : 'off'); } catch (_) {}
       if (ligar) {
         liberarVoz();
-        falar('Voz das curvas ligada.', true);
+        falar('Voz de las curvas encendida.', true);
       } else if (temVoz()) window.speechSynthesis.cancel();
       renderNav(cfg, tela?.rota || null);
     };
@@ -1248,14 +1248,14 @@
     };
     ui().querySelectorAll('[data-mjnav-lista]').forEach((el) => {
       el.onclick = () => alternarLista(listaAberta !== cfg.id);
-      // A alca e uma div: Enter e espaco fazem o mesmo que o toque (botoes ja fazem sozinhos).
+      // El asa es un div: Enter y espacio hacen lo mismo que el toque (los botones ya lo hacen solos).
       if (el.tagName !== 'BUTTON') el.onkeydown = (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
         alternarLista(listaAberta !== cfg.id);
       };
     });
-    // Puxar a alca da folha: para cima abre a lista, para baixo recolhe.
+    // Jalar el asa de la hoja: hacia arriba abre la lista, hacia abajo la recoge.
     const zona = ui().querySelector('.mjnav-grab-zona');
     if (zona) {
       let inicioY = null;
@@ -1286,7 +1286,7 @@
         await acao.acao();
       } catch (error) {
         if (tela?.cfg !== cfg) return;
-        erro.textContent = error?.message || 'Nao consegui concluir agora.';
+        erro.textContent = error?.message || 'No pude concluir ahora.';
         erro.hidden = false;
         btn.disabled = false;
         btn.textContent = original;
@@ -1320,7 +1320,7 @@
     if (pontoValido(ultimaPosicao)) {
       const alvoZoom = Math.max(mapa.getZoom(), 16);
       const ponto = mapa.project([ultimaPosicao.lat, ultimaPosicao.lon], alvoZoom);
-      // Mantem o motoboy acima da folha inferior, como nos apps de motorista.
+      // Mantiene al conductor arriba de la hoja inferior, como en las apps de conductor.
       const deslocado = mapa.unproject(ponto.add([0, alturaRodape() / 2 - 40]), alvoZoom);
       mapa.setView(deslocado, alvoZoom, { animate: true });
       return;
@@ -1329,7 +1329,7 @@
   }
 
   async function atualizarRotaNav(L, cfg, forcar) {
-    // Lote: com a distancia pela rua, a "mais perto" pode mudar (se o motoboy nao escolheu outra).
+    // Lote: con la distancia por la calle, la "más cercana" puede cambiar (si el conductor no eligió otra).
     if (cfg.paradas && !tela?.editando && await atualizarDistanciasRua(cfg)) {
       const antes = `${cfg.alvo?.lat},${cfg.alvo?.lon}`;
       aplicarAlvoParadas(cfg);
@@ -1342,17 +1342,17 @@
     if (!forcar && rotaNav.chave === chave) {
       const est = tela?.rota ? estadoNav(tela.rota) : null;
       if (est && est.gpsBom && est.fora <= FORA_DA_ROTA_M) {
-        // Na linha: a faixa e o tempo andam sozinhos com o GPS (menos consultas ao servidor).
+        // En la línea: la franja y el tiempo andan solos con el GPS (menos consultas al servidor).
         if (desde < REROTA_NA_ROTA_MS) return;
       } else if (est && est.gpsBom) {
-        // Saiu da rota: refaz logo, sem esperar andar 60 m.
+        // Salió de la ruta: la rehace luego, sin esperar andar 60 m.
         if (desde < 6000 || (moveu < 20 && desde < REROTA_MS)) return;
       } else if (moveu < REROTA_METROS && desde < REROTA_MS) return;
     }
     rotaNav = { chave, em: Date.now(), origem: eu };
     const rota = pontoValido(eu) ? await calcularRota(cfg.backend, eu, cfg.alvo, { passos: true }) : null;
-    // A lista pode ter reaberto a mesma etapa enquanto a rota carregava; o
-    // resultado continua valido para a tela atual.
+    // La lista puede haber reabierto la misma etapa mientras la ruta cargaba; el
+    // resultado sigue siendo válido para la pantalla actual.
     const atual = tela;
     if (!atual || atual.modo !== 'nav' || atual.cfg.id !== cfg.id || atual.cfg.etapa !== cfg.etapa) return;
     limparCamadas();
@@ -1368,8 +1368,8 @@
       adicionar(L.marker([cfg.alvo.lat, cfg.alvo.lon], { icon: iconePino(L, cfg.etapa === 'levar' ? 'destino' : cfg.tipo === 'entrega' ? 'pacote' : 'coleta') }));
     }
     atual.rota = rota;
-    // Nao redesenha os botoes no meio de uma acao (ex.: "Avisando cliente...")
-    // nem enquanto o motoboy digita um endereco de nota.
+    // No redibuja los botones en medio de una acción (ej.: "Avisando al cliente...")
+    // ni mientras el conductor escribe una dirección de nota.
     if (!atual.ocupado && !atual.editando) renderNav(atual.cfg, rota);
     atualizarFaixa(atual.cfg);
   }

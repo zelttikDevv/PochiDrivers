@@ -1,18 +1,18 @@
-// Perfil do motoboy: foto, dados, moto e o botao SOS. Antes "Editar cadastro" abria o cadastro
-// inteiro de novo (e o motoboy achava que estava se cadastrando outra vez).
+// Perfil del conductor: foto, datos, moto y el botón SOS. Antes "Editar registro" abría el registro
+// entero de nuevo (y el conductor creía que se estaba registrando otra vez).
 // motoboy.html chama MotoPerfil.iniciar(opcoes) e MotoPerfil.render().
 (function () {
   'use strict';
 
   const SEGURAR_MS = 3000;
-  const SUPORTE = 'https://api.whatsapp.com/send?phone=5519992306488&text=';
+  const SUPORTE = 'https://api.whatsapp.com/send?phone=5219992306488&text='; // TODO: número real de soporte de PochiDrivers (era el brasileño con prefijo 55->52)
   let o = null;
   let segurarTimer = null;
   let sosAberto = false;
 
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const digitos = (v) => String(v || '').replace(/\D/g, '');
-  const telefone = (v) => { const d = digitos(v); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d || '-'; };
+  const telefone = (v) => { const d = digitos(v); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d || '-'; };
   const escondido = (v, mostra = 2) => { const d = digitos(v); return d ? `${'•'.repeat(Math.max(0, d.length - mostra))}${d.slice(-mostra)}` : '-'; };
 
   // ---------- Janela de baixo (foto, dados, moto, SOS) ----------
@@ -61,7 +61,7 @@
       cache: 'no-store'
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.message || 'Não consegui salvar agora. Tente de novo.');
+    if (!r.ok) throw new Error(d.message || 'No pude guardar ahora. Inténtalo de nuevo.');
     o.salvarDados?.(d);
     render();
     return d;
@@ -71,13 +71,13 @@
 
   function abrirFoto() {
     const atual = o.dados().foto;
-    const ov = abrir(`<h3>Trocar foto de perfil</h3>
+    const ov = abrir(`<h3>Cambiar foto de perfil</h3>
       <div class="mjp-prev" data-mjp-prev>${atual ? `<img src="${esc(atual)}" alt="">` : '<span>📷</span>'}</div>
-      <p class="mjp-dica">É a foto que o cliente vê antes de você chegar.<br>Rosto à mostra, sem capacete e sem óculos escuros.</p>
+      <p class="mjp-dica">Es la foto que el cliente ve antes de que llegues.<br>Rostro visible, sin casco y sin lentes oscuros.</p>
       <div class="mjp-botoes">
-        <label class="mjp-bt">📷 Tirar foto<input type="file" accept="image/*" capture="user" hidden data-mjp-arquivo></label>
-        <label class="mjp-bt">🖼️ Da galeria<input type="file" accept="image/*" hidden data-mjp-arquivo></label>
-        <button type="button" class="mjp-bt pri" data-mjp-salvar disabled>Salvar foto</button>
+        <label class="mjp-bt">📷 Tomar foto<input type="file" accept="image/*" capture="user" hidden data-mjp-arquivo></label>
+        <label class="mjp-bt">🖼️ De la galería<input type="file" accept="image/*" hidden data-mjp-arquivo></label>
+        <button type="button" class="mjp-bt pri" data-mjp-salvar disabled>Guardar foto</button>
       </div>
       <button type="button" class="mjp-cancelar" data-mjp-fechar>Cancelar</button>`);
     let nova = '';
@@ -92,58 +92,58 @@
           ov.querySelector('[data-mjp-prev]').innerHTML = `<img src="${esc(nova)}" alt="Foto nova">`;
           salvarBt.disabled = false;
         } catch (error) {
-          aviso(error.message || 'Não consegui usar essa foto.', true);
+          aviso(error.message || 'No pude usar esa foto.', true);
         }
       };
     });
     salvarBt.onclick = async () => {
       if (!nova) return;
       salvarBt.disabled = true;
-      salvarBt.textContent = 'Salvando...';
+      salvarBt.textContent = 'Guardando...';
       try {
         await salvar({ fotoMotoboy: nova });
         fechar();
-        aviso('✓ Foto atualizada');
+        aviso('✓ Foto actualizada');
       } catch (error) {
         aviso(error.message, true);
         salvarBt.disabled = false;
-        salvarBt.textContent = 'Salvar foto';
+        salvarBt.textContent = 'Guardar foto';
       }
     };
   }
 
-  // ---------- Meus dados (so leitura: ligados a CNH e ao login) ----------
+  // ---------- Mis datos (solo lectura: ligados a la CNH y al acceso) ----------
 
   function abrirDados() {
     const d = o.dados();
-    const msg = encodeURIComponent(`Oi! Sou o motoboy ${d.nome || ''} e preciso mudar um dado do meu cadastro no MotoJá.`);
-    abrir(`<h3>Meus dados</h3>
+    const msg = encodeURIComponent(`¡Hola! Soy el conductor ${d.nome || ''} y necesito cambiar un dato de mi registro en PochiDrivers.`);
+    abrir(`<h3>Mis datos</h3>
       <div class="mjp-campos">
-        <div><small>Nome</small><b>${esc(d.nome || '-')}</b></div>
+        <div><small>Nombre</small><b>${esc(d.nome || '-')}</b></div>
         <div><small>WhatsApp</small><b>${esc(telefone(d.telefone))}</b></div>
         <div><small>CPF</small><b>${esc(escondido(d.cpf))}</b></div>
         <div><small>CNH</small><b>${esc(escondido(d.cnh, 4))}</b></div>
       </div>
-      <p class="mjp-dica">Esses dados são da sua CNH e do seu acesso. Para mudar algum, fale com o suporte: a gente confere e troca pra você.</p>
-      <div class="mjp-botoes"><a class="mjp-bt pri" href="${SUPORTE}${msg}" target="_blank" rel="noopener">💬 Falar com o suporte</a></div>
-      <button type="button" class="mjp-cancelar" data-mjp-fechar>Fechar</button>`);
+      <p class="mjp-dica">Estos datos son de tu CNH y de tu acceso. Para cambiar alguno, habla con soporte: lo revisamos y lo cambiamos por ti.</p>
+      <div class="mjp-botoes"><a class="mjp-bt pri" href="${SUPORTE}${msg}" target="_blank" rel="noopener">💬 Hablar con soporte</a></div>
+      <button type="button" class="mjp-cancelar" data-mjp-fechar>Cerrar</button>`);
   }
 
-  // ---------- Minha moto e documento ----------
+  // ---------- Mi moto y documento ----------
 
   function abrirMoto() {
     const d = o.dados();
-    const ov = abrir(`<h3>Minha moto</h3>
+    const ov = abrir(`<h3>Mi moto</h3>
       <form class="mjp-form" data-mjp-moto>
         <label>Modelo<input name="modelo" maxlength="60" value="${esc(d.motoModelo || '')}" placeholder="Honda CG 160" required></label>
         <div class="mjp-duas">
-          <label>Ano<input name="ano" inputmode="numeric" maxlength="4" value="${esc(d.motoAno || '')}" placeholder="2020" required></label>
+          <label>Año<input name="ano" inputmode="numeric" maxlength="4" value="${esc(d.motoAno || '')}" placeholder="2020" required></label>
           <label>Placa<input name="placa" maxlength="8" value="${esc(d.motoPlaca || '')}" placeholder="ABC1D23" required></label>
         </div>
-        <div class="mjp-doc"><span>📄 Documento da moto (CRLV)<small>${d.crlv ? '<b class="mjp-ok">✓ cadastrado</b>' : '<b class="mjp-pend">pendente</b>'}</small></span>
-          <label class="mjp-bt mini">Enviar foto nova<input type="file" accept="image/*" hidden data-mjp-crlv></label></div>
-        <p class="mjp-dica" data-mjp-crlv-info>Trocou de moto ou de placa? Salve aqui. O dono confere depois e você continua rodando.</p>
-        <div class="mjp-botoes"><button type="submit" class="mjp-bt pri" data-mjp-salvar>Salvar</button></div>
+        <div class="mjp-doc"><span>📄 Documento de la moto (CRLV)<small>${d.crlv ? '<b class="mjp-ok">✓ registrado</b>' : '<b class="mjp-pend">pendiente</b>'}</small></span>
+          <label class="mjp-bt mini">Enviar foto nueva<input type="file" accept="image/*" hidden data-mjp-crlv></label></div>
+        <p class="mjp-dica" data-mjp-crlv-info>¿Cambiaste de moto o de placa? Guárdalo aquí. El dueño lo revisa después y tú sigues rodando.</p>
+        <div class="mjp-botoes"><button type="submit" class="mjp-bt pri" data-mjp-salvar>Guardar</button></div>
       </form>
       <button type="button" class="mjp-cancelar" data-mjp-fechar>Cancelar</button>`);
     const form = ov.querySelector('[data-mjp-moto]');
@@ -157,24 +157,24 @@
       if (!file) return;
       try {
         crlv = await o.comprimirDocumento(file);
-        ov.querySelector('[data-mjp-crlv-info]').textContent = '✓ Foto do documento pronta. Toque em Salvar.';
+        ov.querySelector('[data-mjp-crlv-info]').textContent = '✓ Foto del documento lista. Toca en Guardar.';
       } catch (error) {
-        aviso(error.message || 'Não consegui usar essa foto.', true);
+        aviso(error.message || 'No pude usar esa foto.', true);
       }
     };
     form.onsubmit = async (event) => {
       event.preventDefault();
       const bt = form.querySelector('[data-mjp-salvar]');
       bt.disabled = true;
-      bt.textContent = 'Salvando...';
+      bt.textContent = 'Guardando...';
       try {
         const d2 = await salvar({ moto: { modelo: form.elements.modelo.value, ano: form.elements.ano.value, placa: placa.value }, ...(crlv ? { crlvFoto: crlv } : {}) });
         fechar();
-        aviso(d2.message || '✓ Salvo');
+        aviso(d2.message || '✓ Guardado');
       } catch (error) {
         aviso(error.message, true);
         bt.disabled = false;
-        bt.textContent = 'Salvar';
+        bt.textContent = 'Guardar';
       }
     };
   }
@@ -202,21 +202,21 @@
       cache: 'no-store'
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(d.message || 'Não consegui avisar o grupo agora.'), { code: d.error });
+    if (!r.ok) throw Object.assign(new Error(d.message || 'No pude avisar al grupo ahora.'), { code: d.error });
     return d;
   }
 
-  const LIGAR = '<div class="mjp-botoes"><a class="mjp-bt ligar" href="tel:190">📞 Ligar 190 · Polícia</a><a class="mjp-bt ligar" href="tel:192">🚑 Ligar 192 · SAMU</a></div>';
+  const LIGAR = '<div class="mjp-botoes"><a class="mjp-bt ligar" href="tel:911">📞 Llamar 911 · Policía</a><a class="mjp-bt ligar" href="tel:911">🚑 Llamar 911 · Emergencias</a></div>';
 
   async function dispararSos() {
     sosAberto = true;
     try { navigator.vibrate?.([200, 100, 200]); } catch (_) { /* sem vibrar */ }
-    abrir('<div class="mjp-sos-envio"><div class="mjp-sos-bola">SOS</div><h3>Pedindo ajuda...</h3><p class="mjp-dica">Pegando sua localização e avisando o grupo da sua cidade.</p></div>');
+    abrir('<div class="mjp-sos-envio"><div class="mjp-sos-bola">SOS</div><h3>Pidiendo ayuda...</h3><p class="mjp-dica">Tomando tu ubicación y avisando al grupo de tu ciudad.</p></div>');
     try {
       const d = await chamarSos('sos');
-      const ov = abrir(`<div class="mjp-sos-envio"><div class="mjp-sos-bola ok">✓</div><h3>${esc(d.message || 'Pedido de ajuda enviado.')}</h3><p class="mjp-dica">Os motoboys receberam seu nome, sua localização e o serviço em andamento. Se estiver em perigo, ligue agora:</p></div>
-        ${LIGAR}<button type="button" class="mjp-bt bem" data-mjp-bem>✅ Estou bem, avisar o grupo</button>
-        <button type="button" class="mjp-cancelar" data-mjp-fechar>Fechar</button>`);
+      const ov = abrir(`<div class="mjp-sos-envio"><div class="mjp-sos-bola ok">✓</div><h3>${esc(d.message || 'Pedido de ayuda enviado.')}</h3><p class="mjp-dica">Los conductores recibieron tu nombre, tu ubicación y el servicio en curso. Si estás en peligro, llama ahora:</p></div>
+        ${LIGAR}<button type="button" class="mjp-bt bem" data-mjp-bem>✅ Estoy bien, avisar al grupo</button>
+        <button type="button" class="mjp-cancelar" data-mjp-fechar>Cerrar</button>`);
       ov.querySelector('[data-mjp-bem]').onclick = async (event) => {
         const bt = event.currentTarget;
         bt.disabled = true;
@@ -224,17 +224,17 @@
         try {
           await chamarSos('ok');
           fechar();
-          aviso('✓ Avisamos que está tudo bem');
+          aviso('✓ Avisamos que todo está bien');
         } catch (error) {
           aviso(error.message, true);
           bt.disabled = false;
-          bt.textContent = '✅ Estou bem, avisar o grupo';
+          bt.textContent = '✅ Estoy bien, avisar al grupo';
         }
       };
     } catch (error) {
-      const ov = abrir(`<div class="mjp-sos-envio"><div class="mjp-sos-bola">!</div><h3>${esc(error.message)}</h3><p class="mjp-dica">${error.code === 'sos_recente' ? 'O grupo já foi avisado.' : 'Tente de novo ou ligue:'}</p></div>
-        ${LIGAR}${error.code === 'sos_recente' ? '' : '<button type="button" class="mjp-bt pri" data-mjp-denovo>Tentar de novo</button>'}
-        <button type="button" class="mjp-cancelar" data-mjp-fechar>Fechar</button>`);
+      const ov = abrir(`<div class="mjp-sos-envio"><div class="mjp-sos-bola">!</div><h3>${esc(error.message)}</h3><p class="mjp-dica">${error.code === 'sos_recente' ? 'El grupo ya fue avisado.' : 'Inténtalo de nuevo o llama:'}</p></div>
+        ${LIGAR}${error.code === 'sos_recente' ? '' : '<button type="button" class="mjp-bt pri" data-mjp-denovo>Intentar de nuevo</button>'}
+        <button type="button" class="mjp-cancelar" data-mjp-fechar>Cerrar</button>`);
       ov.querySelector('[data-mjp-denovo]')?.addEventListener('click', dispararSos);
     }
   }
@@ -256,7 +256,7 @@
     // Teclado/leitor de tela (sem "segurar"): pede confirmacao.
     botao.addEventListener('click', (event) => {
       if (event.detail !== 0) return;
-      const ov = abrir('<h3>Pedir ajuda agora?</h3><p class="mjp-dica">Vamos mandar sua localização no grupo dos motoboys da sua cidade.</p><div class="mjp-botoes"><button type="button" class="mjp-bt sos" data-mjp-confirma>🆘 Enviar SOS</button></div><button type="button" class="mjp-cancelar" data-mjp-fechar>Cancelar</button>');
+      const ov = abrir('<h3>¿Pedir ayuda ahora?</h3><p class="mjp-dica">Vamos a mandar tu ubicación al grupo de los conductores de tu ciudad.</p><div class="mjp-botoes"><button type="button" class="mjp-bt sos" data-mjp-confirma>🆘 Enviar SOS</button></div><button type="button" class="mjp-cancelar" data-mjp-fechar>Cancelar</button>');
       ov.querySelector('[data-mjp-confirma]').onclick = dispararSos;
     });
   }
@@ -269,29 +269,29 @@
     estilos();
     const d = o.dados();
     const mp = o.mercadoPagoTexto?.() || '';
-    const moto = [d.motoModelo, d.motoPlaca].filter(Boolean).join(' · ') || 'Moto não informada';
+    const moto = [d.motoModelo, d.motoPlaca].filter(Boolean).join(' · ') || 'Moto no registrada';
     box.classList.add('mjp');
     box.innerHTML = `
       <div class="mjp-topo">
-        <button type="button" class="mjp-foto" data-mjp="foto" aria-label="Trocar foto de perfil">${d.foto ? `<img src="${esc(d.foto)}" alt="">` : `<span>${esc((d.nome || 'M').charAt(0).toUpperCase())}</span>`}<i>📷</i></button>
-        <h2>${esc(d.nome || 'Motoboy MotoJá')}</h2>
-        <span class="mjp-selo">✓ Cadastro aprovado</span>
+        <button type="button" class="mjp-foto" data-mjp="foto" aria-label="Cambiar foto de perfil">${d.foto ? `<img src="${esc(d.foto)}" alt="">` : `<span>${esc((d.nome || 'M').charAt(0).toUpperCase())}</span>`}<i>📷</i></button>
+        <h2>${esc(d.nome || 'Conductor PochiDrivers')}</h2>
+        <span class="mjp-selo">✓ Registro aprobado</span>
         <p>${esc(telefone(d.telefone))}</p>
       </div>
       <button type="button" class="mjp-sos" data-mjp-sos>
         <span class="mjp-sos-ic">SOS</span>
-        <span><b>Botão de emergência</b><small>Segure 3 segundos: avisa o grupo dos motoboys da sua cidade com a sua localização</small></span>
+        <span><b>Botón de emergencia</b><small>Mantén presionado 3 segundos: avisa al grupo de los conductores de tu ciudad con tu ubicación</small></span>
         <i class="mjp-sos-fill" aria-hidden="true"></i>
       </button>
       <div class="mjp-lista">
-        <button type="button" data-mjp="foto"><span class="ic">📷</span><span><b>Trocar foto</b><small>Escolhe e salva na hora</small></span><i>›</i></button>
-        <button type="button" data-mjp="dados"><span class="ic">👤</span><span><b>Meus dados</b><small>Nome, WhatsApp, CPF e CNH</small></span><i>›</i></button>
-        <button type="button" data-mjp="moto"><span class="ic">🏍️</span><span><b>Minha moto</b><small>${esc(moto)} · CRLV ${d.crlv ? '✓' : 'pendente'}</small></span><i>›</i></button>
+        <button type="button" data-mjp="foto"><span class="ic">📷</span><span><b>Cambiar foto</b><small>Elige y guarda al momento</small></span><i>›</i></button>
+        <button type="button" data-mjp="dados"><span class="ic">👤</span><span><b>Mis datos</b><small>Nombre, WhatsApp, CPF y CNH</small></span><i>›</i></button>
+        <button type="button" data-mjp="moto"><span class="ic">🏍️</span><span><b>Mi moto</b><small>${esc(moto)} · CRLV ${d.crlv ? '✓' : 'pendiente'}</small></span><i>›</i></button>
       </div>
       <div class="mjp-lista">
-        <button type="button" data-mjp="mp"><span class="ic">💸</span><span><b>Mercado Pago</b><small>${esc(/desconectar|conectado/i.test(mp) ? 'Conectado: recebe Pix e cartão na sua conta' : 'Conecte para receber Pix e cartão na hora')}</small></span><i>›</i></button>
-        <button type="button" data-mjp="avisos"><span class="ic">🔔</span><span><b>Avisos de chamada</b><small>Notificação, Telegram e tela acesa</small></span><i>›</i></button>
-        <button type="button" data-mjp="indicar"><span class="ic">🤝</span><span><b>Indicar motoboy</b><small>Chame um amigo para o MotoJá</small></span><i>›</i></button>
+        <button type="button" data-mjp="mp"><span class="ic">💸</span><span><b>Mercado Pago</b><small>${esc(/desconectar|conectado/i.test(mp) ? 'Conectado: recibes Pix y tarjeta en tu cuenta' : 'Conecta para recibir Pix y tarjeta al momento')}</small></span><i>›</i></button>
+        <button type="button" data-mjp="avisos"><span class="ic">🔔</span><span><b>Avisos de viaje</b><small>Notificación, Telegram y pantalla encendida</small></span><i>›</i></button>
+        <button type="button" data-mjp="indicar"><span class="ic">🤝</span><span><b>Recomendar conductor</b><small>Invita a un amigo a PochiDrivers</small></span><i>›</i></button>
       </div>`;
     box.querySelectorAll('[data-mjp]').forEach((b) => {
       b.onclick = () => ({

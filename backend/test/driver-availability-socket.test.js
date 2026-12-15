@@ -14,7 +14,7 @@ async function setup(t, opts = {}) {
   io.use((_socket, next) => next(new Error('root_private')));
   const control = attachDriverAvailability(io, presence, {
     now: () => now,
-    verifyDriver: async (id, body) => { verifies++; if (id !== cpf || body.driverCnh !== proof.driverCnh || body.driverTelefone !== proof.driverTelefone) throw new Error('unauthorized'); return { cidadesAtivas: { conchal: true } }; },
+    verifyDriver: async (id, body) => { verifies++; if (id !== cpf || body.driverCnh !== proof.driverCnh || body.driverTelefone !== proof.driverTelefone) throw new Error('unauthorized'); return { cidadesAtivas: { cozumel: true } }; },
     enabledCities: driver => driver.cidadesAtivas,
     loadJobs: async () => { loads++; return []; }
   });
@@ -30,20 +30,20 @@ test('namespace verifies proof, does not bypass private root rooms, and counts o
   const h = await setup(t); const s = h.open(); const initial = await connected(s);
   assert.equal(initial.desired, false); assert.equal(h.io.sockets.sockets.size, 0);
   assert.equal(initial.preferenceMissing, true);
-  assert.equal(h.presence.publicCounts().counts.conchal, 0);
-  assert.equal((await emit(s, 'availability:set', { available: true, driverCpf: '99999999999', cities: { aguai: true } })).ok, true);
-  assert.deepEqual(h.presence.publicCounts().counts, { conchal: 1, aguai: 0, engenheiro_coelho: 0, araras: 0 });
+  assert.equal(h.presence.publicCounts().counts.cozumel, 0);
+  assert.equal((await emit(s, 'availability:set', { available: true, driverCpf: '99999999999', cities: { cozumel: true } })).ok, true);
+  assert.deepEqual(h.presence.publicCounts().counts, { cozumel: 1 });
   assert.equal((await emit(s, 'availability:set', { available: 'true' })).ok, false);
 });
 test('incorrect credentials never create a public online driver', async t => {
   const h = await setup(t); const s = h.open({ ...proof, driverCnh: 'wrong' });
   const [error] = await once(s, 'connect_error'); assert.equal(error.message, 'disponibilidade_nao_autorizada');
-  assert.equal(h.presence.publicCounts().counts.conchal, 0);
+  assert.equal(h.presence.publicCounts().counts.cozumel, 0);
 });
 test('simultaneous tabs deduplicate job initialization and synchronize the same voluntary setting', async t => {
   const h = await setup(t); const a = h.open(), b = h.open(); await Promise.all([connected(a), connected(b)]);
   assert.equal(h.stats().loads, 1); await emit(a, 'availability:set', { available: true });
-  assert.equal(h.presence.publicCounts().counts.conchal, 1); await emit(b, 'availability:set', { available: false });
+  assert.equal(h.presence.publicCounts().counts.cozumel, 1); await emit(b, 'availability:set', { available: false });
   assert.equal(h.presence.state(cpf).desired, false);
 });
 test('heartbeats have no additional job reads and revalidate credentials only every five minutes', async t => {
@@ -62,9 +62,9 @@ test('a deliberate Indisponivel stays out of the count after the app is closed a
   a.disconnect(); b.disconnect(); await Promise.all(disconnected);
   h.tick(120000); const c = h.open(); const later = await connected(c);
   assert.equal(later.desired, false);
-  assert.equal(h.presence.publicCounts().counts.conchal, 0); assert.equal(h.stats().loads, 2);
+  assert.equal(h.presence.publicCounts().counts.cozumel, 0); assert.equal(h.stats().loads, 2);
   assert.equal((await emit(c, 'availability:set', { available: true })).ok, true);
-  assert.equal(h.presence.publicCounts().counts.conchal, 1);
+  assert.equal(h.presence.publicCounts().counts.cozumel, 1);
 });
 test('closing the app, restarting or losing the phone keeps Disponivel in the public count (within the week)', async t => {
   const saved = [];
@@ -74,17 +74,17 @@ test('closing the app, restarting or losing the phone keeps Disponivel in the pu
   assert.deepEqual(saved, [[cpf, true]]);
   const disconnected = once([...h.io.of('/driver-availability').sockets.values()][0], 'disconnect');
   a.disconnect(); await disconnected;
-  assert.equal(h.presence.publicCounts().counts.conchal, 1);
+  assert.equal(h.presence.publicCounts().counts.cozumel, 1);
   h.tick(24 * 60 * 60000);
-  assert.equal(h.presence.publicCounts().counts.conchal, 1);
+  assert.equal(h.presence.publicCounts().counts.cozumel, 1);
   const b = h.open(); const back = await connected(b);
   assert.equal(back.preferenceMissing, false); assert.equal(back.desired, true); assert.equal(back.available, true);
-  assert.equal(h.presence.publicCounts().counts.conchal, 1);
+  assert.equal(h.presence.publicCounts().counts.cozumel, 1);
 });
 test('owner revocation immediately removes presence and disconnects authenticated tabs', async t => {
   const h = await setup(t); const s = h.open(); await connected(s); await emit(s, 'availability:set', { available: true });
   const disconnected = once(s, 'disconnect'); h.control.revoke(cpf); await disconnected;
-  assert.equal(h.presence.publicCounts().counts.conchal, 0);
+  assert.equal(h.presence.publicCounts().counts.cozumel, 0);
 });
 test('internet oscilando: a conexao nova entra no lugar da mais antiga, sem ler o banco de novo', async t => {
   const h = await setup(t, { maxSessions: 2 }); const a = h.open(), b = h.open(); await Promise.all([connected(a), connected(b)]);

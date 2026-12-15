@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { deliveryReportQuantity, buildCompanyDeliveryReport } from '../src/delivery-report.js';
 const require = createRequire(import.meta.url);
 const money = n => Math.round(Number(n || 0) * 100) / 100;
-const reportStart = Date.parse('2026-10-04T00:00:00-03:00');
+const reportStart = Date.parse('2026-10-04T00:00:00-05:00');
 const jobs = [
   { id: 'lot-3', status: 'finalizada', entregaNaNota: true, regiaoEntrega: 'conchal', paradas: 3, valor: 19.5, ganhoMotoboy: 15, ganhoApp: 4.5, motoboy: 'José', criadaEm: reportStart + 10, motoboyCpf: 'secret', telefoneRecebedor: 'secret' },
   { id: 'pending-2', status: 'pendente', paradas: 2, valor: 13, saldoReservado: 13, criadaEm: reportStart + 20 },

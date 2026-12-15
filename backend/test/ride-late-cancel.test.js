@@ -126,27 +126,27 @@ test('late rules and GPS arrival', () => {
 test('the motoboy cancels only after waiting 10 minutes at the pickup, with a reason the owner sees', async () => {
   const proof = { driverCpf: DRIVER, driverCnh: 'ok' };
   const notArrived = harness(accepted(20));
-  assert.equal((await notArrived.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'Cliente não apareceu' } })).data.error, 'motoboy_nao_chegou');
+  assert.equal((await notArrived.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'El cliente no apareció' } })).data.error, 'motoboy_nao_chegou');
 
   const early = harness(accepted(12, { motoboyChegouEmMs: Date.now() - 6 * MIN }));
-  const wait = await early.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'Cliente não apareceu' } });
+  const wait = await early.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'El cliente no apareció' } });
   assert.equal(wait.data.error, 'ainda_esperando');
-  assert.match(wait.data.message, /faltam 4 min/);
+  assert.match(wait.data.message, /faltan 4 min/);
 
   const h = harness(accepted(25, { motoboyChegouEmMs: Date.now() - 11 * MIN, motoboyChegouPor: 'gps', telefoneCliente: '19999990000' }));
   assert.equal((await h.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'inventado' } })).data.error, 'motivo_invalido');
-  assert.equal((await h.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'Outro motivo', detalhe: 'x' } })).data.error, 'detalhe_obrigatorio');
-  assert.equal((await h.call('/api/rides/:rideId/wait-cancel', { body: { driverCpf: '22222222222', driverCnh: 'ok', motivo: 'Cliente não apareceu' } })).status, 409);
-  const ok = await h.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'Cliente não responde no chat', detalhe: 'Liguei e ninguém atendeu' } });
+  assert.equal((await h.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'Otro motivo', detalhe: 'x' } })).data.error, 'detalhe_obrigatorio');
+  assert.equal((await h.call('/api/rides/:rideId/wait-cancel', { body: { driverCpf: '22222222222', driverCnh: 'ok', motivo: 'El cliente no apareció' } })).status, 409);
+  const ok = await h.call('/api/rides/:rideId/wait-cancel', { body: { ...proof, motivo: 'El cliente no responde en el chat', detalhe: 'Liguei e ninguém atendeu' } });
   assert.equal(ok.status, 200);
   const ride = h.records.get('corridas/r1');
   assert.equal(ride.status, 'cancelada');
   assert.equal(ride.canceladoPorCpf, DRIVER);
-  assert.equal(ride.motivoCancelamento, 'Cliente não responde no chat: Liguei e ninguém atendeu (motoboy esperou 11 min no local)');
+  assert.equal(ride.motivoCancelamento, 'El cliente no responde en el chat: Liguei e ninguém atendeu (el conductor esperó 11 min en el lugar)');
   assert.equal(ride.cancelamentoEspera.esperouMin, 11);
   assert.equal(ride.cancelamentoEspera.chegadaPor, 'gps');
   assert.deepEqual(h.calls.jobs, [['rides', 'r1', 'cancelada']]);
-  assert.match(h.calls.whatsapp[0][1], /esperou 11 minutos/);
-  assert.deepEqual([...WAIT_CANCEL_REASONS].at(-1), 'Outro motivo');
-  assert.equal(waitCancelBlocker({ status: 'aceita' }, Date.now() - 10 * MIN, 'Cliente não apareceu'), null);
+  assert.match(h.calls.whatsapp[0][1], /esperó 11 minutos/);
+  assert.deepEqual([...WAIT_CANCEL_REASONS].at(-1), 'Otro motivo');
+  assert.equal(waitCancelBlocker({ status: 'aceita' }, Date.now() - 10 * MIN, 'El cliente no apareció'), null);
 });

@@ -1,12 +1,12 @@
 (function () {
   'use strict';
 
-  // Tela Inicio do motoboy no estilo Uber/99: mapa, botao grande para ficar
-  // disponivel, ganhos de hoje e o que falta para rodar. Ela so espelha e
-  // aciona o que ja existe no painel (disponibilidade, cidades, Mercado Pago,
-  // Telegram e notificacoes), sem regra de negocio propria.
+  // Pantalla Inicio del conductor al estilo Uber/99: mapa, botón grande para
+  // ponerse disponible, ganancias de hoy y lo que falta para rodar. Solo refleja
+  // y acciona lo que ya existe en el panel (disponibilidad, ciudades, Mercado Pago,
+  // Telegram y notificaciones), sin regla de negocio propia.
   const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-  const CENTRO_PADRAO = [-22.3308, -47.1724];
+  const CENTRO_PADRAO = [20.51, -86.95]; // Cozumel
   const TELEGRAM_KEY = 'motoja:telegramAberto';
   const NAV_ATIVA = 'motoJaNavAtiva';
 
@@ -31,7 +31,7 @@
   }
 
   function moeda(valor) {
-    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return Number(valor || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
   }
 
   function lerLocal(chave) {
@@ -47,28 +47,28 @@
       <div class="mjhome-map">
         <div class="mjhome-leaflet" data-home-mapa></div>
         <div class="mjhome-top">
-          <button type="button" class="mjhome-av" data-home-perfil aria-label="Meu perfil"></button>
-          <button type="button" class="mjhome-earn" data-home-ganhos aria-label="Ver meus ganhos"><small>HOJE</small><b data-home-ganho>R$ --</b></button>
+          <button type="button" class="mjhome-av" data-home-perfil aria-label="Mi perfil"></button>
+          <button type="button" class="mjhome-earn" data-home-ganhos aria-label="Ver mis ganancias"><small>HOY</small><b data-home-ganho>$ --</b></button>
           <div class="mjhome-right">
-            <img class="mjhome-logo" src="./nexus-motoja-icon-192.png?v=173" alt="Nexus MotoJÁ">
-            <button type="button" class="mjhome-round" data-home-centralizar aria-label="Centralizar no meu GPS">◎</button>
+            <img class="mjhome-logo" src="./nexus-motoja-icon-192.png?v=173" alt="PochiDrivers">
+            <button type="button" class="mjhome-round" data-home-centralizar aria-label="Centrar en mi GPS">◎</button>
           </div>
         </div>
         <div class="mjhome-searching" data-home-procurando hidden>
           <span class="mjhome-radar" aria-hidden="true"></span>
-          <div><b data-home-procurando-titulo>Procurando chamadas</b><small data-home-procurando-sub></small></div>
-          <button type="button" data-home-conferir hidden title="Conferir o GPS agora">Conferir</button>
+          <div><b data-home-procurando-titulo>Buscando viajes</b><small data-home-procurando-sub></small></div>
+          <button type="button" data-home-conferir hidden title="Revisar el GPS ahora">Revisar</button>
           <button type="button" data-home-pausar>Pausar</button>
         </div>
         <div class="mjhome-chip" data-home-perto hidden></div>
-        <button type="button" class="mjhome-go" data-home-go>FICAR<br>DISPONÍVEL</button>
+        <button type="button" class="mjhome-go" data-home-go>PONERME<br>DISPONIBLE</button>
       </div>
       <div class="mjhome-sheet">
         <div class="mjhome-state">
           <span class="mjhome-dot" data-home-dot></span>
           <div><h2 data-home-estado>Conectando…</h2><p data-home-estado-sub></p></div>
-          <div class="mjhome-servicos" aria-label="O que você quer receber">
-            <button type="button" class="mjhome-sw" data-home-servico="corrida" aria-pressed="true"><i aria-hidden="true"></i><span>🏍️ Moto táxi</span></button>
+          <div class="mjhome-servicos" aria-label="Lo que quieres recibir">
+            <button type="button" class="mjhome-sw" data-home-servico="corrida" aria-pressed="true"><i aria-hidden="true"></i><span>🏍️ Moto taxi</span></button>
             <button type="button" class="mjhome-sw" data-home-servico="entrega" aria-pressed="true"><i aria-hidden="true"></i><span>📦 Entregas</span></button>
           </div>
         </div>
@@ -78,27 +78,27 @@
           <span class="mjhome-active-go">Abrir GPS</span>
         </button>
         <div class="mjhome-stats">
-          <div><b data-home-stat="servicos">-</b><span>serviços</span></div>
-          <div><b data-home-stat="corridas">-</b><span>corridas</span></div>
+          <div><b data-home-stat="servicos">-</b><span>servicios</span></div>
+          <div><b data-home-stat="corridas">-</b><span>viajes</span></div>
           <div><b data-home-stat="entregas">-</b><span>entregas</span></div>
           <div><b data-home-stat="km">-</b><span>rodados</span></div>
         </div>
         <div class="mjhome-check" data-home-check>
-          <div class="mjhome-check-h"><span>Pronto para rodar</span><span data-home-check-conta></span></div>
+          <div class="mjhome-check-h"><span>Listo para rodar</span><span data-home-check-conta></span></div>
           <div class="mjhome-bar"><i data-home-check-barra></i></div>
           <div data-home-check-itens></div>
         </div>
         <button type="button" class="mjhome-pref" data-home-pref>
           <span class="mjhome-pref-ic">⚙️</span>
-          <span><b>Preferências</b><small data-home-pref-sub>Cidades das corridas</small></span>
+          <span><b>Preferencias</b><small data-home-pref-sub>Ciudad de los viajes</small></span>
           <i>›</i>
         </button>
-        <button type="button" class="mjhome-hint" data-home-servicos>Perdeu uma chamada? Veja em <b>Serviços</b></button>
+        <button type="button" class="mjhome-hint" data-home-servicos>¿Perdiste un viaje? Míralo en <b>Servicios</b></button>
       </div>
       <div class="mjhome-prefs" data-home-prefs hidden>
-        <div class="mjhome-prefs-sheet" role="dialog" aria-label="Preferências">
-          <div class="mjhome-prefs-h"><h2>Preferências</h2><button type="button" class="mjhome-round" data-home-prefs-fechar aria-label="Fechar">✕</button></div>
-          <p class="mjhome-prefs-txt">A cidade vem do GPS: você recebe corridas e entregas da cidade onde está (Conchal, Aguaí, Eng. Coelho ou Araras). Fora delas, as chamadas param e voltam sozinhas quando você volta.</p>
+        <div class="mjhome-prefs-sheet" role="dialog" aria-label="Preferencias">
+          <div class="mjhome-prefs-h"><h2>Preferencias</h2><button type="button" class="mjhome-round" data-home-prefs-fechar aria-label="Cerrar">✕</button></div>
+          <p class="mjhome-prefs-txt">La ciudad viene del GPS: recibes viajes y entregas de la ciudad donde estás (Cozumel). Fuera de ella, los viajes se detienen y vuelven solos cuando regresas.</p>
           <div data-home-cidades></div>
         </div>
       </div>`;
@@ -205,7 +205,7 @@
     const go = $('[data-home-go]');
     const procurando = $('[data-home-procurando]');
     let estado = 'indisponivel';
-    // GPS fora de Conchal, Aguai, Eng. Coelho e Araras: nao chega chamada. Nao pode parecer "procurando".
+    // GPS fuera de Cozumel: no llega ningún viaje. No puede parecer "buscando".
     const fora = d.ligado && opcoes?.foraDaArea?.() === true;
     if (d.ligado && d.ocupado) estado = 'ocupado';
     else if (fora) estado = 'fora';
@@ -215,41 +215,41 @@
 
     go.hidden = d.ligado;
     go.disabled = !d.pronto;
-    go.innerHTML = d.pronto ? 'FICAR<br>DISPONÍVEL' : 'CONECTANDO…';
+    go.innerHTML = d.pronto ? 'PONERME<br>DISPONIBLE' : 'CONECTANDO…';
 
     procurando.hidden = !d.ligado;
     $('[data-home-procurando-titulo]').textContent = estado === 'ocupado'
-      ? 'Em atendimento'
-      : estado === 'fora' ? 'Fora da área'
-        : estado === 'conectando' ? 'Reconectando…' : 'Procurando chamadas';
+      ? 'En servicio'
+      : estado === 'fora' ? 'Fuera de la zona'
+        : estado === 'conectando' ? 'Reconectando…' : 'Buscando viajes';
     $('[data-home-procurando-sub]').textContent = estado === 'fora'
-      ? 'Sem chamadas aqui · volte para Conchal, Aguaí, Eng. Coelho ou Araras'
+      ? 'Sin viajes aquí · vuelve a Cozumel'
       : [opcoes?.resumoCidades?.(), resumoServicos()].filter(Boolean).join(' · ');
     $('[data-home-pausar]').disabled = !d.pronto;
     const conferir = $('[data-home-conferir]');
     conferir.hidden = estado !== 'fora';
     conferir.disabled = !!conferindo;
-    conferir.textContent = conferindo ? 'Conferindo…' : 'Conferir';
+    conferir.textContent = conferindo ? 'Revisando…' : 'Revisar';
 
     const titulos = {
-      indisponivel: 'Você está indisponível',
-      conectando: 'Disponível · reconectando',
-      disponivel: 'Você está disponível',
-      ocupado: 'Em atendimento',
-      fora: 'Fora da área atendida'
+      indisponivel: 'No estás disponible',
+      conectando: 'Disponible · reconectando',
+      disponivel: 'Estás disponible',
+      ocupado: 'En servicio',
+      fora: 'Fuera de la zona atendida'
     };
     $('[data-home-estado]').textContent = titulos[estado];
     $('[data-home-estado-sub]').textContent = estado === 'indisponivel'
-      ? (d.pronto ? 'Toque no botão para receber chamadas' : d.texto || 'Conectando ao servidor…')
+      ? (d.pronto ? 'Toca el botón para recibir viajes' : d.texto || 'Conectando al servidor…')
       : estado === 'fora'
-        ? 'Você não recebe chamadas aqui. Quando o GPS mostrar Conchal, Aguaí, Eng. Coelho ou Araras, elas voltam sozinhas.'
+        ? 'No recibes viajes aquí. Cuando el GPS muestre Cozumel, vuelven solos.'
         : d.texto;
     desenharEu();
     renderAtivo();
   }
 
   // ---------- Moto táxi / Entregas ----------
-  // O motoboy escolhe o que quer receber. O servidor guarda e filtra avisos, lista e aceite.
+  // El conductor elige lo que quiere recibir. El servidor guarda y filtra avisos, lista y aceptación.
   let servicos = { corrida: true, entrega: true };
 
   function renderServicos() {
@@ -261,7 +261,7 @@
 
   function resumoServicos() {
     if (servicos.corrida && servicos.entrega) return '';
-    return servicos.corrida ? 'só moto táxi' : 'só entregas';
+    return servicos.corrida ? 'solo moto taxi' : 'solo entregas';
   }
 
   async function chamarServicos(novos) {
@@ -275,7 +275,7 @@
     });
     const d = await r.json().catch(() => ({}));
     if (d.servicosAtivos) servicos = d.servicosAtivos;
-    if (!r.ok) throw new Error(d.message || 'Não consegui salvar agora. Tente de novo.');
+    if (!r.ok) throw new Error(d.message || 'No pude guardar ahora. Inténtalo de nuevo.');
     return d;
   }
 
@@ -289,7 +289,7 @@
     const anterior = { ...servicos };
     const novos = { ...servicos, [tipo]: servicos[tipo] === false };
     if (!novos.corrida && !novos.entrega) {
-      alert('Deixe pelo menos um ligado. Para parar de receber chamadas, toque em Pausar.');
+      alert('Deja al menos uno encendido. Para dejar de recibir viajes, toca en Pausar.');
       return;
     }
     servicos = novos;
@@ -347,18 +347,18 @@
       card.hidden = !emAtendimento;
       if (emAtendimento) {
         $('[data-home-ativo-ic]').textContent = '🧭';
-        $('[data-home-ativo-titulo]').textContent = 'Serviço em andamento';
-        $('[data-home-ativo-sub]').textContent = 'Toque para abrir e finalizar';
+        $('[data-home-ativo-titulo]').textContent = 'Servicio en curso';
+        $('[data-home-ativo-sub]').textContent = 'Toca para abrir y terminar';
       }
       return;
     }
     card.hidden = false;
     const entrega = nav.tipo === 'entrega';
     $('[data-home-ativo-ic]').textContent = entrega ? '📦' : '🏍️';
-    $('[data-home-ativo-titulo]').textContent = entrega ? 'Entrega em andamento' : 'Corrida em andamento';
+    $('[data-home-ativo-titulo]').textContent = entrega ? 'Entrega en curso' : 'Viaje en curso';
     $('[data-home-ativo-sub]').textContent = nav.etapa === 'levar'
-      ? (entrega ? 'Indo entregar o pedido' : 'Levando o passageiro')
-      : (entrega ? 'Indo retirar o pedido' : 'Indo buscar o passageiro');
+      ? (entrega ? 'Yendo a entregar el pedido' : 'Llevando al pasajero')
+      : (entrega ? 'Yendo a recoger el pedido' : 'Yendo a buscar al pasajero');
   }
 
   // ---------- Pronto para rodar ----------
@@ -369,12 +369,12 @@
     return [
       {
         id: 'gps',
-        texto: 'GPS e localização',
+        texto: 'GPS y ubicación',
         feito: gpsPermitido === true,
-        acao: gpsPermitido === false ? 'Como liberar' : 'Ativar',
+        acao: gpsPermitido === false ? 'Cómo liberar' : 'Activar',
         clique: () => {
           if (gpsPermitido === false) {
-            alert('A localização está bloqueada. Abra as configurações do celular, toque em Apps > navegador/MotoJá > Permissões e libere a Localização.');
+            alert('La ubicación está bloqueada. Abre la configuración del celular, toca en Apps > navegador/PochiDrivers > Permisos y libera la Ubicación.');
             return;
           }
           pararGps();
@@ -383,14 +383,14 @@
       },
       {
         id: 'notificacao',
-        texto: 'Notificações neste aparelho',
+        texto: 'Notificaciones en este dispositivo',
         feito: notificacao === 'granted',
-        acao: 'Ativar',
+        acao: 'Activar',
         clique: () => document.getElementById('btn-push-device')?.click()
       },
       {
         id: 'telegram',
-        texto: 'Grupo de avisos no Telegram',
+        texto: 'Grupo de avisos en Telegram',
         feito: lerLocal(TELEGRAM_KEY) === '1',
         acao: 'Entrar',
         clique: () => {
@@ -402,7 +402,7 @@
       },
       {
         id: 'mercadopago',
-        texto: 'Mercado Pago (receber até 80%)',
+        texto: 'Mercado Pago (recibir hasta 80%)',
         feito: !!mp && mp.disabled && /conectado/i.test(mp.textContent),
         acao: 'Conectar',
         clique: () => mp?.click()
@@ -438,8 +438,8 @@
   function renderPreferencias() {
     if (!root) return;
     $('[data-home-pref-sub]').textContent = opcoes?.foraDaArea?.() === true
-      ? 'Fora da área atendida · sem chamadas agora'
-      : `Chamadas de ${opcoes?.resumoCidades?.() || 'Conchal'} (pelo GPS)`;
+      ? 'Fuera de la zona atendida · sin viajes ahora'
+      : `Viajes de ${opcoes?.resumoCidades?.() || 'Cozumel'} (por el GPS)`;
   }
 
   // "Ja voltei": confere o GPS na hora, sem esperar a conferida automatica.
@@ -522,7 +522,7 @@
           const jobs = Array.isArray(detail.jobs) ? detail.jobs.filter((j) => j.status === 'pendente') : [];
           const chip = $('[data-home-perto]');
           chip.hidden = !jobs.length || root.dataset.estado !== 'disponivel';
-          chip.textContent = `${jobs.length} ${jobs.length > 1 ? 'chamadas abertas' : 'chamada aberta'} agora`;
+          chip.textContent = `${jobs.length} ${jobs.length > 1 ? 'viajes abiertos' : 'viaje abierto'} ahora`;
           desenharChamadas(root.dataset.estado === 'disponivel' ? jobs : []);
         } else {
           carregarGanhos();

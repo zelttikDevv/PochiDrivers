@@ -29,7 +29,7 @@ test('GPS prova a corrida so com embarque, destino perto e tempo de viagem possi
   const longe = provaPorGps(corrida({ embarqueGpsEmMs: AGORA - 60000 }), noEmbarque, AGORA);
   assert.equal(longe.motivo, 'longe_do_destino');
   assert.ok(longe.distanciaM > 2000);
-  assert.match(mensagemSemProva(longe), /você está a 2,\d km do destino/);
+  assert.match(mensagemSemProva(longe), /estás a 2\.\d km del destino/);
   // No destino, mas rapido demais para 2,8 km (minimo 144 s a 70 km/h).
   assert.equal(tempoMinimoSegundos(feita), 144);
   assert.equal(provaPorGps(corrida({ embarqueGpsEmMs: AGORA - 60000 }), noDestino, AGORA).motivo, 'rapido_demais');

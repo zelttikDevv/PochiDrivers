@@ -146,10 +146,9 @@ test('cliente com corrida pendente: nao exclui e nao toca nos cartoes', async ()
   assert.equal(records.has(`clientes/${CUSTOMER_ID}`), true);
 });
 
-test('cliente sem corrida ativa: apaga cartoes, CPF e cadastro', async () => {
+test('cliente sem corrida ativa: apaga cartoes e cadastro', async () => {
   const records = new Map([
-    [`clientes/${CUSTOMER_ID}`, { nome: 'Cliente', cpfHash: 'abc' }],
-    ['customerCpf/abc', { telefoneCliente: CUSTOMER_ID }],
+    [`clientes/${CUSTOMER_ID}`, { nome: 'Cliente' }],
   ]);
   let purged = false;
   const routes = build({
@@ -157,14 +156,13 @@ test('cliente sem corrida ativa: apaga cartoes, CPF e cadastro', async () => {
     purgeAccount: async () => { purged = true; },
     findCustomerSession: async () => ({
       customerId: CUSTOMER_ID,
-      customer: { cpfHash: 'abc' },
+      customer: {},
       customerSnap: { ref: { delete: async () => { records.delete(`clientes/${CUSTOMER_ID}`); } } },
     }),
   });
   const r = await call(routes, '/api/customers/me/excluir-conta', { token: 'tok' });
   assert.equal(r.status, 200);
   assert.equal(purged, true);
-  assert.equal(records.has(`customerCpf/abc`), false);
   assert.equal(records.has(`clientes/${CUSTOMER_ID}`), false);
 });
 

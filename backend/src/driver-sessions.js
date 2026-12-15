@@ -207,7 +207,7 @@ export function createDriverSessions({
         ultimoNovoAparelhoEmMs: now()
       }, { merge: true });
     });
-    const hora = new Date(now()).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+    const hora = new Date(now()).toLocaleString('es-MX', { timeZone: 'America/Cancun', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
     if (aviso === 'novo_celular') {
       await notify(driver.telefone, `🔐 Nexus MotoJá: seu acesso foi aberto em um celular (${hora}).\nSe não foi você, avise o dono agora para bloquear.`);
     } else if (aviso === 'atualizacao') {

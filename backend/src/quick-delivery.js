@@ -22,7 +22,7 @@ export function prepareQuickDelivery(delivery, rawCount, company, fixedType) {
     entregaLat: null, entregaLon: null,
     paradas: count, quantidadeEntregas: count, km: 0,
     valor: Math.round(count * region.fare * 100) / 100,
-    precoLabel: `${count} entrega(s) × R$ ${region.fare.toFixed(2).replace('.', ',')} — ${region.label}`,
+    precoLabel: `${count} entrega(s) × $ ${region.fare.toFixed(2)} — ${region.label}`,
     recebedor: '', telefoneRecebedor: '', descricao: '', observacao: '',
     pontosExtras: [], enderecosExtras: '', dadosNaNota: true
   });

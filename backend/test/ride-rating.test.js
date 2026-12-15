@@ -60,10 +60,10 @@ test('client rates the motoboy once; tags must match the stars and the comment h
   const stranger = await h.call('/api/rides/:rideId/rating', { body: { nota: 5 }, device: 'outro-aparelho-123456789' });
   assert.equal(stranger.status, 403);
 
-  const ok = await h.call('/api/rides/:rideId/rating', { device: DEVICE, body: { nota: 5, tags: ['Ótima direção', 'Direção perigosa', 'inventada'], comentario: 'Muito bom! me chama 19999998888' } });
+  const ok = await h.call('/api/rides/:rideId/rating', { device: DEVICE, body: { nota: 5, tags: ['Excelente manejo', 'Manejo peligroso', 'inventada'], comentario: 'Muito bom! me chama 19999998888' } });
   assert.equal(ok.status, 200);
   const saved = h.records.get('corridas/r1').avaliacao;
-  assert.deepEqual([...saved.tags], ['Ótima direção']);
+  assert.deepEqual([...saved.tags], ['Excelente manejo']);
   assert.equal(saved.comentario, 'Muito bom! me chama [número oculto]');
   const owner = h.records.get('avaliacoesMotoboy/r1');
   assert.equal(owner.clienteNome, 'Ana Cliente');
@@ -97,7 +97,7 @@ test('only finished rides with a motoboy, up to 7 days, with 1 to 5 stars', asyn
 
 test('motoboy sees average, distribution and recent feedback without client name or ride', async () => {
   const h = harness(finished());
-  await h.call('/api/rides/:rideId/rating', { device: DEVICE, body: { nota: 4, tags: ['Rota ruim'], comentario: 'Errou o caminho' } });
+  await h.call('/api/rides/:rideId/rating', { device: DEVICE, body: { nota: 4, tags: ['Mala ruta'], comentario: 'Errou o caminho' } });
   h.records.set(`motoboys/${DRIVER}`, { ...h.records.get(`motoboys/${DRIVER}`), notaSoma: 9, notaQtd: 2, notaDist: { 4: 1, 5: 1 } });
   const denied = await h.call('/api/drivers/:cpf/ratings', { body: { driverCnh: 'x' } });
   assert.equal(denied.status, 401);

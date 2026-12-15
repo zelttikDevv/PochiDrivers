@@ -11,13 +11,13 @@ const cleanText = (v, n = 200) => String(v || '').trim().slice(0, n);
 
 function sosHarness({ envioFalha = false, job = null } = {}) {
   const enviados = [], gravados = [], routes = {};
-  const driver = { nome: 'João Silva', telefone: '19988887777', motoModelo: 'Honda CG 160', motoPlaca: 'ABC1D23', cidadeGps: 'fora' };
+  const driver = { nome: 'João Silva', telefone: '9988887777', motoModelo: 'Honda CG 160', motoPlaca: 'ABC1D23', cidadeGps: 'fora' };
   const ctx = vm.createContext({
     Map, Date, Math, Number, String, Object, JSON, console, onlyDigits, cleanText, liveJobs, activeJobsSnapshot,
-    DRIVER_GROUP_CITIES: ['conchal', 'aguai', 'engenheiro_coelho'], DRIVER_CITY_KM: 15, ESTIVA_GERBI_CENTER: { lat: -22.27, lon: -46.94 },
+    DRIVER_GROUP_CITIES: ['cozumel'], DRIVER_CITY_KM: 15,
     coordinateDistanceKm: () => 99,
-    servedCityWithin: (p) => (p.lat > -22.25 ? 'aguai' : p.lat > -22.4 ? 'conchal' : ''),
-    rideCityLabel: (c) => ({ conchal: 'Conchal', aguai: 'Aguaí', engenheiro_coelho: 'Eng. Coelho' })[c] || c,
+    servedCityWithin: (p) => (p.lat > 20 ? 'cozumel' : ''),
+    rideCityLabel: (c) => ({ cozumel: 'Cozumel' })[c] || c,
     isStandaloneDelivery: () => false,
     getDriverWithProof: async () => driver,
     sendEvolutionText: async (numero, texto) => { enviados.push({ numero, texto }); return { sent: true }; },
@@ -44,30 +44,30 @@ function sosHarness({ envioFalha = false, job = null } = {}) {
 // Sem grupos de WhatsApp: o SOS vai so para o dono (OWNER_WHATSAPP).
 test('SOS avisa o dono, com nome, WhatsApp dele, moto, mapa e o servico (sem telefone do cliente)', async () => {
   const h = sosHarness({ job: { motoboyCpf: '52998224725', status: 'aceita', origem: 'Centro', destino: 'Rodoviária', telefoneCliente: '19911112222' } });
-  const r = await h.call({ lat: -22.33, lon: -47.17, accuracy: 12 });
+  const r = await h.call({ lat: 20.52, lon: -86.95, accuracy: 12 });
   assert.equal(r.status, 200);
-  assert.equal(r.data.cidade, 'conchal');
+  assert.equal(r.data.cidade, 'cozumel');
   assert.equal(r.data.destino, 'dono');
-  assert.match(r.data.message, /para a central da MotoJá/);
+  assert.match(r.data.message, /a la central de PochiDrivers/);
   assert.equal(h.enviados.length, 1);
   assert.equal(h.enviados[0].numero, '5519992306488');
   const t = h.enviados[0].texto;
   assert.match(t, /SOS/);
-  assert.match(t, /João Silva · WhatsApp \(19\) 98888-7777/);
+  assert.match(t, /João Silva · WhatsApp \(998\) 888-7777/);
   assert.match(t, /Honda CG 160 · placa ABC1D23/);
-  assert.match(t, /https:\/\/maps\.google\.com\/\?q=-22\.330000,-47\.170000 \(precisão ~12 m\)/);
-  assert.match(t, /Em corrida: Centro → Rodoviária/);
-  assert.match(t, /190/);
+  assert.match(t, /https:\/\/maps\.google\.com\/\?q=20\.520000,-86\.950000 \(precisión ~12 m\)/);
+  assert.match(t, /En viaje: Centro → Rodoviária/);
+  assert.match(t, /911/);
   assert.doesNotMatch(t, /19911112222|99111-2222/, 'nunca o telefone do cliente');
   assert.equal(h.gravados[0][0], 'sosMotoboys');
   // Segundo SOS logo em seguida: nao repete.
-  const de_novo = await h.call({ lat: -22.33, lon: -47.17 });
+  const de_novo = await h.call({ lat: 20.52, lon: -86.95 });
   assert.equal(de_novo.status, 429);
   assert.equal(h.enviados.length, 1);
   // "Estou bem": avisa o dono tambem.
   const ok = await h.call({ acao: 'ok' });
   assert.equal(ok.status, 200);
-  assert.match(h.enviados[1].texto, /João Silva avisou pelo app que está tudo bem/);
+  assert.match(h.enviados[1].texto, /João Silva avisó en el app que está todo bien/);
   assert.equal(h.enviados[1].numero, '5519992306488');
   assert.equal((await h.call({ acao: 'ok' })).status, 409, 'sem SOS aberto');
 });
@@ -78,18 +78,18 @@ test('SOS sem GPS vai para o WhatsApp do dono e pede para ligar', async () => {
   assert.equal(r.status, 200);
   assert.equal(r.data.destino, 'dono');
   assert.equal(semGrupo.enviados[0].numero, '5519992306488');
-  assert.match(semGrupo.enviados[0].texto, /Sem GPS no celular dele agora: ligue para ele/);
-  assert.equal(r.data.cidade, 'conchal', 'fora da area e sem GPS: grupo principal (Conchal)');
+  assert.match(semGrupo.enviados[0].texto, /Sin GPS en su celular ahora: llámalo/);
+  assert.equal(r.data.cidade, 'cozumel', 'fuera del área y sin GPS: grupo principal (Cozumel)');
   const falhou = sosHarness({ envioFalha: true });
-  const r2 = await falhou.call({ lat: -22.33, lon: -47.17 });
+  const r2 = await falhou.call({ lat: 20.52, lon: -86.95 });
   assert.equal(r2.data.destino, 'dono');
 });
 
-test('SOS em Aguaí vai para o grupo de Aguaí', () => {
+test('SOS en Cozumel va para el grupo de Cozumel', () => {
   const h = sosHarness();
-  assert.equal(h.ctx.sosCity({ lat: -22.2, lon: -46.98 }, {}), 'aguai');
-  assert.equal(h.ctx.sosCity(null, { cidadeGps: 'engenheiro_coelho' }), 'engenheiro_coelho');
-  assert.equal(h.ctx.sosCity(null, { cidadeGps: 'fora', cidadesAtivas: { aguai: true } }), 'aguai');
+  assert.equal(h.ctx.sosCity({ lat: 20.52, lon: -86.95 }, {}), 'cozumel');
+  assert.equal(h.ctx.sosCity(null, { cidadeGps: 'cozumel' }), 'cozumel');
+  assert.equal(h.ctx.sosCity(null, { cidadeGps: 'fora', cidadesAtivas: { cozumel: true } }), 'cozumel');
 });
 
 function perfilHarness(driver) {

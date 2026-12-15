@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="es-MX">
   <head>
     <meta charset="utf-8" />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
     />
-    <title>Motorista Nexus MotoJa</title>
+    <title>Conductor PochiDrivers</title>
     <meta name="theme-color" content="#ff6b00" />
     <link rel="manifest" href="./motorista.webmanifest" />
     <link
@@ -785,7 +785,7 @@
         font-size: 0.65rem;
         box-shadow: none;
       }
-      /* Icones desenhados (casa, lista, carteira, pessoa): pegam a cor do texto da aba. */
+      /* Iconos dibujados (casa, lista, cartera, persona): toman el color del texto de la pestaña. */
       .driver-bottom-nav button:before { content: ""; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--nav-ic) center / contain no-repeat; mask: var(--nav-ic) center / contain no-repeat; }
       .driver-bottom-nav button:nth-child(1) { --nav-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5'/%3E%3Cpath d='M5 9.5V20h5v-6h4v6h5V9.5'/%3E%3C/svg%3E"); }
       .driver-bottom-nav button:nth-child(2) { --nav-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2.5'/%3E%3Cpath d='M8 8h8M8 12h8M8 16h5'/%3E%3C/svg%3E"); }
@@ -816,53 +816,53 @@
   <body>
     <div id="boot" class="boot" aria-live="polite">
       <div class="boot-card">
-        <div class="boot-logo"><img src="./nexus-motoja-icon-192.png?v=173" alt="Nexus MotoJÁ" /></div>
-        <div class="boot-title">Nexus MotoJÁ Motorista</div>
-        <div class="boot-text">Carregando painel do motoboy</div>
+        <div class="boot-logo"><img src="./nexus-motoja-icon-192.png?v=173" alt="PochiDrivers" /></div>
+        <div class="boot-title">PochiDrivers Conductor</div>
+        <div class="boot-text">Cargando panel del conductor</div>
         <div class="boot-spinner" aria-hidden="true"></div>
       </div>
     </div>
     <main class="app">
       <header class="top">
         <div class="brand">
-          <div class="logo"><img src="./nexus-motoja-icon-192.png?v=173" alt="Nexus MotoJÁ" /></div>
+          <div class="logo"><img src="./nexus-motoja-icon-192.png?v=173" alt="PochiDrivers" /></div>
           <div>
-            <small>Nexus MotoJÁ</small>
+            <small>PochiDrivers</small>
             <h1>
-              Painel do Motoboy
+              Panel del Conductor
               <img
                 id="fotoPreview"
                 class="driver-photo hidden"
-                alt="Foto do motoboy"
+                alt="Foto del conductor"
               />
             </h1>
           </div>
         </div>
-        <div id="online" class="pill">Aguardando</div>
-        <div id="driver-availability" class="driver-availability" hidden aria-label="Minha disponibilidade">
-          <div class="availability-options" role="group" aria-label="Receber novos serviços">
-            <button type="button" data-available="true" aria-pressed="false" disabled>● Disponível</button>
-            <button type="button" data-available="false" aria-pressed="true" disabled>Indisponível</button>
+        <div id="online" class="pill">Esperando</div>
+        <div id="driver-availability" class="driver-availability" hidden aria-label="Mi disponibilidad">
+          <div class="availability-options" role="group" aria-label="Recibir nuevos servicios">
+            <button type="button" data-available="true" aria-pressed="false" disabled>● Disponible</button>
+            <button type="button" data-available="false" aria-pressed="true" disabled>No disponible</button>
           </div>
-          <div class="availability-caption" aria-live="polite"><span class="availability-dot" aria-hidden="true"></span><span data-availability-status>Conectando disponibilidade…</span></div>
-          <div class="availability-caption">Fechar o app não muda sua escolha. Ela fica salva neste aparelho até você alterar. A conexão é confirmada ao voltar.</div>
+          <div class="availability-caption" aria-live="polite"><span class="availability-dot" aria-hidden="true"></span><span data-availability-status>Conectando disponibilidad…</span></div>
+          <div class="availability-caption">Cerrar la app no cambia tu elección. Queda guardada en este dispositivo hasta que la cambies. La conexión se confirma al volver.</div>
         </div>
       </header>
       <section id="login" class="login">
         <div class="driver-onboarding-head">
-          <h2>Cadastro do motoboy</h2>
-          <p>Faça seu cadastro para receber corridas e entregas da MotoJÁ.</p>
+          <h2>Registro del conductor</h2>
+          <p>Haz tu registro para recibir viajes y entregas de PochiDrivers.</p>
         </div>
-        <div class="driver-steps" aria-label="Etapas do cadastro">
+        <div class="driver-steps" aria-label="Etapas del registro">
           <span class="driver-step active" data-step-marker="1">Dados</span>
           <span class="driver-step" data-step-marker="2">Moto</span>
           <span class="driver-step" data-step-marker="3">Documentos</span>
         </div>
         <div class="driver-step-panel" data-step-panel="1">
-        <p class="form-section-title">Seus dados</p>
+        <p class="form-section-title">Tus datos</p>
         <div class="driver-form-grid">
         <label class="wide"
-          >Nome completo<input
+          >Nombre completo<input
             id="nome"
             placeholder="Ex: Rafael Silva"
             autocomplete="name"
@@ -870,21 +870,21 @@
         <label
           >CPF<input
             id="cpf"
-            placeholder="Digite seu CPF"
+            placeholder="Escribe tu CPF"
             inputmode="numeric"
             maxlength="14"
         /></label>
         <label
           >CNH<input
             id="cnh"
-            placeholder="Numero da CNH"
+            placeholder="Número de la CNH"
             inputmode="numeric"
             maxlength="11"
         /></label>
         <label
           >WhatsApp<input
             id="telefone"
-            placeholder="Ex: 19999999999"
+            placeholder="Ej: 9999999999"
             inputmode="tel"
             maxlength="13"
         /></label>
@@ -892,43 +892,43 @@
         <button type="button" data-step-next="2">Continuar</button>
         </div>
         <div class="driver-step-panel step-hidden" data-step-panel="2">
-        <p class="form-section-title">Sua moto</p>
+        <p class="form-section-title">Tu moto</p>
         <div class="driver-form-grid">
         <label
-          >Modelo da moto<input
+          >Modelo de la moto<input
             id="motoModelo"
             placeholder="Ex: Honda CG 160"
             autocomplete="off"
             maxlength="40"
         /></label>
         <label
-          >Ano da moto<input
+          >Año de la moto<input
             id="motoAno"
             placeholder="Ex: 2022"
             inputmode="numeric"
             maxlength="4"
         /></label>
         <label
-          >Placa da moto<input
+          >Placa de la moto<input
             id="motoPlaca"
             placeholder="Ex: ABC1D23"
             autocomplete="off"
             maxlength="8"
         /></label>
         </div>
-        <div class="step-actions"><button class="secondary" type="button" data-step-back="1">Voltar</button><button type="button" data-step-next="3">Continuar</button></div>
+        <div class="step-actions"><button class="secondary" type="button" data-step-back="1">Volver</button><button type="button" data-step-next="3">Continuar</button></div>
         </div>
         <div class="driver-step-panel step-hidden" data-step-panel="3">
         <p class="form-section-title">Documentos</p>
         <div class="driver-form-grid">
         <label
-          >Foto do CRLV da moto<input
+          >Foto de la tarjeta de circulación de la moto<input
             id="crlvFoto"
             type="file"
             accept="image/*"
         /></label>
         <label
-          >Foto do rosto<input
+          >Foto del rostro<input
             id="foto"
             type="file"
             accept="image/*"
@@ -936,11 +936,11 @@
         /></label>
         </div>
         <div class="access-code-box">
-        <p class="access-code-note">📲 Para confirmar que o WhatsApp é seu, a MotoJá manda um código de 6 números para ele. Não tem senha.</p>
+        <p class="access-code-note">📲 Para confirmar que el WhatsApp es tuyo, PochiDrivers manda un código de 6 números. No hay contraseña.</p>
         <label id="senhaCampo" hidden
-          >Código do WhatsApp<input
+          >Código de WhatsApp<input
             id="senha"
-            placeholder="Digite os 6 números"
+            placeholder="Escribe los 6 números"
             inputmode="numeric"
             autocomplete="one-time-code"
             maxlength="6"
@@ -948,8 +948,8 @@
         <p id="codigoCadastroInfo" class="access-code-note" hidden></p>
         </div>
         <div class="access-code-box termo-cadastro">
-          <label class="termo-check"><input id="aceiteTermo" type="checkbox" /> <span>Li e aceito o <strong>Termo do Motoboy Parceiro</strong>: sou autônomo, faço meu horário e não aceito corrida ou entrega por fora nem passo meu contato pessoal a clientes ou lojas do app.</span></label>
-          <button id="lerTermo" class="secondary" type="button">Ler o termo</button>
+          <label class="termo-check"><input id="aceiteTermo" type="checkbox" /> <span>Leí y acepto el <strong>Término del Conductor Socio</strong>: soy autónomo, hago mi horario y no acepto viajes ni entregas por fuera ni paso mi contacto personal a clientes o tiendas de la app.</span></label>
+          <button id="lerTermo" class="secondary" type="button">Leer el término</button>
         </div>
         <button id="entrar" type="button">
           Receber código no WhatsApp
@@ -957,29 +957,26 @@
         <button class="secondary" type="button" data-step-back="2">Voltar</button>
         </div>
         <div id="grupoCadastro" class="access-code-box" hidden>
-          <p class="access-code-note"><strong>✅ Cadastro enviado!</strong> 👥 Último passo: entre no grupo dos motoboys da sua cidade. O dono só libera quem está no grupo, e é por lá que ele chama quando sobra corrida.</p>
+          <p class="access-code-note"><strong>✅ ¡Registro enviado!</strong> 👥 Último paso: entra al grupo de los conductores de tu ciudad. El dueño solo libera a quien está en el grupo, y es por ahí que te llama cuando sobra un viaje.</p>
           <div id="gruposCidade" class="grupos-cidade">
-            <button type="button" class="ok" data-grupo-cidade="conchal">Grupo de Conchal</button>
-            <button type="button" class="ok" data-grupo-cidade="aguai">Grupo de Aguaí</button>
-            <button type="button" class="ok" data-grupo-cidade="engenheiro_coelho">Grupo de Engenheiro Coelho</button>
-            <button type="button" class="ok" data-grupo-cidade="araras">Grupo de Araras</button>
+            <button type="button" class="ok" data-grupo-cidade="conchal">Grupo de Cozumel</button>
           </div>
-          <p class="access-code-note">Depois que o dono liberar, é só abrir o app: ele entra sozinho.</p>
+          <p class="access-code-note">Después de que el dueño libere, solo abre la app: entra sola.</p>
         </div>
         <details id="quickLogin" class="status quick-login quick-login-green">
-          <summary>Já sou cadastrado</summary>
+          <summary>Ya estoy registrado</summary>
           <div class="quick-login-fields">
             <label
               >CPF<input
                 id="loginCpf"
-                placeholder="Digite seu CPF"
+                placeholder="Escribe tu CPF"
                 inputmode="numeric"
                 maxlength="14"
             /></label>
             <label id="loginSenhaCampo" hidden
-              >Código do WhatsApp<input
+              >Código de WhatsApp<input
                 id="loginSenha"
-                placeholder="Digite os 6 números"
+                placeholder="Escribe los 6 números"
                 inputmode="numeric"
                 autocomplete="one-time-code"
                 maxlength="6"
@@ -991,48 +988,48 @@
           </div>
         </details>
         <button id="btn-instalar" class="secondary" type="button">
-          Salvar app no celular
+          Guardar app en el celular
         </button>
         <button id="limpar-dados" class="secondary" type="button">
-          Limpar dados salvos
+          Limpiar datos guardados
         </button>
         <p class="muted">
-          Já é cadastrado? Entre só com o CPF: o código chega no WhatsApp do seu
-          cadastro e o app fica conectado neste celular.
+          ¿Ya estás registrado? Entra solo con el CPF: el código llega al WhatsApp de tu
+          registro y la app queda conectada en este celular.
         </p>
         <p class="muted">
-          Regras obrigatorias: primeiro clique em Aceitar corrida. Depois va em
-          Minhas corridas e clique em Avisar cliente e iniciar corrida com GPS. So
-          depois disso inicie a corrida. Nao pegue corrida por fora, nao cobre
-          Pix antes do aviso oficial e informe motivo real se cancelar. Golpe,
-          mentira ou tentativa de burlar o app pode causar bloqueio permanente.
+          Reglas obligatorias: primero toca en Aceptar viaje. Después ve a
+          Mis viajes y toca en Avisar al cliente e iniciar viaje con GPS. Solo
+          después de eso inicia el viaje. No tomes viajes por fuera, no cobres
+          por transferencia antes del aviso oficial e informa el motivo real si cancelas. Fraude,
+          mentira o intento de burlar la app puede causar bloqueo permanente.
         </p>
       </section>
       <section id="painel" class="hidden grid">
         <section id="motoHome" class="mjhome" data-estado="indisponivel" aria-label="Início"></section>
-        <section id="telaServicos" class="servicos-head" aria-label="Serviços">
-          <div class="servicos-title"><h2>Serviços</h2><p>Chamadas abertas e serviços que você aceitou</p></div>
+        <section id="telaServicos" class="servicos-head" aria-label="Servicios">
+          <div class="servicos-title"><h2>Servicios</h2><p>Viajes abiertos y servicios que aceptaste</p></div>
           <div class="servicos-seg" role="tablist">
-            <button type="button" data-servicos-escopo="abertas">Abertas<span data-servicos-conta hidden></span></button>
-            <button type="button" data-servicos-escopo="andamento">Em andamento</button>
+            <button type="button" data-servicos-escopo="abertas">Abiertos<span data-servicos-conta hidden></span></button>
+            <button type="button" data-servicos-escopo="andamento">En curso</button>
           </div>
           <div class="servicos-chips">
-            <button type="button" data-servicos-tipo="corridas">🏍️ Corridas</button>
+            <button type="button" data-servicos-tipo="corridas">🏍️ Viajes</button>
             <button type="button" data-servicos-tipo="entregas">📦 Entregas</button>
           </div>
         </section>
         <div class="abas-legado" hidden>
-        <div class="driver-home-title"><h2>Seu trabalho</h2><span>Atualização automática</span></div>
+        <div class="driver-home-title"><h2>Tu trabajo</h2><span>Actualización automática</span></div>
         <div class="driver-service-grid">
-        <div class="driver-service-group"><p>Corridas de mototáxi</p>
+        <div class="driver-service-group"><p>Viajes de moto taxi</p>
         <div class="tabs">
-          <button id="aba-pendentes" type="button">Corridas pendentes</button
+          <button id="aba-pendentes" type="button">Viajes pendientes</button
           ><button id="aba-minhas" class="secondary" type="button">
-            Minhas corridas
+            Mis viajes
           </button>
         </div>
         </div>
-        <div class="driver-service-group"><p>Entregas para comércios</p>
+        <div class="driver-service-group"><p>Entregas para comercios</p>
         <div class="tabs">
           <button id="aba-entregas" class="secondary" type="button">
             Entregas pendentes</button
@@ -1042,47 +1039,44 @@
         </div>
         </div>
         </div>
-        <button id="aba-ganhos" class="secondary earnings-entry" type="button">Ver meus ganhos</button>
+        <button id="aba-ganhos" class="secondary earnings-entry" type="button">Ver mis ganancias</button>
         </div>
         <div id="lista" class="grid"></div>
         <section id="telaPerfil" class="grid">
-        <div class="driver-home-title"><h2>Perfil e conta</h2></div>
+        <div class="driver-home-title"><h2>Perfil y cuenta</h2></div>
         <div id="perfilMotoboy" class="card"></div>
         <div class="status driver-rule">
-          Ordem certa: aceite somente o servico que voce vai fazer. Corrida e
-          entrega ficam separadas. Corrida nao avisada ou entrega aceita e
-          abandonada pode causar bloqueio.
+          Orden correcto: acepta solo el servicio que vas a hacer. Viaje y
+          entrega quedan separados. Viaje no avisado o entrega aceptada y
+          abandonada puede causar bloqueo.
         </div>
         <div class="driver-tools">
         <button id="btn-mp" class="secondary" type="button">
-          Conectar Mercado Pago para receber ate 80%</button
+          Conectar Mercado Pago para recibir hasta 80%</button
         ><button id="btn-push" class="secondary" type="button" aria-expanded="false" aria-controls="gruposTelegram">
-          Entrar no grupo de avisos no Telegram</button
+          Entrar al grupo de avisos en Telegram</button
         ><div id="gruposTelegram" class="grupos-cidade" hidden>
-          <p class="access-code-note">Escolha o grupo da sua cidade:</p>
-          <button type="button" class="secondary" data-telegram-cidade="conchal">Conchal</button>
-          <button type="button" class="secondary" data-telegram-cidade="aguai">Aguaí</button>
-          <button type="button" class="secondary" data-telegram-cidade="engenheiro_coelho">Engenheiro Coelho</button>
-          <button type="button" class="secondary" data-telegram-cidade="araras">Araras</button>
+          <p class="access-code-note">Elige el grupo de tu ciudad:</p>
+          <button type="button" class="secondary" data-telegram-cidade="conchal">Cozumel</button>
         </div
         ><button id="btn-push-device" class="secondary" type="button">
-          Ativar notificacoes neste aparelho</button
+          Activar notificaciones en este dispositivo</button
         ><button id="sair-conta" class="secondary" type="button">
-          Sair da conta
+          Salir de la cuenta
         </button><button id="excluir-conta" class="secondary" type="button">
-          Excluir minha conta
+          Eliminar mi cuenta
         </button>
         </div>
         <p id="dicaAvisos" class="muted">
-          Para nao perder chamada, ative o Telegram particular (cartao Avisos de
-          chamada acima) e a notificacao do aparelho. O grupo do Telegram continua
-          valendo como reforco. Se uma falhar, a outra te ajuda a ver o servico a tempo.
+          Para no perder un viaje, activa el Telegram particular (tarjeta Avisos de
+          viaje arriba) y la notificación del dispositivo. El grupo de Telegram sigue
+          valiendo como refuerzo. Si una falla, la otra te ayuda a ver el servicio a tiempo.
         </p>
         </section>
-        <nav class="driver-bottom-nav" aria-label="Navegação principal">
-          <button id="nav-inicio" class="active" type="button">Início</button>
-          <button id="nav-servicos" type="button">Serviços</button>
-          <button id="nav-ganhos" type="button">Ganhos</button>
+        <nav class="driver-bottom-nav" aria-label="Navegación principal">
+          <button id="nav-inicio" class="active" type="button">Inicio</button>
+          <button id="nav-servicos" type="button">Servicios</button>
+          <button id="nav-ganhos" type="button">Ganancias</button>
           <button id="nav-perfil" type="button">Perfil</button>
         </nav>
       </section>
@@ -1105,9 +1099,9 @@
           araras: false,
         },
         cidadesCarregadasCpf = "";
-      // A cidade vem do GPS: so uma fica verde e o motoboy recebe servicos so dela.
+      // La ciudad viene del GPS: solo una queda verde y el conductor recibe servicios solo de ella.
       let cidadeGpsLabel = "";
-      const NOMES_CIDADES = { conchal: "Conchal", aguai: "Aguaí", engenheiro_coelho: "Eng. Coelho", araras: "Araras" };
+      const NOMES_CIDADES = { conchal: "Cozumel", aguai: "Cozumel", engenheiro_coelho: "Cozumel", araras: "Cozumel" };
       const CIDADES_FORA = { conchal: false, aguai: false, engenheiro_coelho: false, araras: false };
       function normalizarCidadesAtivas(value) {
         const cidades = {
@@ -1116,14 +1110,14 @@
           engenheiro_coelho: value?.engenheiro_coelho === true,
           araras: value?.araras === true,
         };
-        // Sem informacao do servidor: Conchal. Tudo falso vindo do servidor = fora da area (ex.: Limeira).
+        // Sin información del servidor: Cozumel. Todo falso viniendo del servidor = fuera de la zona.
         if (!value || typeof value !== "object") cidades.conchal = true;
         return cidades;
       }
       function nomesCidadesAtivas() {
-        const nomes = Object.keys(NOMES_CIDADES).filter((cidade) => cidadesAtivas[cidade]).map((cidade) => NOMES_CIDADES[cidade]).join(", ");
-        // GPS fora de Conchal, Aguai, Eng. Coelho e Araras (ex.: Limeira): nao recebe chamadas.
-        return nomes || "Fora da área atendida";
+        const nomes = [...new Set(Object.keys(NOMES_CIDADES).filter((cidade) => cidadesAtivas[cidade]).map((cidade) => NOMES_CIDADES[cidade]))].join(", ");
+        // GPS fuera de Cozumel: no recibe viajes.
+        return nomes || "Fuera de la zona atendida";
       }
       function montarSeletorCidades() {
         if (document.getElementById("cidadeCorridas")) return;
@@ -1131,25 +1125,16 @@
         if (!perfil) return;
         perfil.insertAdjacentHTML(
           "afterend",
-          '<div id="cidadeCorridas" class="city-selector"><div class="city-selector-head"><strong>Sua cidade pelo GPS</strong><span id="cidadeGpsInfo">Fique Disponível para confirmar</span></div><div class="city-options"><label class="city-option"><span>Conchal</span><input id="cidade-conchal" type="checkbox" disabled><span class="city-switch" aria-hidden="true"></span></label><label class="city-option"><span>Aguaí</span><input id="cidade-aguai" type="checkbox" disabled><span class="city-switch" aria-hidden="true"></span></label><label class="city-option"><span>Eng. Coelho</span><input id="cidade-engenheiro-coelho" type="checkbox" disabled><span class="city-switch" aria-hidden="true"></span></label><label class="city-option"><span>Araras</span><input id="cidade-araras" type="checkbox" disabled><span class="city-switch" aria-hidden="true"></span></label></div></div>',
+          '<div id="cidadeCorridas" class="city-selector"><div class="city-selector-head"><strong>Tu ciudad por el GPS</strong><span id="cidadeGpsInfo">Ponte Disponible para confirmar</span></div><div class="city-options"><label class="city-option"><span>Cozumel</span><input id="cidade-conchal" type="checkbox" disabled><span class="city-switch" aria-hidden="true"></span></label></div></div>',
         );
         renderCidadesAtivas();
       }
       function renderCidadesAtivas() {
         montarSeletorCidades();
         const conchal = document.getElementById("cidade-conchal"),
-          aguai = document.getElementById("cidade-aguai"),
-          engenheiroCoelho = document.getElementById(
-            "cidade-engenheiro-coelho",
-          ),
           info = document.getElementById("cidadeGpsInfo");
         if (conchal) conchal.checked = !!cidadesAtivas.conchal;
-        if (aguai) aguai.checked = !!cidadesAtivas.aguai;
-        if (engenheiroCoelho)
-          engenheiroCoelho.checked = !!cidadesAtivas.engenheiro_coelho;
-        const araras = document.getElementById("cidade-araras");
-        if (araras) araras.checked = !!cidadesAtivas.araras;
-        if (info) info.textContent = cidadeGpsLabel ? `Você está em ${nomesCidadesAtivas()}` : "Fique Disponível para confirmar";
+        if (info) info.textContent = cidadeGpsLabel ? `Estás en ${nomesCidadesAtivas()}` : "Ponte Disponible para confirmar";
         window.MotoHome?.atualizar();
       }
       function posicaoAtual() {
@@ -1158,7 +1143,7 @@
           navigator.geolocation.getCurrentPosition((p) => resolve(p.coords), reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
         });
       }
-      // Pede o GPS, o servidor diz a cidade e passa a mandar so servicos dela.
+      // Pide el GPS, el servidor dice la ciudad y pasa a mandar solo servicios de ella.
       async function confirmarCidadePeloGps({ silencioso = false } = {}) {
         let coords;
         try {
@@ -1166,8 +1151,8 @@
         } catch (e) {
           if (!silencioso)
             alert(e?.code === 1
-              ? "Para ficar Disponível, permita o uso da sua localização. No celular: Configurações > Apps > MotoJá > Permissões > Localização > Permitir."
-              : "Não consegui pegar a sua localização. Ligue o GPS do celular e tente de novo.");
+              ? "Para ponerte Disponible, permite el uso de tu ubicación. En el celular: Configuración > Apps > PochiDrivers > Permisos > Ubicación > Permitir."
+              : "No pude tomar tu ubicación. Enciende el GPS del celular e inténtalo de nuevo.");
           return false;
         }
         try {
@@ -1178,21 +1163,21 @@
           });
           const d = await r.json().catch(() => ({}));
           if (!r.ok && d.error === "fora_da_area") {
-            // Saiu da area atendida: para de mostrar e aceitar chamadas da cidade antiga.
+            // Salió de la zona atendida: deja de mostrar y aceptar viajes de la ciudad anterior.
             const mudou = Object.values(cidadesAtivas).some(Boolean);
             cidadesAtivas = { ...CIDADES_FORA };
-            cidadeGpsLabel = "Fora da área atendida";
+            cidadeGpsLabel = "Fuera de la zona atendida";
             cidadesCarregadasCpf = motoboyCpf;
             renderCidadesAtivas();
             if (mudou) {
               limparCache();
               ouvir(true);
             }
-            if (!silencioso || mudou) alert(d.message || "Você está fora da área atendida.");
+            if (!silencioso || mudou) alert(d.message || "Estás fuera de la zona atendida.");
             return false;
           }
           if (!r.ok) {
-            if (!silencioso) alert(d.message || "Não consegui confirmar a sua cidade. Tente de novo.");
+            if (!silencioso) alert(d.message || "No pude confirmar tu ciudad. Inténtalo de nuevo.");
             return false;
           }
           const proximas = normalizarCidadesAtivas(d.cidadesAtivas),
@@ -1207,12 +1192,12 @@
           }
           return true;
         } catch (e) {
-          if (!silencioso) alert("Sem conexão para confirmar a sua cidade. Tente de novo.");
+          if (!silencioso) alert("Sin conexión para confirmar tu ciudad. Inténtalo de nuevo.");
           return false;
         }
       }
-      // Enquanto Disponivel, confere a cidade de novo: se ele mudou de cidade, troca sozinho.
-      // Fora da area confere a cada 2 min (as chamadas voltam logo que ele volta); dentro, a cada 5.
+      // Mientras esté Disponible, revisa la ciudad de nuevo: si cambió de ciudad, cambia solo.
+      // Fuera de la zona revisa cada 2 min (los viajes vuelven en cuanto regresa); dentro, cada 5.
       let cidadeConferidaEm = Date.now();
       setInterval(() => {
         if (!motoboyCpf || !window.MotojaDriverAvailability?.canReceive()) return;
@@ -1237,7 +1222,7 @@
           const d = await r.json().catch(() => ({}));
           if (!r.ok)
             throw new Error(
-              d.message || d.error || "Nao consegui carregar as cidades.",
+              d.message || d.error || "No pude cargar las ciudades.",
             );
           cidadesAtivas = normalizarCidadesAtivas(d.cidadesAtivas);
           cidadesCarregadasCpf = motoboyCpf;
@@ -1312,14 +1297,14 @@
         const b = document.getElementById("boot");
         if (b) b.classList.add("hide");
       }
-      // Ja fez login neste celular: a tela de carregamento fica ate o painel abrir, sem
-      // mostrar o cadastro no meio (o servidor pode demorar alguns segundos para acordar).
+      // Ya inició sesión en este celular: la pantalla de carga queda hasta que el panel abre, sin
+      // mostrar el registro en medio (el servidor puede tardar algunos segundos en despertar).
       function prepararBootEntrando() {
         window.__motojaEntrandoAuto = true;
         const texto = document.querySelector("#boot .boot-text");
-        if (texto) texto.textContent = "Entrando no seu painel...";
+        if (texto) texto.textContent = "Entrando a tu panel...";
         setTimeout(() => {
-          if (window.__motojaEntrandoAuto && texto) texto.textContent = "Conectando ao servidor, só mais um instante...";
+          if (window.__motojaEntrandoAuto && texto) texto.textContent = "Conectando al servidor, solo un instante más...";
         }, 8000);
         setTimeout(() => {
           const card = document.querySelector("#boot .boot-card");
@@ -1329,7 +1314,7 @@
           botao.dataset.bootOutra = "1";
           botao.className = "secondary";
           botao.style.marginTop = "14px";
-          botao.textContent = "Entrar com outra conta";
+          botao.textContent = "Entrar con otra cuenta";
           botao.onclick = ocultarBoot;
           card.appendChild(botao);
         }, 25000);
@@ -1361,13 +1346,11 @@
       document.querySelectorAll("[data-step-back]").forEach((botao) => {
         botao.addEventListener("click", () => mostrarEtapaCadastro(botao.dataset.stepBack));
       });
-      // Cada cidade tem o seu grupo oficial de motoboys, onde o codigo de acesso e passado.
-      // Cidade sem link ainda aparece como "em breve".
+      // Cada ciudad tiene su grupo oficial de conductores, donde se pasa el código de acceso.
+      // Solo Cozumel. TODO: enlace real del grupo de WhatsApp de Cozumel (se reutiliza
+      // por ahora el enlace del grupo de Conchal; cambiarlo cuando el dueño lo cree).
       const GRUPOS_MOTOBOY_CIDADE = {
         conchal: "https://chat.whatsapp.com/HNDcqL2PZEl3KScGrhnigd",
-        aguai: "https://chat.whatsapp.com/J158HwE8CqTBxl2sED0p9h",
-        engenheiro_coelho: "https://chat.whatsapp.com/CSWASGndxeDGNzulpsks2Y",
-        araras: "https://chat.whatsapp.com/CMtx4ftpfuHGYE1JuME2oX",
       };
       const btnGrupoCidade = document.getElementById("btnGrupoCidade"),
         gruposCidade = document.getElementById("gruposCidade");
@@ -1414,12 +1397,12 @@
         }
         const msg =
           ultimo?.name === "AbortError"
-            ? "O servidor demorou para responder. Tente de novo em alguns segundos."
-            : `Nao consegui conectar no servidor agora (${ultimo?.message || "sem resposta"}). Confira a internet e tente novamente.`;
+            ? "El servidor tardó en responder. Inténtalo de nuevo en algunos segundos."
+            : `No pude conectar con el servidor ahora (${ultimo?.message || "sin respuesta"}). Revisa el internet e inténtalo de nuevo.`;
         throw new Error(msg);
       }
-      // Tela cheia estilo app de motorista (motoboy-nav.js): oferta com mapa e
-      // distancia antes de aceitar, e GPS + avisar cliente depois do aceite.
+      // Pantalla completa estilo app de conductor (motoboy-nav.js): oferta con mapa y
+      // distancia antes de aceptar, y GPS + avisar al cliente después de la aceptación.
       const NAV_ATIVA = "motoJaNavAtiva",
         ofertasRecusadas = new Set();
       let navRestaurada = false,
@@ -1431,9 +1414,9 @@
           return null;
         }
       }
-      // Espera pelo cliente no local de embarque (10 min) antes de poder cancelar.
+      // Espera por el cliente en el lugar de abordaje (10 min) antes de poder cancelar.
       const ESPERA_CLIENTE_MS = 10 * 60 * 1000,
-        MOTIVOS_ESPERA = ["Cliente não apareceu", "Cliente não responde no chat", "Endereço errado ou não encontrado", "Cliente desistiu da corrida", "Outro motivo"];
+        MOTIVOS_ESPERA = ["El cliente no apareció", "El cliente no responde en el chat", "Dirección equivocada o no encontrada", "El cliente desistió del viaje", "Otro motivo"];
       function chegadaLocal(id) {
         try { return Number(localStorage.getItem(`motoja:chegada:${id}`) || 0); } catch { return 0; }
       }
@@ -1445,11 +1428,11 @@
           const back = document.createElement("div");
           back.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center";
           back.innerHTML = `<div style="width:min(520px,100%);background:#11151f;color:#f3f5f8;border-radius:18px 18px 0 0;border:1px solid rgba(255,154,0,.35);padding:18px;display:grid;gap:10px;font-family:inherit">
-            <strong style="font-size:1.05rem">Por que você vai cancelar?</strong>
-            <span style="color:#9aa3b2;font-size:.82rem">O motivo vai para o dono da MotoJá e o cliente recebe um aviso.</span>
+            <strong style="font-size:1.05rem">¿Por qué vas a cancelar?</strong>
+            <span style="color:#9aa3b2;font-size:.82rem">El motivo va para el dueño de PochiDrivers y el cliente recibe un aviso.</span>
             ${MOTIVOS_ESPERA.map((m) => `<label style="display:flex;gap:10px;align-items:center;padding:11px 12px;border-radius:12px;background:#1a2030;border:1px solid #394150"><input type="radio" name="motivo-espera" value="${m}"> ${m}</label>`).join("")}
-            <textarea maxlength="300" placeholder="Conte o que aconteceu (obrigatório em Outro motivo)" style="min-height:64px;padding:10px;border-radius:12px;border:1px solid #394150;background:#0c0f16;color:#fff;font:inherit"></textarea>
-            <div style="display:flex;gap:8px"><button type="button" data-voltar class="secondary" style="flex:1">Voltar</button><button type="button" data-confirmar style="flex:1;background:#ff5252;color:#fff">Cancelar corrida</button></div>
+            <textarea maxlength="300" placeholder="Cuenta lo que pasó (obligatorio en Otro motivo)" style="min-height:64px;padding:10px;border-radius:12px;border:1px solid #394150;background:#0c0f16;color:#fff;font:inherit"></textarea>
+            <div style="display:flex;gap:8px"><button type="button" data-voltar class="secondary" style="flex:1">Volver</button><button type="button" data-confirmar style="flex:1;background:#ff5252;color:#fff">Cancelar viaje</button></div>
           </div>`;
           document.body.appendChild(back);
           const fim = (valor) => { back.remove(); resolve(valor); };
@@ -1457,16 +1440,16 @@
           back.querySelector("[data-confirmar]").onclick = () => {
             const motivo = back.querySelector('input[name="motivo-espera"]:checked')?.value || "";
             const detalhe = back.querySelector("textarea").value.trim();
-            if (!motivo) return alert("Escolha o motivo.");
-            if (motivo === "Outro motivo" && detalhe.length < 5) return alert("Escreva o motivo do cancelamento.");
+            if (!motivo) return alert("Elige el motivo.");
+            if (motivo === "Outro motivo" && detalhe.length < 5) return alert("Escribe el motivo de la cancelación.");
             fim({ motivo, detalhe });
           };
         });
       }
       async function cancelarPorEspera(c, chegouEm) {
         if (chegouEm && Date.now() < chegouEm + ESPERA_CLIENTE_MS) {
-          const ate = new Date(chegouEm + ESPERA_CLIENTE_MS).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-          throw new Error(`Espere o cliente até ${ate} (faltam ${Math.ceil((chegouEm + ESPERA_CLIENTE_MS - Date.now()) / 60000)} min). Depois disso você pode cancelar.`);
+          const ate = new Date(chegouEm + ESPERA_CLIENTE_MS).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+          throw new Error(`Espera al cliente hasta las ${ate} (faltan ${Math.ceil((chegouEm + ESPERA_CLIENTE_MS - Date.now()) / 60000)} min). Después de eso puedes cancelar.`);
         }
         const escolha = await escolherMotivoEspera();
         if (!escolha) return;
@@ -1476,12 +1459,12 @@
           body: JSON.stringify({ ...driverProof(), ...escolha }),
         });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.message || "Não consegui cancelar agora. Tente de novo.");
+        if (!r.ok) throw new Error(d.message || "No pude cancelar ahora. Inténtalo de nuevo.");
         salvarNavAtiva(null);
         window.MotoNav?.fechar();
         limparCache();
         atualizarTrabalho();
-        alert("Corrida cancelada. O cliente foi avisado e o motivo foi para o dono.");
+        alert("Viaje cancelado. El cliente fue avisado y el motivo fue para el dueño.");
       }
       function salvarNavAtiva(valor) {
         try {
@@ -1503,24 +1486,24 @@
       function pontosServico(c) {
         if (servicoEhEntrega(c))
           return {
-            coleta: pontoMapa(c.retiradaLat, c.retiradaLon, c.empresa ? `Coleta · ${c.empresa}` : "Coleta", c.retiradaEncontrada || c.retirada),
+            coleta: pontoMapa(c.retiradaLat, c.retiradaLon, c.empresa ? `Recolección · ${c.empresa}` : "Recolección", c.retiradaEncontrada || c.retirada),
             destino: pontoMapa(c.entregaLat, c.entregaLon, c.recebedor ? `Entrega · ${c.recebedor}` : "Entrega", c.entregaEncontrada || c.entrega),
           };
         return {
-          coleta: pontoMapa(c.origemLat, c.origemLon, c.origem || "Embarque", c.origemEncontrada && c.origemEncontrada !== c.origem ? c.origemEncontrada : ""),
+          coleta: pontoMapa(c.origemLat, c.origemLon, c.origem || "Abordaje", c.origemEncontrada && c.origemEncontrada !== c.origem ? c.origemEncontrada : ""),
           destino: pontoMapa(c.destinoLat, c.destinoLon, c.destino || "Destino", c.destinoEncontrado && c.destinoEncontrado !== c.destino ? c.destinoEncontrado : ""),
         };
       }
       function kmTexto(km) {
-        return Number(km) > 0 ? `${Number(km).toFixed(1).replace(".", ",")} km` : "-";
+        return Number(km) > 0 ? `${Number(km).toFixed(1)} km` : "-";
       }
-      // Fecha a notificacao do celular de uma chamada (ou de todas que ja sairam).
-      // Chamada que outro motoboy aceitou (ou que foi cancelada/expirou): some na hora da
-      // tela do mapa, da lista e das notificacoes, para ninguem tentar pegar a mesma.
+      // Cierra la notificación del celular de un viaje (o de todos los que ya salieron).
+      // Viaje que otro conductor aceptó (o que fue cancelado/expiró): desaparece en el momento de
+      // la pantalla del mapa, de la lista y de las notificaciones, para que nadie intente tomar el mismo.
       const aceitosPorMim = new Set(),
         aceitandoAgora = new Set();
       function removerOfertaEncerrada(id, aviso = "") {
-        // Quem esta aceitando (ou aceitou) nao perde a tela: o aviso "encerrada" e dele mesmo.
+        // Quien está aceptando (o aceptó) no pierde la pantalla: el aviso "terminada" es de él mismo.
         if (!id || aceitosPorMim.has(id) || aceitandoAgora.has(id)) return;
         ofertasRecusadas.add(id);
         fecharNotificacoesOferta((x) => x !== id);
@@ -1553,16 +1536,12 @@
           )
           .catch(() => {});
       }
-      // Dica de cidade para achar no mapa os enderecos digitados das notas.
+      // Pista de ciudad para encontrar en el mapa las direcciones escritas de las notas.
       function cidadeDasNotas(c) {
-        if (c.regiaoEntrega === "martinho_prado") return "Martinho Prado, Mogi Guaçu";
-        if (c.cidadeOperacao === "aguai") return "Aguaí";
-        if (c.cidadeOperacao === "engenheiro_coelho") return "Engenheiro Coelho";
-        if (c.cidadeOperacao === "araras") return "Araras";
-        return "Conchal";
+        return "Cozumel, Quintana Roo";
       }
-      // Para o motoboy so aparece o que ele ganha (o valor cobrado do cliente fica no app do
-      // cliente/empresa e no painel do dono). Na oferta, no lugar do total, o tempo de viagem.
+      // Para el conductor solo aparece lo que él gana (el valor cobrado al cliente queda en la app del
+      // cliente/empresa y en el panel del dueño). En la oferta, en lugar del total, el tiempo de viaje.
       function minutosViagem(km) {
         const n = Number(km);
         return n > 0 ? `${Math.max(1, Math.round((n / 28) * 60))} min` : "-";
@@ -1581,24 +1560,24 @@
           pontos.destino = {
             lat: 0,
             lon: 0,
-            titulo: `${paradas} ${paradas > 1 ? "entregas" : "entrega"} · endereços nas notas impressas`,
-            detalhe: "Depois de retirar, você adiciona os endereços no mapa.",
+            titulo: `${paradas} ${paradas > 1 ? "entregas" : "entrega"} · direcciones en las notas impresas`,
+            detalhe: "Después de recoger, agregas las direcciones en el mapa.",
           };
-        // Entrega avulsa (cliente enviando algo pelo app de mototaxi): aparece como ENTREGA,
-        // para o motoboy levar a bag e nao o capacete do passageiro.
+        // Entrega por encargo (cliente enviando algo por la app de moto taxi): aparece como ENTREGA,
+        // para que el conductor lleve la mochila y no el casco del pasajero.
         const avulsa = !entrega && entregaAvulsa(c);
         window.MotoNav.abrirOferta({
           id: c.id,
           backend: CONFIG.backend,
           tipo: entrega || avulsa ? "entrega" : "corrida",
           tag: entrega
-            ? `📦 MotoJá Entrega${loteNota ? " · Lote" : c.tipoEntrega && c.tipoEntrega.length <= 14 ? ` · ${c.tipoEntrega}` : ""} · ${cidade}`
+            ? `📦 PochiDrivers Entrega${loteNota ? " · Lote" : c.tipoEntrega && c.tipoEntrega.length <= 14 ? ` · ${c.tipoEntrega}` : ""} · ${cidade}`
             : avulsa
-              ? `📦 ENTREGA AVULSA · ${cidade} · leve a bag 🎒`
-              : `🏍️ MotoJá Corrida · ${cidade}`,
-          topo: "Online",
+              ? `📦 ENTREGA POR ENCARGO · ${cidade} · lleva la mochila 🎒`
+              : `🏍️ PochiDrivers Viaje · ${cidade}`,
+          topo: "En línea",
           ganhoTexto: moeda(ganhoMotoboy(c.valor, c)),
-          ganhoLegenda: "você recebe",
+          ganhoLegenda: "tú recibes",
           kmViagemTexto: kmTexto(c.km),
           lote: loteNota ? { total: paradas } : null,
           meio: loteNota ? { valor: String(paradas), rotulo: paradas > 1 ? "entregas" : "entrega" } : null,
@@ -1606,18 +1585,18 @@
             ? { valor: moeda(ganhoMotoboy(c.valor, c) / Math.max(1, paradas)), rotulo: "por entrega" }
             : entrega
               ? { valor: String(paradas), rotulo: paradas > 1 ? "paradas" : "parada" }
-              : { valor: minutosViagem(c.km), rotulo: "de viagem" },
+              : { valor: minutosViagem(c.km), rotulo: "de viaje" },
           ...pontos,
           observacao: [
-            // Coleta numa cidade de fora: o valor ja conta a ida do motoboy ate la.
-            c.coletaFora?.cidade ? `🔁 Coleta em ${String(c.coletaFora.cidade).replace(/\b\w/g, (l) => l.toUpperCase())}: o valor já inclui sua ida até lá` : "",
+            // Recolección en una ciudad de fuera: el valor ya cuenta la ida del conductor hasta allá.
+            c.coletaFora?.cidade ? `🔁 Recolección en ${String(c.coletaFora.cidade).replace(/\b\w/g, (l) => l.toUpperCase())}: el valor ya incluye tu ida hasta allá` : "",
             avulsa
-              ? [`📦 Levar: ${c.itemEntrega || "encomenda"}`, c.nomeRecebedor ? `Para: ${c.nomeRecebedor}` : "", c.observacaoEntrega || c.observacao || ""].filter(Boolean).join(" · ")
+              ? [`📦 Llevar: ${c.itemEntrega || "paquete"}`, c.nomeRecebedor ? `Para: ${c.nomeRecebedor}` : "", c.observacaoEntrega || c.observacao || ""].filter(Boolean).join(" · ")
               : c.observacao || c.descricao || "",
           ].filter(Boolean).join(" · "),
           expiraEmMs: criadaMs ? criadaMs + tempoLimiteMs(c) : 0,
           duracaoMs: tempoLimiteMs(c),
-          textoAceitar: entrega ? "Aceitar entrega" : avulsa ? "Aceitar entrega avulsa" : "Aceitar corrida",
+          textoAceitar: entrega ? "Aceptar entrega" : avulsa ? "Aceptar entrega por encargo" : "Aceptar viaje",
           alarme,
           onRecusar: () => ofertasRecusadas.add(c.id),
           onExpirar: () => {
@@ -1647,7 +1626,7 @@
         return c.clienteAvisadoEm && salva?.id === c.id && salva.etapa === "levar" ? "levar" : "buscar";
       }
       // As acoes da tela de GPS tocam o botao correspondente do card, para
-      // seguir exatamente as regras de cada servico (codigo da entrega avulsa,
+      // seguir exactamente las reglas de cada servicio (código de la entrega por encargo,
       // confirmacao da loja, lote de notas, conclusao pela empresa...).
       function botaoDoCard(seletor) {
         return document.querySelector(`#lista ${seletor}`);
@@ -1662,8 +1641,8 @@
         return btn;
       }
       // Retirada pela tela do mapa: o card confirma no servidor (motoboy-tracking.js) e o
-      // mapa passa na hora para "Entregar pedido". Se a retirada ja tinha sido confirmada
-      // (botao do card "Pedido retirado"), so avanca, sem mostrar isso como erro.
+      // el mapa pasa en el momento a "Entregar pedido". Si la recolección ya había sido confirmada
+      // (botón de la tarjeta "Pedido recogido"), solo avanza, sin mostrar esto como error.
       function confirmarRetiradaPeloMapa(c) {
         const seletor = `[data-confirmar-retirada="${c.id}"]`;
         const jaRetirado = () => {
@@ -1690,14 +1669,14 @@
             .find((j) => j.id === c.id) || c
         );
       }
-      // Tela para digitar o codigo de 4 numeros da entrega avulsa (no lugar do prompt do
+      // Pantalla para escribir el código de 4 números de la entrega por encargo (en lugar del prompt del
       // navegador, que dentro do app instalado as vezes nem aparece). enviar(codigo) finaliza
       // no servidor; erro (codigo errado, pagamento pendente) aparece na propria tela.
       let codigoEntregaDialogo = null;
       function pedirCodigoEntrega(job, enviar, textos = {}) {
         if (codigoEntregaDialogo) {
           if (codigoEntregaDialogo.id !== job.id)
-            return Promise.reject(new Error("Conclua ou feche o código da outra entrega primeiro."));
+            return Promise.reject(new Error("Concluye o cierra el código de la otra entrega primero."));
           codigoEntregaDialogo.campo.focus({ preventScroll: true });
           return codigoEntregaDialogo.promise;
         }
@@ -1709,13 +1688,13 @@
           back.style.cssText = "position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box;padding-top:max(12px,env(safe-area-inset-top))";
           back.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${escSeguro(textos.titulo || "Código de entrega")}" style="width:min(480px,100%);max-height:100%;overflow-y:auto;box-sizing:border-box;background:#11151f;color:#f3f5f8;border-radius:20px 20px 0 0;border:1px solid rgba(255,154,0,.4);padding:20px 18px 24px;display:grid;gap:12px;font-family:inherit;text-align:center">
             <div style="font-size:2rem">${textos.icone || "📦"}</div>
-            <strong style="font-size:1.15rem">${escSeguro(textos.titulo || "Digite o código de entrega")}</strong>
-            <span style="color:#aeb4c3;font-size:.9rem;line-height:1.35">${escSeguro(textos.ajuda || `Peça os 4 números para ${job.nomeRecebedor || "quem recebeu a encomenda"}. Só entregue com o código certo.`)}</span>
+            <strong style="font-size:1.15rem">${escSeguro(textos.titulo || "Escribe el código de entrega")}</strong>
+            <span style="color:#aeb4c3;font-size:.9rem;line-height:1.35">${escSeguro(textos.ajuda || `Pide los 4 números a ${job.nomeRecebedor || "quien recibió el paquete"}. Solo entrega con el código correcto.`)}</span>
             <input data-codigo inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="4" placeholder="0000" style="box-sizing:border-box;width:100%;text-align:center;font:inherit;font-weight:900;font-size:2.4rem;letter-spacing:.5em;padding:12px 0 12px .5em;border-radius:14px;border:2px solid #ff9a00;background:#0c0f16;color:#fff">
             <p data-erro hidden style="margin:0;padding:10px 12px;border-radius:12px;background:rgba(255,82,82,.14);color:#ffb3ad;font-size:.88rem;line-height:1.35"></p>
-            <button type="button" data-confirmar style="padding:14px;border-radius:14px;border:0;background:#25d366;color:#05200f;font:inherit;font-weight:900;font-size:1.05rem">Confirmar e finalizar</button>
-            <button type="button" data-dinheiro hidden style="padding:13px;border-radius:14px;border:1px solid rgba(255,154,0,.6);background:#1a1f2c;color:#ffd39a;font:inherit;font-weight:900">💵 Cliente pagou em dinheiro</button>
-            <button type="button" data-voltar style="padding:10px;border:0;background:none;color:#aeb4c3;font:inherit;font-weight:800">Voltar</button>
+            <button type="button" data-confirmar style="padding:14px;border-radius:14px;border:0;background:#25d366;color:#05200f;font:inherit;font-weight:900;font-size:1.05rem">Confirmar y terminar</button>
+            <button type="button" data-dinheiro hidden style="padding:13px;border-radius:14px;border:1px solid rgba(255,154,0,.6);background:#1a1f2c;color:#ffd39a;font:inherit;font-weight:900">💵 El cliente pagó en efectivo</button>
+            <button type="button" data-voltar style="padding:10px;border:0;background:none;color:#aeb4c3;font:inherit;font-weight:800">Volver</button>
           </div>`;
           document.body.appendChild(back);
           const campo = back.querySelector("[data-codigo]");
@@ -1731,31 +1710,31 @@
           back.querySelector("[data-voltar]").onclick = () => fim(null);
           confirmar.onclick = async () => {
             const codigo = campo.value.replace(/\D/g, "");
-            if (codigo.length !== 4) { erro.textContent = "O código tem 4 números."; erro.hidden = false; campo.focus(); return; }
+            if (codigo.length !== 4) { erro.textContent = "El código tiene 4 números."; erro.hidden = false; campo.focus(); return; }
             confirmar.disabled = true;
-            confirmar.textContent = "Conferindo...";
+            confirmar.textContent = "Revisando...";
             try {
               fim(await enviar(codigo));
             } catch (e) {
-              erro.textContent = e.message || "Não consegui finalizar agora. Tente de novo.";
+              erro.textContent = e.message || "No pude terminar ahora. Inténtalo de nuevo.";
               erro.hidden = false;
               confirmar.disabled = false;
-              confirmar.textContent = "Confirmar e finalizar";
-              // Codigo certo e pagamento pendente: se pagou em dinheiro, avisa o suporte.
+              confirmar.textContent = "Confirmar y terminar";
+              // Código correcto y pago pendiente: si pagó en efectivo, avisa a soporte.
               back.querySelector("[data-dinheiro]").hidden = e.code !== "pagamento_ainda_nao_aprovado";
             }
           };
           back.querySelector("[data-dinheiro]").onclick = async (ev) => {
             const botao = ev.currentTarget;
             botao.disabled = true;
-            botao.textContent = "Finalizando...";
+            botao.textContent = "Terminando...";
             try {
               fim(await avisarPagamentoDinheiro(job.id, campo.value.replace(/\D/g, "")));
             } catch (e) {
               erro.textContent = e.message;
               erro.hidden = false;
               botao.disabled = false;
-              botao.textContent = "💵 Cliente pagou em dinheiro";
+              botao.textContent = "💵 El cliente pagó en efectivo";
             }
           };
           // No mesmo toque: o WebView pode bloquear o teclado se o foco vier de um timer.
@@ -1763,8 +1742,8 @@
         });
         return dialogo.promise;
       }
-      // Cliente pagou em dinheiro (ou Pix direto): a corrida finaliza na hora e a taxa do app
-      // fica no saldo do motoboy, descontada da proxima corrida paga pelo app (igual a 99).
+      // El cliente pagó en efectivo (o transferencia directa): el viaje termina en el momento y la comisión de la app
+      // queda en el saldo del conductor, descontada del próximo viaje pagado por la app (igual que 99).
       async function avisarPagamentoDinheiro(rideId, codigoEntrega = "") {
         const r = await fetch(`${CONFIG.backend}/api/rides/${encodeURIComponent(rideId)}/cash-reported`, {
           method: "POST",
@@ -1772,7 +1751,7 @@
           body: JSON.stringify({ ...driverProof(), codigoEntrega }),
         });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.message || "Não consegui finalizar agora. Tente de novo.");
+        if (!r.ok) throw new Error(d.message || "No pude terminar ahora. Inténtalo de nuevo.");
         return { ...d, aguardandoDono: !d.finalizada };
       }
       function perguntarDinheiro(job) {
@@ -1781,11 +1760,11 @@
           back.style.cssText = "position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center";
           back.innerHTML = `<div role="dialog" aria-modal="true" style="width:min(480px,100%);background:#11151f;color:#f3f5f8;border-radius:20px 20px 0 0;border:1px solid rgba(255,154,0,.4);padding:20px 18px 24px;display:grid;gap:12px;font-family:inherit;text-align:center">
             <div style="font-size:2rem">💳</div>
-            <strong style="font-size:1.1rem">Pagamento ainda não aprovado no app</strong>
-            <span style="color:#aeb4c3;font-size:.9rem;line-height:1.4">Se ${escSeguro(job.nome || "o cliente")} vai pagar pelo link ou cartão, espere aprovar e toque em Finalizar de novo. Se ele pagou em <b>dinheiro</b> (ou Pix direto para você), toque abaixo: a corrida finaliza na hora e a taxa do app fica no seu saldo, descontada da próxima corrida paga pelo app.</span>
+            <strong style="font-size:1.1rem">Pago aún no aprobado en la app</strong>
+            <span style="color:#aeb4c3;font-size:.9rem;line-height:1.4">Si ${escSeguro(job.nome || "el cliente")} va a pagar por el enlace o con tarjeta, espera a que se apruebe y toca en Terminar de nuevo. Si pagó en <b>efectivo</b> (o transferencia directa a ti), toca abajo: el viaje termina en el momento y la comisión de la app queda en tu saldo, descontada del próximo viaje pagado por la app.</span>
             <p data-erro hidden style="margin:0;padding:10px 12px;border-radius:12px;background:rgba(255,82,82,.14);color:#ffb3ad;font-size:.88rem"></p>
-            <button type="button" data-dinheiro style="padding:14px;border-radius:14px;border:0;background:#ff9a00;color:#140a00;font:inherit;font-weight:900;font-size:1.02rem">💵 Cliente pagou em dinheiro</button>
-            <button type="button" data-voltar style="padding:10px;border:0;background:none;color:#aeb4c3;font:inherit;font-weight:800">Voltar</button>
+            <button type="button" data-dinheiro style="padding:14px;border-radius:14px;border:0;background:#ff9a00;color:#140a00;font:inherit;font-weight:900;font-size:1.02rem">💵 El cliente pagó en efectivo</button>
+            <button type="button" data-voltar style="padding:10px;border:0;background:none;color:#aeb4c3;font:inherit;font-weight:800">Volver</button>
           </div>`;
           document.body.appendChild(back);
           const fim = (v) => { back.remove(); resolve(v); };
@@ -1793,7 +1772,7 @@
           back.querySelector("[data-dinheiro]").onclick = async (ev) => {
             const botao = ev.currentTarget;
             botao.disabled = true;
-            botao.textContent = "Finalizando...";
+            botao.textContent = "Terminando...";
             try {
               fim(await avisarPagamentoDinheiro(job.id));
             } catch (e) {
@@ -1801,7 +1780,7 @@
               erro.textContent = e.message;
               erro.hidden = false;
               botao.disabled = false;
-              botao.textContent = "💵 Cliente pagou em dinheiro";
+              botao.textContent = "💵 El cliente pagó en efectivo";
             }
           };
         });
@@ -1812,13 +1791,13 @@
           if (!btn) {
             limparCache();
             ouvir(true);
-            throw new Error("Atualizando a lista. Toque de novo em alguns segundos.");
+            throw new Error("Actualizando la lista. Toca de nuevo en algunos segundos.");
           }
-          if (btn.disabled) throw new Error(btn.textContent || "Acao indisponivel agora.");
+          if (btn.disabled) throw new Error(btn.textContent || "Acción no disponible ahora.");
           if (confirmacao && !confirm(confirmacao)) return;
           btn.click();
-          // Espera o card terminar: o botao some (lista recarregada), muda de
-          // texto (ex.: retirada confirmada) ou volta a ficar ativo (erro).
+          // Espera a que la tarjeta termine: el botón desaparece (lista recargada), cambia de
+          // texto (ej.: recolección confirmada) o vuelve a quedar activo (error).
           const textoClique = btn.textContent;
           const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
           const fim = Date.now() + 90000;
@@ -1826,7 +1805,7 @@
             await pausa(300);
           if (window.MotoNav.idAtual() !== c.id) return;
           if (btn.isConnected && !btn.disabled) {
-            // O card mostrou o erro; volta a tela de GPS ao estado anterior.
+            // La tarjeta mostró el error; vuelve la pantalla de GPS al estado anterior.
             abrirNavegacaoServico(jobAtualizado(c));
             return;
           }
@@ -1851,11 +1830,11 @@
             body: JSON.stringify({ ...driverProof(), codigoEntrega: codigo }),
           });
           const dados = await resposta.json().catch(() => ({}));
-          if (!resposta.ok) throw Object.assign(new Error(dados.message || "Não consegui finalizar pelo servidor."), { code: dados.error });
+          if (!resposta.ok) throw Object.assign(new Error(dados.message || "No pude terminar por el servidor."), { code: dados.error });
           return dados;
         });
       }
-      // Corrida de moto taxi: sem o GPS no destino, so finaliza com o codigo que o cliente ve no app.
+      // Viaje de moto taxi: sin el GPS en el destino, solo termina con el código que el cliente ve en la app.
       function confirmarCodigoChegada(job, motivo) {
         return pedirCodigoEntrega(job, async (codigo) => {
           const resposta = await fetch(`${CONFIG.backend}/api/rides/${encodeURIComponent(job.id)}/finish`, {
@@ -1864,16 +1843,16 @@
             body: JSON.stringify({ ...driverProof(), codigoChegada: codigo }),
           });
           const dados = await resposta.json().catch(() => ({}));
-          if (!resposta.ok) throw Object.assign(new Error(dados.message || "Não consegui finalizar pelo servidor."), { code: dados.error });
+          if (!resposta.ok) throw Object.assign(new Error(dados.message || "No pude terminar por el servidor."), { code: dados.error });
           return dados;
         }, {
           icone: "🏁",
-          titulo: "Código de chegada",
-          ajuda: motivo || "Peça ao cliente o código de chegada que aparece no app dele e digite aqui.",
+          titulo: "Código de llegada",
+          ajuda: motivo || "Pídele al cliente el código de llegada que aparece en su app y escríbelo aquí.",
         });
       }
       async function finalizarEntregaAvulsaNoMapa(c) {
-        // O GPS já tem a entrega: não espere o card nem a atualização da lista para pedir o código.
+        // El GPS ya tiene la entrega: no esperes a la tarjeta ni a la actualización de la lista para pedir el código.
         const job = jobAtualizado(c);
         const resultado = await confirmarCodigoEntregaAvulsa(job);
         if (!resultado) {
@@ -1902,7 +1881,7 @@
           abaMinha = entrega ? "minhas-entregas" : "minhas",
           finalizarSel = `[data-finalizar="${c.id}"]`,
           textoFinalizar = botaoDoCard(finalizarSel)?.textContent?.trim(),
-          confirmarFinalizar = c.entregaNaNota || entregaAvulsa(c) ? "" : "Confirmar que o servico foi concluido?";
+          confirmarFinalizar = c.entregaNaNota || entregaAvulsa(c) ? "" : "¿Confirmar que el servicio fue concluido?";
         if (modo !== abaMinha) {
           modo = abaMinha;
           atualizarAbas();
@@ -1922,8 +1901,8 @@
                 aviso: {
                   tipo: "alerta",
                   texto: c.confirmacaoEmpresaVersao === 1
-                    ? "GPS ativo: a loja vê você chegando. Peça à loja para confirmar a retirada no app da empresa e depois confirme aqui."
-                    : "GPS ativo: a loja vê você chegando. Ao pegar o pedido, confirme a retirada.",
+                    ? "GPS activo: la tienda te ve llegando. Pide a la tienda que confirme la recolección en la app de la empresa y después confirma aquí."
+                    : "GPS activo: la tienda te ve llegando. Al tomar el pedido, confirma la recolección.",
                 },
                 principal: {
                   texto: "Confirmei a retirada",
@@ -1934,24 +1913,24 @@
             : {
                 alvo: { ...destino, rotulo: "Entregar pedido" },
                 etapaTexto: c.conclusaoStatus ? "AGUARDANDO" : "INDO ENTREGAR",
-                // Lote pela nota: o motoboy digita os enderecos e escolhe a ordem no mapa.
+                // Lote por la nota: el conductor escribe las direcciones y elige el orden en el mapa.
                 paradas: c.entregaNaNota === true && !c.conclusaoStatus ? { total: Math.max(1, Number(c.paradas || 1)), cidade: cidadeDasNotas(c), salvas: Array.isArray(c.paradasNota) ? c.paradasNota : [] } : null,
-                // Lote: o 💬 abre o chat com a loja (cliente nao achado, referencia da casa...).
+                // Lote: el 💬 abre el chat con la tienda (cliente no encontrado, referencia de la casa...).
                 cliente: c.entregaNaNota === true
                   ? { nome: c.empresa || "Empresa", linha: `Lote de ${Number(c.paradas || 1)} ${Number(c.paradas || 1) > 1 ? "entregas" : "entrega"} · clientes nas notas`, telefone: telefoneCliente(c),
                       chat: () => abrirChatEntrega(c), chatNaoLido: chatNaoLido(c), ligar: window.MotojaRideCall ? () => ligarLoja(c) : undefined }
                   : { nome: c.recebedor || "Recebedor", linha: c.dadosNaNota ? "Dados do cliente na nota impressa" : destino.detalhe, telefone: c.telefoneRecebedor || telefoneCliente(c),
                       ligarLoja: window.MotojaRideCall ? () => ligarLoja(c) : undefined },
                 aviso: c.conclusaoStatus
-                  ? { texto: c.conclusaoStatus === "contestada" ? "Problema registrado. O dono vai conferir o serviço." : "Conclusão solicitada. O ganho será registrado após a confirmação da empresa. Você pode aceitar outras chamadas." }
+                  ? { texto: c.conclusaoStatus === "contestada" ? "Problema registrado. El dueño va a revisar el servicio." : "Conclusión solicitada. La ganancia se registrará después de la confirmación de la empresa. Puedes aceptar otros viajes." }
                   : c.entregaNaNota === true
                     ? null
                     : extras
-                    ? { tipo: "alerta", texto: `Esta entrega tem mais ${extras} ${extras > 1 ? "paradas" : "parada"}. Veja os pontos no card da entrega.` }
-                    : { texto: "GPS ativo: a empresa acompanha esta entrega." },
+                    ? { tipo: "alerta", texto: `Esta entrega tiene ${extras} ${extras > 1 ? "paradas" : "parada"} más. Ve los puntos en la tarjeta de la entrega.` }
+                    : { texto: "GPS activo: la empresa acompaña esta entrega." },
                 principal: {
-                  texto: textoFinalizar || (c.confirmacaoEmpresaVersao === 1 ? "Solicitar conclusão" : "Finalizar entrega"),
-                  textoCarregando: "Finalizando...",
+                  texto: textoFinalizar || (c.confirmacaoEmpresaVersao === 1 ? "Solicitar conclusión" : "Terminar entrega"),
+                  textoCarregando: "Terminando...",
                   cor: "verde",
                   desativado: !!c.conclusaoStatus,
                   acao: acaoDoCard(c, finalizarSel, confirmarFinalizar),
@@ -1962,7 +1941,7 @@
             avulsa = entregaAvulsa(c),
             chegouEm = Number(c.motoboyChegouEmMs || 0) || chegadaLocal(c.id),
             esperaAte = chegouEm ? chegouEm + ESPERA_CLIENTE_MS : 0,
-            hora = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+            hora = (ms) => new Date(ms).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
           cfg = {
             alvo: etapa === "buscar"
               ? { ...coleta, rotulo: avulsa ? "Retirar" : "Buscar passageiro" }
@@ -1972,37 +1951,37 @@
               nome: c.nome || "Cliente",
               foto: fotoClienteSegura(c),
               linha: etapa === "buscar" ? coleta.titulo : destino.titulo,
-              // Mototaxi: sem WhatsApp do cliente; conversa e ligacao pelo app (sem mostrar numero).
+              // Moto taxi: sin WhatsApp del cliente; conversa y llamada por la app (sin mostrar número).
               chat: () => abrirChatCorrida(c),
               chatNaoLido: chatNaoLido(c),
               ligar: window.MotojaRideCall ? () => window.MotojaRideCall.call({ rideId: c.id, backend: CONFIG.backend, auth: () => ({ body: driverProof() }), voce: "motoboy", nomeOutro: c.nome || "Cliente" }) : undefined,
             },
             aviso: !avisado
-              ? { tipo: "alerta", texto: `Avise o cliente para liberar a ${avulsa ? "entrega" : "corrida"}${prazo ? ` · ${prazo}` : ""}. Ele recebe seu nome, foto e acompanha você ao vivo.` }
+              ? { tipo: "alerta", texto: `Avisa al cliente para liberar ${avulsa ? "la entrega" : "el viaje"}${prazo ? ` · ${prazo}` : ""}. Recibe tu nombre, foto y te acompaña en vivo.` }
               : etapa === "buscar"
-                ? { texto: "Cliente avisado: ele acompanha sua chegada ao vivo. Chegue em até 15 min do aceite. No local, toque em Cheguei no local: se o cliente não aparecer em 10 min, você pode cancelar." }
+                ? { texto: "Cliente avisado: acompaña tu llegada en vivo. Llega en máximo 15 min del aceite. En el lugar, toca en Llegué al lugar: si el cliente no aparece en 10 min, puedes cancelar." }
                 : esperaAte && Date.now() < esperaAte + 20 * 60 * 1000
-                  ? { texto: `⏱️ Esperando o cliente desde ${hora(chegouEm)}. Se ele não aparecer até ${hora(esperaAte)}, toque em "Cliente não apareceu".` }
+                  ? { texto: `⏱️ Esperando al cliente desde ${hora(chegouEm)}. Si no aparece hasta las ${hora(esperaAte)}, toca en "El cliente no apareció".` }
                   : null,
-            // Cliente nao apareceu: depois de 10 min no local, cancela com motivo (o dono ve).
+            // El cliente no apareció: después de 10 min en el lugar, cancela con motivo (el dueño lo ve).
             secundarias: avisado && !avulsa && etapa !== "buscar" && (!chegouEm || Date.now() < chegouEm + 40 * 60 * 1000)
-              ? [{ texto: "⏱️ Cliente não apareceu", textoCarregando: "Cancelando...", acao: () => cancelarPorEspera(c, chegouEm) }]
+              ? [{ texto: "⏱️ El cliente no apareció", textoCarregando: "Cancelando...", acao: () => cancelarPorEspera(c, chegouEm) }]
               : [],
             principal: !avisado
               ? {
-                  texto: "Avisar cliente e iniciar GPS",
-                  textoCarregando: "Avisando cliente...",
+                  texto: "Avisar al cliente e iniciar GPS",
+                  textoCarregando: "Avisando al cliente...",
                   acao: acaoDoCard(c, `[data-avisar="${c.id}"]`),
                 }
               : etapa === "buscar"
                 ? {
-                    texto: "Cheguei no local",
+                    texto: "Llegué al lugar",
                     cor: "verde",
                     acao: async () => {
                       salvarNavAtiva({ id: c.id, tipo: "corrida", etapa: "levar" });
                       salvarChegadaLocal(c.id);
-                      // Registra a chegada: o cliente deixa de ver o "Cancelar motoboy" por atraso
-                      // e comeca a contar a espera de 10 min.
+                      // Registra la llegada: el cliente deja de ver el "Cancelar conductor" por atraso
+                      // y empieza a contar la espera de 10 min.
                       fetch(`${CONFIG.backend}/api/rides/${encodeURIComponent(c.id)}/arrived`, {
                         method: "POST",
                         headers: { "content-type": "application/json" },
@@ -2012,8 +1991,8 @@
                     },
                   }
                 : {
-                    texto: avulsa ? "Digitar código de entrega" : textoFinalizar || "Finalizar corrida",
-                    textoCarregando: avulsa ? "Aguardando o código..." : "Finalizando...",
+                    texto: avulsa ? "Escribir código de entrega" : textoFinalizar || "Terminar viaje",
+                    textoCarregando: avulsa ? "Esperando el código..." : "Terminando...",
                     cor: "verde",
                     acao: avulsa ? () => finalizarEntregaAvulsaNoMapa(c) : acaoDoCard(c, finalizarSel, confirmarFinalizar),
                   },
@@ -2022,9 +2001,9 @@
         window.MotoNav.abrirNavegacao({ id: c.id, backend: CONFIG.backend, prova: driverProof(), tipo: entrega ? "entrega" : "corrida", etapa, ...cfg });
         return true;
       }
-      // Mantem a tela de GPS/oferta em dia com a lista que acabou de chegar.
-      // "posAcao" = lista recarregada depois de uma acao feita pela tela de GPS:
-      // os dados sao frescos, entao um servico que sumiu fecha na hora.
+      // Mantiene la pantalla de GPS/oferta al día con la lista que acaba de llegar.
+      // "posAcao" = lista recargada después de una acción hecha por la pantalla de GPS:
+      // los datos son frescos, entonces un servicio que desapareció se cierra en el momento.
       function sincronizarTelaMapa(docs, posAcao = false) {
         if (!window.MotoNav) return;
         const porId = new Map(docs.map((d) => [d.id, { ...d.data, id: d.id }]));
@@ -2042,7 +2021,7 @@
           const atual = porId.get(window.MotoNav.idAtual());
           if (atual && ["aceita", "retirada"].includes(atual.status)) abrirNavegacaoServico(atual);
           else if (posAcao || Date.now() - navAbertaEm > 20000) {
-            // Finalizada, cancelada ou devolvida para pendentes.
+            // Terminada, cancelada o devuelta a pendientes.
             if (lerNavAtiva()?.id === window.MotoNav.idAtual()) salvarNavAtiva(null);
             window.MotoNav.fechar();
           }
@@ -2093,7 +2072,7 @@
         return modoEntrega() ? "deliveries" : "rides";
       }
       function nomeServico() {
-        return modoEntrega() ? "entrega" : "corrida";
+        return modoEntrega() ? "entrega" : "viaje";
       }
       function entregaAvulsa(c) {
         return c?.modalidade === "entrega_avulsa";
@@ -2132,7 +2111,7 @@
         if (d.cpf) $("cpf").value = d.cpf;
         if (d.cnh) $("cnh").value = d.cnh;
         if (d.telefone) $("telefone").value = d.telefone;
-        // Chave deste celular (login seguro): so ela abre o app.
+        // Llave de este celular (inicio de sesión seguro): solo ella abre la app.
         motoboyToken = d.driverToken || "";
         if (d.motoModelo) $("motoModelo").value = d.motoModelo;
         if (d.motoAno) $("motoAno").value = d.motoAno;
@@ -2199,9 +2178,9 @@
         return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
       }
       function moeda(v) {
-        return dinheiro(v).toLocaleString("pt-BR", {
+        return dinheiro(v).toLocaleString("es-MX", {
           style: "currency",
-          currency: "BRL",
+          currency: "MXN",
         });
       }
       function comidaFixa(c) {
@@ -2209,12 +2188,12 @@
           String(c?.tipoEntrega || ""),
         );
       }
-      function foraConchal(c) {
+      function foraCozumel(c) {
         return !String(c?.entregaEncontrada || c?.entrega || "")
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
           .toLowerCase()
-          .includes("conchal");
+          .includes("cozumel");
       }
       function appValorEntrega(c) {
         if (Number.isFinite(Number(c?.planoAppFee)) && c?.planoAppFee !== null && c?.planoAppFee !== undefined)
@@ -2227,7 +2206,7 @@
             Number(c.valor || 0),
             1.5 * Math.max(1, Number(c.paradas || 1)),
           );
-        const pct = foraConchal(c) ? 0.2 : 0.25;
+        const pct = foraCozumel(c) ? 0.2 : 0.25;
         return dinheiro(Number(c.valor || 0) * pct);
       }
       function appPercent(c) {
@@ -2252,7 +2231,7 @@
           return Number(c.ganhoApp || c.valorApp || c.ganhoAppPrevisto || 20);
         if (c && c.tipo === "entrega_empresarial") return appValorEntrega(c);
         const app = dinheiro(Number(valor || 0) * appPercent(c));
-        // Desde 26/10/2026 o motoboy recebe pelo menos R$ 5,00 por corrida (ate 3 km: app R$ 1,50).
+        // Desde 26/10/2026 el conductor recibe al menos $5.00 por viaje (hasta 3 km: app $1.50).
         const criada = (c?.criadaEm?.seconds || Date.now() / 1000) * 1000;
         return criada >= Date.UTC(2026, 9, 26, 3) && Number(valor || 0) >= 5 ? dinheiro(Math.min(app, Number(valor || 0) - 5)) : app;
       }
@@ -2262,9 +2241,9 @@
       function quando(ts) {
         return new Date(
           (ts?.seconds || Date.now() / 1000) * 1000,
-        ).toLocaleString("pt-BR");
+        ).toLocaleString("es-MX");
       }
-      // Procurando motoboy desde: a criacao ou a ultima vez que a chamada voltou pra fila.
+      // Buscando conductor desde: la creación o la última vez que el viaje volvió a la fila.
       function buscaDesdeMs(c) {
         return Math.max(Number(c?.criadaEm?.seconds || 0), Number(c?.reabertaEm?.seconds || 0)) * 1000;
       }
@@ -2425,7 +2404,7 @@
             avisos: () => (document.getElementById("avisosMotoboy") || $("btn-push-device"))?.scrollIntoView({ behavior: "smooth", block: "start" }),
             indicar: () => {
               const msg =
-                "Quer trabalhar no Nexus MotoJa em Conchal, Aguaí, Engenheiro Coelho ou Araras? Cadastre-se como motoboy pelo app: https://nexusmotoja.com.br/motoboy.html";
+                "¿Quieres trabajar en PochiDrivers en Cozumel? Regístrate como conductor por la app: https://nexusmotoja.com.br/motoboy.html";
               location.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
             },
           });
@@ -2450,12 +2429,12 @@
             return true;
           }
           $("btn-mp").textContent =
-            "Conectar Mercado Pago para receber ate 80%";
+            "Conectar Mercado Pago para recibir hasta 80%";
           $("btn-mp").disabled = false;
           return false;
         } catch {
           $("btn-mp").textContent =
-            "Conectar Mercado Pago para receber ate 80%";
+            "Conectar Mercado Pago para recibir hasta 80%";
           $("btn-mp").disabled = false;
           return false;
         }
@@ -2506,7 +2485,7 @@
           btn.classList.toggle("on", btn.dataset.servicosTipo === (modoEntrega() ? "entregas" : "corridas")),
         );
       }
-      // Tela Ganhos: fica em motoboy-ganhos.js (destaque, meta do dia, dinheiro x app, extrato e PDF).
+      // Pantalla Ganancias: queda en motoboy-ganhos.js (destacado, meta del día, efectivo x app, extracto y PDF).
       function ganhosModulo() {
         const g = window.MotoGanhos;
         if (g && !ganhosModulo.iniciado) {
@@ -2542,7 +2521,7 @@
       function linkCancelamentoCliente(c, motivo) {
         const tel = telefoneCliente(c);
         if (!tel) return "";
-        const msg = `Ola, ${c.nome || c.responsavel || "cliente"}. O motoboy ${motoboy} cancelou a ${nomeServico()} da Nexus MotoJa.\n\nMotivo: ${motivo || "Nao informado"}\n\nPor favor, peca novamente pelo app.`;
+        const msg = `Hola, ${c.nome || c.responsavel || "cliente"}. El conductor ${motoboy} canceló el ${nomeServico()} de PochiDrivers.\n\nMotivo: ${motivo || "No informado"}\n\nPor favor, pide de nuevo por la app.`;
         return `https://api.whatsapp.com/send?phone=55${tel}&text=${encodeURIComponent(msg)}`;
       }
       function fotoClienteSegura(c) {
@@ -2555,7 +2534,7 @@
         const foto = fotoClienteSegura(c),
           inicial = String(titulo || "C").trim().charAt(0).toUpperCase() || "C",
           identidade = foto
-            ? `<img class="ride-customer-photo" src="${foto}" alt="Foto do cliente">`
+            ? `<img class="ride-customer-photo" src="${foto}" alt="Foto del cliente">`
             : `<span class="ride-customer-placeholder" aria-hidden="true">${inicial}</span>`,
           verificado = c?.clienteVerificado
             ? '<span class="verified-customer">Cliente verificado</span>'
@@ -2564,16 +2543,16 @@
       }
       function detalhes(c) {
         if (servicoExclusivo(c))
-          return `<p><strong>Servico exclusivo:</strong> Motoboy reservado para ${c.empresa || "empresa"}</p><p><strong>Empresa:</strong> ${c.empresa || "-"}</p><p><strong>Você recebe:</strong> ${moeda(ganhoMotoboy(c.valor, c))}</p><p><strong>Horario:</strong> ${c.horario || c.periodo || "A combinar com o suporte MotoJa"}</p><p class="muted">Aceite somente se voce combinou essa escala com o suporte MotoJa.</p>`;
+          return `<p><strong>Servicio exclusivo:</strong> Conductor reservado para ${c.empresa || "empresa"}</p><p><strong>Empresa:</strong> ${c.empresa || "-"}</p><p><strong>Tú recibes:</strong> ${moeda(ganhoMotoboy(c.valor, c))}</p><p><strong>Horario:</strong> ${c.horario || c.periodo || "A combinar con soporte PochiDrivers"}</p><p class="muted">Acepta solo si combinaste esta escala con soporte PochiDrivers.</p>`;
         if (modoEntrega() || c.tipo === "entrega_empresarial")
-          return `${c.entregaNaNota ? `<p class="warn"><strong>Lote de ${Number(c.paradas || 1)} entregas — endereços nas notas.</strong> Um motoboy retira todos os pedidos. Finalize após entregar o lote inteiro.</p>` : ""}<p><strong>Empresa:</strong> ${c.empresa || "-"}</p><p><strong>Responsavel:</strong> ${c.responsavel || "-"}</p><p><strong>Tipo:</strong> ${c.tipoEntrega || "Delivery / encomendas"}</p><p><strong>Retirada:</strong> ${c.retirada || "-"}</p><p><strong>Entrega:</strong> ${c.entrega || "-"}</p>${Array.isArray(c.pontosExtras) && c.pontosExtras.length ? `<p><strong>Pontos extras:</strong><br>${c.pontosExtras.map((p) => `${p.ordem || ""}. ${p.digitado || "-"}${p.recebedor ? `<br>Recebe: ${p.recebedor}` : ""}${p.telefoneRecebedor ? `<br>WhatsApp: ${p.telefoneRecebedor}` : ""}${p.mapa ? `<br><a href="${p.mapa}" target="_blank">Abrir ponto no mapa</a>` : ""}`).join("<br><br>")}</p>` : c.enderecosExtras ? `<p><strong>Pontos extras:</strong><br>${String(c.enderecosExtras).replace(/\n/g, "<br>")}</p>` : ""}<p class="muted"><strong>Encontrado:</strong> ${c.entregaEncontrada || c.entrega || "-"}</p>${c.recebedor ? `<p><strong>Recebedor:</strong> ${c.recebedor}</p>` : ""}${c.telefoneRecebedor ? `<p><strong>WhatsApp recebedor:</strong> ${c.telefoneRecebedor}</p>` : ""}${c.dadosNaNota ? '<p class="warn"><strong>Dados do cliente:</strong> conferir na nota impressa.</p>' : ""}<p><strong>WhatsApp empresa:</strong> ${telefoneCliente(c) || "-"}</p><p><strong>Paradas:</strong> ${c.paradas || 1}</p>${c.descricao ? `<p><strong>Pedido:</strong> ${c.descricao}</p>` : ""}<p><strong>Distancia:</strong> ${c.entregaNaNota ? "Rota nas notas" : `${String(c.km || "-").replace(".", ",")} km`}</p>${c.observacao ? `<p><strong>Obs:</strong> ${c.observacao}</p>` : ""}<p><strong>Você recebe:</strong> ${moeda(ganhoMotoboy(c.valor, c))}</p>`;
-        const cidadeCorrida = c.cidadeOperacao === "engenheiro_coelho" ? "Engenheiro Coelho" : cidadeServico(c);
+          return `${c.entregaNaNota ? `<p class="warn"><strong>Lote de ${Number(c.paradas || 1)} entregas — direcciones en las notas.</strong> Un conductor recoge todos los pedidos. Termina después de entregar el lote entero.</p>` : ""}<p><strong>Empresa:</strong> ${c.empresa || "-"}</p><p><strong>Responsable:</strong> ${c.responsavel || "-"}</p><p><strong>Tipo:</strong> ${c.tipoEntrega || "Delivery / encomendas"}</p><p><strong>Recolección:</strong> ${c.retirada || "-"}</p><p><strong>Entrega:</strong> ${c.entrega || "-"}</p>${Array.isArray(c.pontosExtras) && c.pontosExtras.length ? `<p><strong>Puntos extra:</strong><br>${c.pontosExtras.map((p) => `${p.ordem || ""}. ${p.digitado || "-"}${p.recebedor ? `<br>Recebe: ${p.recebedor}` : ""}${p.telefoneRecebedor ? `<br>WhatsApp: ${p.telefoneRecebedor}` : ""}${p.mapa ? `<br><a href="${p.mapa}" target="_blank">Abrir ponto no mapa</a>` : ""}`).join("<br><br>")}</p>` : c.enderecosExtras ? `<p><strong>Puntos extra:</strong><br>${String(c.enderecosExtras).replace(/\n/g, "<br>")}</p>` : ""}<p class="muted"><strong>Encontrado:</strong> ${c.entregaEncontrada || c.entrega || "-"}</p>${c.recebedor ? `<p><strong>Quien recibe:</strong> ${c.recebedor}</p>` : ""}${c.telefoneRecebedor ? `<p><strong>WhatsApp de quien recibe:</strong> ${c.telefoneRecebedor}</p>` : ""}${c.dadosNaNota ? '<p class="warn"><strong>Datos del cliente:</strong> revisar en la nota impresa.</p>' : ""}<p><strong>WhatsApp empresa:</strong> ${telefoneCliente(c) || "-"}</p><p><strong>Paradas:</strong> ${c.paradas || 1}</p>${c.descricao ? `<p><strong>Pedido:</strong> ${c.descricao}</p>` : ""}<p><strong>Distancia:</strong> ${c.entregaNaNota ? "Ruta en las notas" : `${String(c.km || "-")} km`}</p>${c.observacao ? `<p><strong>Obs:</strong> ${c.observacao}</p>` : ""}<p><strong>Tú recibes:</strong> ${moeda(ganhoMotoboy(c.valor, c))}</p>`;
+        const cidadeCorrida = cidadeServico(c);
         if (entregaAvulsa(c))
-          return `<span class="tag-entrega-avulsa">ENTREGA AVULSA</span><p><strong>Cidade:</strong> ${cidadeCorrida}</p><p><strong>O que levar:</strong> ${c.itemEntrega || "-"}</p><p><strong>Buscar em:</strong> ${c.origem || "-"}</p><p><strong>Entregar em:</strong> ${c.destino || "-"}</p><p class="muted"><strong>Encontrado:</strong> ${c.destinoEncontrado || c.destino || "-"}</p><p><strong>Quem recebe:</strong> ${c.nomeRecebedor || "-"}</p>${c.telefoneRecebedor ? `<p><strong>WhatsApp de quem recebe:</strong> ${c.telefoneRecebedor}</p>` : ""}${c.observacaoEntrega ? `<p><strong>Obs:</strong> ${c.observacaoEntrega}</p>` : ""}<p><strong>WhatsApp de quem pediu:</strong> ${telefoneCliente(c) || "-"}</p><p><strong>Distancia:</strong> ${String(c.km || "-").replace(".", ",")} km</p><p><strong>Você recebe:</strong> ${moeda(ganhoMotoboy(c.valor, c))}</p><p class="warn"><strong>Para finalizar, peca o codigo de 4 numeros para quem receber.</strong></p>`;
-        return `<p><strong>Cidade:</strong> ${cidadeCorrida}</p><p><strong>Origem:</strong> ${c.origem || "-"}</p><p><strong>Destino:</strong> ${c.destino || "-"}</p><p class="muted"><strong>Encontrado:</strong> ${c.destinoEncontrado || c.destino || "-"}</p><p><strong>WhatsApp cliente:</strong> ${telefoneCliente(c) || "-"}</p><p><strong>Distancia:</strong> ${String(c.km || "-").replace(".", ",")} km</p><p><strong>Você recebe:</strong> ${moeda(ganhoMotoboy(c.valor, c))}</p>`;
+          return `<span class="tag-entrega-avulsa">ENTREGA POR ENCARGO</span><p><strong>Ciudad:</strong> ${cidadeCorrida}</p><p><strong>Qué llevar:</strong> ${c.itemEntrega || "-"}</p><p><strong>Buscar en:</strong> ${c.origem || "-"}</p><p><strong>Entregar en:</strong> ${c.destino || "-"}</p><p class="muted"><strong>Encontrado:</strong> ${c.destinoEncontrado || c.destino || "-"}</p><p><strong>Quién recibe:</strong> ${c.nomeRecebedor || "-"}</p>${c.telefoneRecebedor ? `<p><strong>WhatsApp de quem recebe:</strong> ${c.telefoneRecebedor}</p>` : ""}${c.observacaoEntrega ? `<p><strong>Obs:</strong> ${c.observacaoEntrega}</p>` : ""}<p><strong>WhatsApp de quien pidió:</strong> ${telefoneCliente(c) || "-"}</p><p><strong>Distancia:</strong> ${String(c.km || "-")} km</p><p><strong>Tú recibes:</strong> ${moeda(ganhoMotoboy(c.valor, c))}</p><p class="warn"><strong>Para terminar, pide el código de 4 números a quien reciba.</strong></p>`;
+        return `<p><strong>Ciudad:</strong> ${cidadeCorrida}</p><p><strong>Origen:</strong> ${c.origem || "-"}</p><p><strong>Destino:</strong> ${c.destino || "-"}</p><p class="muted"><strong>Encontrado:</strong> ${c.destinoEncontrado || c.destino || "-"}</p><p><strong>WhatsApp cliente:</strong> ${telefoneCliente(c) || "-"}</p><p><strong>Distancia:</strong> ${String(c.km || "-")} km</p><p><strong>Tú recibes:</strong> ${moeda(ganhoMotoboy(c.valor, c))}</p>`;
       }
       function cidadeServico(c) {
-        return NOMES_CIDADES[c.cidadeOperacao] || "Conchal";
+        return NOMES_CIDADES[c.cidadeOperacao] || "Cozumel";
       }
       function paradasServico(c, extras) {
         return `<div class="job-stops"><div class="job-st"><b>${escSeguro(extras.coleta.titulo)}</b>${extras.coleta.sub ? `<span>${escSeguro(extras.coleta.sub)}</span>` : ""}</div><div class="job-st fim"><b>${escSeguro(extras.destino.titulo)}</b>${extras.destino.sub ? `<span>${escSeguro(extras.destino.sub)}</span>` : ""}</div></div>`;
@@ -2589,15 +2568,15 @@
             : entrega
               ? `📦 Entrega · ${escSeguro(c.empresa || "Empresa")}`
               : entregaAvulsa(c)
-                ? `📦 Entrega avulsa · ${cidadeServico(c)}`
-                : `🏍️ Corrida · ${cidadeServico(c)}`,
+                ? `📦 Entrega por encargo · ${cidadeServico(c)}`
+                : `🏍️ Viaje · ${cidadeServico(c)}`,
           meta = [
-            Number(c.km) > 0 ? `${String(Number(c.km).toFixed(1)).replace(".", ",")} km` : "",
+            Number(c.km) > 0 ? `${String(Number(c.km).toFixed(1))} km` : "",
             entrega ? `${paradas} ${paradas > 1 ? "paradas" : "parada"}` : "",
           ].filter(Boolean),
           cliente = entrega || exclusivo ? "" : cabecalhoCliente(c, c.nome || "Cliente", quando(c.criadaEm)),
-          suporte = `<button class="secondary" type="button" onclick="location.href='https://api.whatsapp.com/send?phone=5519992306488&text=${encodeURIComponent("Quero falar sobre a " + nomeServico() + " " + id)}'">Falar com o suporte</button>`;
-        return `<article class="card job-card${entrega ? " job-entrega" : ""}"><div class="job-top"><div><div class="job-tag">${tag}</div><div class="job-price">${moeda(ganhoMotoboy(c.valor, c))}<small>você recebe</small></div></div>${criadaMs ? `<div class="job-timer" data-expira="${criadaMs + tempoLimiteMs(c)}">⏱ ${tempoRestante(c)}</div>` : ""}</div>${exclusivo ? "" : `<div class="job-meta">${meta.map((m) => `<span>${m}</span>`).join("")}</div>${paradasServico(c, { coleta: { titulo: coleta.titulo, sub: coleta.detalhe }, destino: { titulo: destino.titulo, sub: destino.detalhe } })}`}<details class="job-more"><summary>Ver detalhes</summary>${cliente}<div>${detalhes(c)}</div>${suporte}</details><div class="actions">${exclusivo ? "" : `<button class="secondary" data-ver-mapa="${id}">Ver no mapa</button>`}<button class="ok" data-aceitar="${id}">${exclusivo ? "Aceitar escala" : entregaAvulsa(c) ? "Aceitar entrega" : "Aceitar " + nomeServico()}</button></div></article>`;
+          suporte = `<button class="secondary" type="button" onclick="location.href='https://api.whatsapp.com/send?phone=5219992306488&text=${encodeURIComponent("Quiero hablar sobre el " + nomeServico() + " " + id)}'">Hablar con soporte</button>`;
+        return `<article class="card job-card${entrega ? " job-entrega" : ""}"><div class="job-top"><div><div class="job-tag">${tag}</div><div class="job-price">${moeda(ganhoMotoboy(c.valor, c))}<small>tú recibes</small></div></div>${criadaMs ? `<div class="job-timer" data-expira="${criadaMs + tempoLimiteMs(c)}">⏱ ${tempoRestante(c)}</div>` : ""}</div>${exclusivo ? "" : `<div class="job-meta">${meta.map((m) => `<span>${m}</span>`).join("")}</div>${paradasServico(c, { coleta: { titulo: coleta.titulo, sub: coleta.detalhe }, destino: { titulo: destino.titulo, sub: destino.detalhe } })}`}<details class="job-more"><summary>Ver detalles</summary>${cliente}<div>${detalhes(c)}</div>${suporte}</details><div class="actions">${exclusivo ? "" : `<button class="secondary" data-ver-mapa="${id}">Ver en el mapa</button>`}<button class="ok" data-aceitar="${id}">${exclusivo ? "Aceptar escala" : entregaAvulsa(c) ? "Aceptar entrega" : "Aceptar " + nomeServico()}</button></div></article>`;
       }
       function cardMinha(id, c) {
         const finalizada = c.status === "finalizada",
@@ -2607,29 +2586,29 @@
           tempoAviso = isEntrega ? "" : tempoAvisoRestante(c),
           pointStatus = c.pagamento?.point?.status || "",
           pagamento = isEntrega
-            ? "Pagamento da empresa: saldo/fechamento pelo dono"
+            ? "Pago de la empresa: saldo/cierre por el dueño"
             : c.pagamento?.status === "approved"
-              ? "Pagamento aprovado pelo Mercado Pago"
+              ? "Pago aprobado por Mercado Pago"
               : c.pagamento?.valido === false
-                ? "Pagamento com divergencia - fale com o dono"
+                ? "Pago con divergencia - habla con el dueño"
                 : c.dinheiroInformado && c.pagamento?.status !== "approved"
-                  ? "💵 Dinheiro informado: aguardando o dono finalizar"
+                  ? "💵 Efectivo informado: esperando que el dueño termine"
                 : c.pagamento?.presencialManual?.codigo
-                  ? `Aproximacao informada: ${c.pagamento.status === "approved" ? "aprovada pelo dono" : "em conferencia"}`
+                  ? `Aproximación informada: ${c.pagamento.status === "approved" ? "aprobada por el dueño" : "en revisión"}`
                   : pointStatus
-                    ? `Aproximacao Mercado Pago: ${pointStatus}`
+                    ? `Aproximación Mercado Pago: ${pointStatus}`
                     : c.pagamento?.initPoint
-                      ? "Aguardando pagamento do cliente"
-                      : "Pagamento aguardando Mercado Pago",
+                      ? "Esperando pago del cliente"
+                      : "Pago esperando Mercado Pago",
           titulo = isEntrega ? c.empresa || "Empresa" : c.nome || "Cliente";
-        const statusCorrida = `Status: ${cancelada ? "Cancelada" : finalizada ? "Finalizada" : avisado ? "Em andamento" : "Aceita - avise o cliente"}${c.finalizadaEm ? " - " + quando(c.finalizadaEm) : ""}${c.motivoCancelamento ? " - Motivo: " + c.motivoCancelamento : ""}`,
+        const statusCorrida = `Estado: ${cancelada ? "Cancelada" : finalizada ? "Terminada" : avisado ? "En curso" : "Aceptada - avisa al cliente"}${c.finalizadaEm ? " - " + quando(c.finalizadaEm) : ""}${c.motivoCancelamento ? " - Motivo: " + c.motivoCancelamento : ""}`,
           cabecalho = isEntrega
             ? `<div><strong>${titulo}</strong><p class="muted">${statusCorrida}</p></div>`
             : cabecalhoCliente(c, titulo, statusCorrida);
         const navSalva = lerNavAtiva(),
           etapas = isEntrega
-            ? ["Aceita", "Indo retirar", "Indo entregar", "Concluída"]
-            : ["Aceita", "Indo buscar", entregaAvulsa(c) ? "Indo entregar" : "Em viagem", "Finalizada"],
+            ? ["Aceptada", "Yendo a recoger", "Yendo a entregar", "Concluida"]
+            : ["Aceptada", "Yendo a buscar", entregaAvulsa(c) ? "Yendo a entregar" : "En viaje", "Terminada"],
           etapa = finalizada
             ? 3
             : isEntrega
@@ -2639,21 +2618,21 @@
           selo = cancelada
             ? "Cancelada"
             : finalizada
-              ? "Finalizada"
+              ? "Terminada"
               : isEntrega
-                ? c.conclusaoStatus ? (c.conclusaoStatus === "contestada" ? "Em conferência" : "Aguardando empresa") : c.status === "retirada" ? "Pedido retirado" : "Aceita"
-                : avisado ? "Cliente avisado" : "Avise o cliente",
+                ? c.conclusaoStatus ? (c.conclusaoStatus === "contestada" ? "En revisión" : "Esperando empresa") : c.status === "retirada" ? "Pedido recogido" : "Aceptada"
+                : avisado ? "Cliente avisado" : "Avisa al cliente",
           seloOk = !cancelada && (finalizada || (isEntrega ? c.status === "retirada" && !c.conclusaoStatus : avisado)),
-          topo = `<div class="job-top"><div><div class="job-tag">${isEntrega ? `📦 Entrega · ${escSeguro(c.empresa || "Empresa")}` : `${entregaAvulsa(c) ? "📦 Entrega avulsa" : "🏍️ Corrida"} · ${escSeguro(c.nome || "Cliente")}`}</div><div class="job-price">${moeda(ganhoMotoboy(c.valor, c))}<small>você recebe</small></div></div><div class="job-selo${seloOk ? " ok" : ""}">${selo}</div></div>${cancelada ? "" : `<div class="job-steps">${etapas.map((_, i) => `<i class="${i <= etapa ? "on" : ""}"></i>`).join("")}</div><div class="job-steps-l">${etapas.map((nome, i) => `<span class="${i === etapa ? "on" : ""}">${nome}</span>`).join("")}</div>`}${paradasServico(c, { coleta: { titulo: coleta.titulo, sub: coleta.detalhe }, destino: { titulo: destino.titulo, sub: destino.detalhe } })}`;
-        return `<article class="card job-card job-ativo">${topo}<details class="job-more"><summary>Ver detalhes</summary><div class="line">${cabecalho}</div><div>${detalhes(c)}</div><p class="muted">${isEntrega ? (servicoExclusivo(c) ? "Atencao: escala exclusiva so deve ser aceita se horario e valor foram combinados pelo suporte MotoJa. Abandono pode causar bloqueio." : "Atencao: confira retirada, entrega, quantidade de paradas e observacao antes de sair. Entrega aceita e abandonada pode causar bloqueio.") : "Ao aceitar, o GPS liga sozinho e o cliente recebe seu nome, foto, acompanhamento ao vivo e pagamento. Converse com o cliente pelo Chat do app. Mantenha o app aberto durante o trajeto."}</p></details><p class="muted"><strong>${pagamento}</strong></p>${tempoAviso ? `<p class="muted">Tempo para avisar cliente: <strong>${tempoAviso}</strong></p>` : ""}<div class="actions">${finalizada || cancelada || servicoExclusivo(c) ? "" : `<button class="ok" data-abrir-gps="${id}">Abrir GPS</button>`}<button class="done" data-finalizar="${id}" ${finalizada || cancelada || !!c.conclusaoStatus || !avisado ? "disabled" : ""}>${cancelada ? "Cancelada" : finalizada ? "Finalizada" : servicoExclusivo(c) ? "Finalizar escala" : isEntrega ? (c.conclusaoStatus ? (c.conclusaoStatus === "contestada" ? "Em conferência pelo dono" : "Aguardando confirmação da empresa") : c.confirmacaoEmpresaVersao === 1 ? "Solicitar conclusão" : c.entregaNaNota ? "Finalizar lote" : "Finalizar entrega") : entregaAvulsa(c) ? "Finalizar entrega com codigo" : "Finalizar corrida"}</button>${isEntrega || finalizada || cancelada ? "" : `<button class="ok" data-chat="${id}">💬 Chat com o cliente${chatNaoLido(c) ? '<span class="mjchat-badge" aria-label="mensagem nova"></span>' : ""}</button>`}${isEntrega || avisado ? "" : `<button class="secondary" data-avisar="${id}" ${finalizada || cancelada ? "disabled" : ""}>${entregaAvulsa(c) ? "Avisar cliente e iniciar entrega com GPS" : "Avisar cliente e iniciar corrida com GPS"}</button>`}${isEntrega || finalizada || cancelada ? "" : `<button class="secondary" data-point="${id}" ${!avisado || c.pagamento?.status === "approved" || c.pagamento?.presencialManual?.codigo ? "disabled" : ""}>Informar aproximacao</button>`}${isEntrega || finalizada || cancelada || !c.pagamento?.point?.orderId ? "" : `<button class="secondary" data-point-status="${id}">Ver status aproximacao</button>`}${isEntrega && c.confirmacaoEmpresaVersao === 1 && c.retiradaLiberadaEm && !finalizada && !cancelada && c.conclusaoStatus !== "contestada" ? `<button class="secondary" data-problema-entrega="${id}">Informar problema ao dono</button>` : ""}<button class="secondary" data-cancelar="${id}" ${finalizada || cancelada || (isEntrega && c.confirmacaoEmpresaVersao === 1 && !!c.retiradaLiberadaEm) ? "disabled" : ""}>Cancelar ${nomeServico()}</button></div></article>`;
+          topo = `<div class="job-top"><div><div class="job-tag">${isEntrega ? `📦 Entrega · ${escSeguro(c.empresa || "Empresa")}` : `${entregaAvulsa(c) ? "📦 Entrega por encargo" : "🏍️ Viaje"} · ${escSeguro(c.nome || "Cliente")}`}</div><div class="job-price">${moeda(ganhoMotoboy(c.valor, c))}<small>tú recibes</small></div></div><div class="job-selo${seloOk ? " ok" : ""}">${selo}</div></div>${cancelada ? "" : `<div class="job-steps">${etapas.map((_, i) => `<i class="${i <= etapa ? "on" : ""}"></i>`).join("")}</div><div class="job-steps-l">${etapas.map((nome, i) => `<span class="${i === etapa ? "on" : ""}">${nome}</span>`).join("")}</div>`}${paradasServico(c, { coleta: { titulo: coleta.titulo, sub: coleta.detalhe }, destino: { titulo: destino.titulo, sub: destino.detalhe } })}`;
+        return `<article class="card job-card job-ativo">${topo}<details class="job-more"><summary>Ver detalles</summary><div class="line">${cabecalho}</div><div>${detalhes(c)}</div><p class="muted">${isEntrega ? (servicoExclusivo(c) ? "Atención: escala exclusiva solo debe aceptarse si horario y valor fueron combinados con soporte PochiDrivers. Abandonarla puede causar bloqueo." : "Atención: revisa recolección, entrega, cantidad de paradas y observación antes de salir. Entrega aceptada y abandonada puede causar bloqueo.") : "Al aceptar, el GPS se enciende solo y el cliente recibe tu nombre, foto, acompañamiento en vivo y pago. Conversa con el cliente por el Chat de la app. Mantén la app abierta durante el trayecto."}</p></details><p class="muted"><strong>${pagamento}</strong></p>${tempoAviso ? `<p class="muted">Tiempo para avisar al cliente: <strong>${tempoAviso}</strong></p>` : ""}<div class="actions">${finalizada || cancelada || servicoExclusivo(c) ? "" : `<button class="ok" data-abrir-gps="${id}">Abrir GPS</button>`}<button class="done" data-finalizar="${id}" ${finalizada || cancelada || !!c.conclusaoStatus || !avisado ? "disabled" : ""}>${cancelada ? "Cancelada" : finalizada ? "Terminada" : servicoExclusivo(c) ? "Terminar escala" : isEntrega ? (c.conclusaoStatus ? (c.conclusaoStatus === "contestada" ? "En revisión por el dueño" : "Esperando confirmación de la empresa") : c.confirmacaoEmpresaVersao === 1 ? "Solicitar conclusión" : c.entregaNaNota ? "Terminar lote" : "Terminar entrega") : entregaAvulsa(c) ? "Terminar entrega con código" : "Terminar viaje"}</button>${isEntrega || finalizada || cancelada ? "" : `<button class="ok" data-chat="${id}">💬 Chat con el cliente${chatNaoLido(c) ? '<span class="mjchat-badge" aria-label="mensaje nuevo"></span>' : ""}</button>`}${isEntrega || avisado ? "" : `<button class="secondary" data-avisar="${id}" ${finalizada || cancelada ? "disabled" : ""}>${entregaAvulsa(c) ? "Avisar al cliente e iniciar entrega con GPS" : "Avisar al cliente e iniciar viaje con GPS"}</button>`}${isEntrega || finalizada || cancelada ? "" : `<button class="secondary" data-point="${id}" ${!avisado || c.pagamento?.status === "approved" || c.pagamento?.presencialManual?.codigo ? "disabled" : ""}>Informar aproximación</button>`}${isEntrega || finalizada || cancelada || !c.pagamento?.point?.orderId ? "" : `<button class="secondary" data-point-status="${id}">Ver estado de aproximación</button>`}${isEntrega && c.confirmacaoEmpresaVersao === 1 && c.retiradaLiberadaEm && !finalizada && !cancelada && c.conclusaoStatus !== "contestada" ? `<button class="secondary" data-problema-entrega="${id}">Informar problema al dueño</button>` : ""}<button class="secondary" data-cancelar="${id}" ${finalizada || cancelada || (isEntrega && c.confirmacaoEmpresaVersao === 1 && !!c.retiradaLiberadaEm) ? "disabled" : ""}>Cancelar ${nomeServico()}</button></div></article>`;
       }
-      // Aceitar ja liga o GPS: corrida (o cliente acompanha) e entrega (a empresa acompanha).
+      // Aceptar ya enciende el GPS: viaje (el cliente acompaña) y entrega (la empresa acompaña).
       function iniciarGpsDoAceite(kind, id) {
         const evento = kind === "deliveries" ? "motoja:delivery-gps-start" : "motoja:ride-gps-start";
         window.dispatchEvent(new CustomEvent(evento, { detail: { rideId: id, deliveryId: id } }));
       }
       function pedirGpsNoToque() {
-        // Pede a permissao ainda dentro do toque em Aceitar (exigencia do iPhone).
+        // Pide el permiso todavía dentro del toque en Aceptar (exigencia del iPhone).
         try { navigator.geolocation?.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 }); } catch (e) {}
       }
       function abrirChatCorrida(c) {
@@ -2663,17 +2642,17 @@
           rideId: c.id,
           backend: CONFIG.backend,
           titulo: c.nome || "Cliente",
-          subtitulo: avulsa ? "Cliente da entrega · conversa pelo app" : "Cliente da corrida · conversa pelo app",
+          subtitulo: avulsa ? "Cliente de la entrega · conversa por la app" : "Cliente del viaje · conversa por la app",
           voce: "motoboy",
           servico: avulsa ? "entrega" : "corrida",
           auth: () => ({ body: driverProof() }),
-          rapidas: ["Estou a caminho", "Cheguei no local", "Estou aguardando na frente", "Pode me passar uma referência?"],
+          rapidas: ["Estoy en camino", "Llegué al lugar", "Estoy esperando enfrente", "¿Me puedes pasar una referencia?"],
           onClose: () => {
             document.querySelectorAll(`[data-chat="${c.id}"] .mjchat-badge`).forEach((badge) => badge.remove());
           },
         });
       }
-      // Ligacao pelo app: com corrida em andamento, o celular do motoboy toca quando o cliente liga.
+      // Llamada por la app: con viaje en curso, el celular del conductor suena cuando el cliente llama.
       function vigiarLigacao(c) {
         if (!c?.id || !window.MotojaRideCall) return;
         window.MotojaRideCall.watch({ rideId: c.id, backend: CONFIG.backend, auth: () => ({ body: driverProof() }), voce: "motoboy", nomeOutro: c.nome || "Cliente" });
@@ -2687,13 +2666,13 @@
         if (ativa) vigiarLigacao(ativa);
         else window.MotojaRideCall?.unwatch({ tipo: "corrida" });
       });
-      // Entregas em andamento: o celular toca quando a loja liga pelo app.
+      // Entregas en curso: el celular suena cuando la tienda llama por la app.
       function vigiarLigacoesEntregas(jobs) {
         window.MotojaRideCall?.vigiarSo("entrega", (jobs || []).filter((j) => ["aceita", "retirada"].includes(j.status)).map(opcoesLigacaoLoja));
       }
-      // Ao abrir o app, o rastreamento carrega as entregas dele (sem precisar abrir a lista).
+      // Al abrir la app, el rastreo carga sus entregas (sin necesidad de abrir la lista).
       window.addEventListener("motoja:mine-deliveries", (event) => vigiarLigacoesEntregas(event.detail?.jobs));
-      // Ligacao pelo app com a loja da entrega (toca no painel da loja, como WhatsApp).
+      // Llamada por la app con la tienda de la entrega (suena en el panel de la tienda, como WhatsApp).
       function opcoesLigacaoLoja(c) {
         return { tipo: "entrega", rideId: c.id, backend: CONFIG.backend, auth: () => ({ body: driverProof() }), voce: "motoboy", nomeOutro: c.empresa || "Loja", avatar: "🏪" };
       }
@@ -2708,18 +2687,18 @@
           caminho: `/api/deliveries/${encodeURIComponent(c.id)}/chat`,
           backend: CONFIG.backend,
           titulo: c.empresa || "Loja",
-          subtitulo: "Loja da entrega · conversa pelo app",
+          subtitulo: "Tienda de la entrega · conversa por la app",
           voce: "motoboy",
           servico: "entrega",
           auth: () => ({ body: driverProof() }),
-          rapidas: ["Ninguém atende, estou no endereço", "Não acho o número da casa", "Pode me passar uma referência?", "Cliente não respondeu, vou para a próxima"],
+          rapidas: ["Nadie atiende, estoy en la dirección", "No encuentro el número de la casa", "¿Me puedes pasar una referencia?", "El cliente no respondió, voy a la siguiente"],
         });
       }
       function chatNaoLido(c) {
         return !!window.MotojaRideChat?.hasUnread(c.id, c.chatUltimaEmMs, c.chatUltimoAutor, "motoboy");
       }
       async function aceitarCorrida(id) {
-        if (window.MotojaDriverAvailability?.indisponivel?.() === true) throw new Error('Toque em Ficar disponível no Início e espere conectar antes de aceitar um novo serviço.');
+        if (window.MotojaDriverAvailability?.indisponivel?.() === true) throw new Error('Toca en Ponerme disponible en Inicio y espera a conectar antes de aceptar un nuevo servicio.');
         const kind = recursoAtual();
         pedirGpsNoToque();
         aceitandoAgora.add(id);
@@ -2766,19 +2745,19 @@
               iniciarGpsDoAceite(kind, id);
               return { ok: true, alreadyAccepted: true };
             }
-            // Outro motoboy aceitou antes: a oferta some daqui na hora.
-            removerOfertaEncerrada(id, `Outro motoboy pegou esta ${nomeServico()} primeiro.`);
-            throw new Error(`Outro motoboy pegou esta ${nomeServico()} primeiro.`);
+            // Otro conductor aceptó antes: la oferta desaparece de aquí en el momento.
+            removerOfertaEncerrada(id, `Otro conductor tomó este ${nomeServico()} primero.`);
+            throw new Error(`Otro conductor tomó este ${nomeServico()} primero.`);
           }
           if (d.error === "termo_motoboy_pendente") {
             termoMotoboy = { versao: termoMotoboy?.versao || TERMO_VERSAO, aceito: false, url: "motoboy-termo.html", prazoMs: termoMotoboy?.prazoMs || 0, obrigatorio: true };
             mostrarAvisoTermo();
-            garantirTermo("Para aceitar chamadas, aceite o Termo do Motoboy Parceiro.", { perguntar: true });
+            garantirTermo("Para aceptar viajes, acepta el Término del Conductor Socio.", { perguntar: true });
           }
           throw new Error(
             d.message ||
               d.error ||
-              `Nao consegui aceitar essa ${nomeServico()} pelo servidor.`,
+              `No pude aceptar este ${nomeServico()} por el servidor.`,
           );
         }
         aceitosPorMim.add(id);
@@ -2810,7 +2789,7 @@
           .slice(0, 30);
         if (!docs.length) {
           sincronizarTelaMapa(docs);
-          lista.innerHTML = `<div class="empty">${modoMinhas() ? `Nenhuma ${servico} em andamento.` : `Nenhuma ${servico} pendente agora.`}</div>`;
+          lista.innerHTML = `<div class="empty">${modoMinhas() ? `Ningún ${servico} en curso.` : `Ningún ${servico} pendiente ahora.`}</div>`;
           return;
         }
         const novos = [],
@@ -2853,12 +2832,12 @@
           (btn) =>
             (btn.onclick = async () => {
               btn.disabled = true;
-              btn.textContent = "Aceitando...";
+              btn.textContent = "Aceptando...";
               try {
                 const aceitandoEntrega = modo === "entregas";
                 const aceite = await aceitarCorrida(btn.dataset.aceitar);
                 limparCache();
-                btn.textContent = `${servico[0].toUpperCase() + servico.slice(1)} aceita`;
+                btn.textContent = `${servico[0].toUpperCase() + servico.slice(1)} aceptado`;
                 const aceito = {
                   ...(jobPorId(btn.dataset.aceitar) || {}),
                   aceitaEm: { seconds: Math.floor(Date.now() / 1000) },
@@ -2872,7 +2851,7 @@
                 } else if (aceitandoEntrega) {
                   btn.closest(".card")?.remove();
                   if (!$('lista').querySelector('.card'))
-                    $('lista').innerHTML = '<div class="empty">Entrega aceita. Nenhuma outra entrega pendente agora.</div>';
+                    $('lista').innerHTML = '<div class="empty">Entrega aceptada. Ninguna otra entrega pendiente ahora.</div>';
                   ouvir(true);
                 } else {
                   modo = "minhas";
@@ -2890,10 +2869,10 @@
               } catch (e) {
                 alert(
                   e.message ||
-                    `Outro motoboy aceitou essa ${servico} primeiro.`,
+                    `Otro conductor aceptó este ${servico} primero.`,
                 );
                 btn.disabled = false;
-                btn.textContent = `Tentar aceitar ${servico}`;
+                btn.textContent = `Intentar aceptar ${servico}`;
               }
             }),
         );
@@ -2902,9 +2881,9 @@
             (btn.onclick = async () => {
               btn.disabled = true;
               const textoBotao = btn.textContent;
-              // Avisa o cliente primeiro: isso segura a corrida com o motoboy (o servidor
-              // devolve para pendentes se o cliente nao for avisado em 6 minutos).
-              // O GPS e ligado em seguida e o acompanhamento continua tentando sozinho.
+              // Avisa al cliente primero: eso retiene el viaje con el conductor (el servidor
+              // lo devuelve a pendientes si el cliente no es avisado en 6 minutos).
+              // El GPS se enciende en seguida y el acompañamiento sigue intentándolo solo.
               const lerGps = (opcoes) =>
                 new Promise((resolve, reject) => {
                   if (!navigator.geolocation) return reject({ code: 0 });
@@ -2915,7 +2894,7 @@
                   : lerGps({ enableHighAccuracy: false, maximumAge: 120000, timeout: 8000 })));
               gpsInicial.catch(() => null);
               try {
-                btn.textContent = "Avisando cliente...";
+                btn.textContent = "Avisando al cliente...";
                 const r = await fetch(
                   `${CONFIG.backend}/api/rides/${btn.dataset.avisar}/notify-client`,
                   {
@@ -2930,14 +2909,14 @@
                     limparCache();
                     ouvir(true);
                     throw new Error(
-                      "Esta corrida nao esta mais com voce: o tempo para avisar o cliente acabou ou ela foi cancelada. Confira em Pendentes se ela ainda esta disponivel.",
+                      "Este viaje ya no está contigo: el tiempo para avisar al cliente se acabó o fue cancelado. Revisa en Pendientes si aún está disponible.",
                     );
                   }
                   throw new Error(
-                    d.message || d.error || "Nao consegui avisar o cliente. Confira a internet e tente de novo.",
+                    d.message || d.error || "No pude avisar al cliente. Revisa el internet e inténtalo de nuevo.",
                   );
                 }
-                btn.textContent = "Ligando GPS...";
+                btn.textContent = "Encendiendo GPS...";
                 window.dispatchEvent(new CustomEvent("motoja:ride-gps-start", { detail: { rideId: btn.dataset.avisar } }));
                 let avisoGps = "";
                 try {
@@ -2960,17 +2939,17 @@
                   ).catch(() => null);
                 } catch (gpsError) {
                   avisoGps = gpsError && gpsError.code === 1
-                    ? "Cliente avisado, mas a localizacao esta bloqueada. Libere a Localizacao para o app nas configuracoes do celular para o cliente acompanhar sua chegada."
-                    : "Cliente avisado. O GPS ainda nao respondeu; o app continua tentando sozinho. Ligue a Localizacao e mantenha o app aberto.";
+                    ? "Cliente avisado, pero la ubicación está bloqueada. Libera la Ubicación para la app en la configuración del celular para que el cliente acompañe tu llegada."
+                    : "Cliente avisado. El GPS aún no respondió; la app sigue intentándolo sola. Enciende la Ubicación y mantén la app abierta.";
                 }
-                btn.textContent = "Cliente avisado - GPS ativo";
+                btn.textContent = "Cliente avisado - GPS activo";
                 limparCache();
                 ouvir(true);
                 if (avisoGps) alert(avisoGps);
                 if (d.whatsapp) window.location.href = d.whatsapp;
                 else if (!avisoGps)
                   alert(
-                    "Cliente avisado e GPS ativo. Nao encontrei o WhatsApp do cliente para abrir a conversa.",
+                    "Cliente avisado y GPS activo. No encontré el WhatsApp del cliente para abrir la conversación.",
                   );
               } catch (e) {
                 alert(e.message);
@@ -2983,12 +2962,12 @@
           (btn) =>
             (btn.onclick = async () => {
               const codigo = prompt(
-                "Cliente pagou por aproximacao? Digite o codigo/autorizacao do comprovante do Mercado Pago/InfinitePay:",
+                "¿El cliente pagó por aproximación? Escribe el código/autorización del comprobante de Mercado Pago/InfinitePay:",
               );
               if (!codigo || !codigo.trim()) return;
               const observacao =
                 prompt(
-                  "Observacao opcional. Ex: Mercado Pago Tap do motoboy, InfinitePay, ultimos 4 digitos do cartao:",
+                  "Observación opcional. Ej: Mercado Pago Tap del conductor, InfinitePay, últimos 4 dígitos de la tarjeta:",
                   "",
                 ) || "";
               btn.disabled = true;
@@ -3011,18 +2990,18 @@
                   throw new Error(
                     d.message ||
                       d.error ||
-                      "Nao consegui registrar pagamento por aproximacao.",
+                      "No pude registrar pago por aproximación.",
                   );
                 alert(
                   d.message ||
-                    "Pagamento por aproximacao registrado para conferencia do dono.",
+                    "Pago por aproximación registrado para revisión del dueño.",
                 );
                 limparCache();
                 ouvir();
               } catch (e) {
-                alert(e.message || "Erro ao registrar aproximacao.");
+                alert(e.message || "Error al registrar aproximación.");
                 btn.disabled = false;
-                btn.textContent = "Informar aproximacao";
+                btn.textContent = "Informar aproximación";
               }
             }),
         );
@@ -3045,18 +3024,18 @@
                   throw new Error(
                     d.message ||
                       d.error ||
-                      "Nao consegui consultar a aproximacao.",
+                      "No pude consultar la aproximación.",
                   );
                 alert(
-                  `Status Mercado Pago Point: ${d.status || "-"}${d.paymentStatus ? ` / pagamento: ${d.paymentStatus}` : ""}`,
+                  `Estado Mercado Pago Point: ${d.status || "-"}${d.paymentStatus ? ` / pago: ${d.paymentStatus}` : ""}`,
                 );
                 limparCache();
                 ouvir(true);
               } catch (e) {
-                alert(e.message || "Erro ao consultar aproximacao.");
+                alert(e.message || "Error al consultar aproximación.");
               } finally {
                 btn.disabled = false;
-                btn.textContent = "Ver status aproximacao";
+                btn.textContent = "Ver estado de aproximación";
               }
             }),
         );
@@ -3064,10 +3043,10 @@
           (btn) =>
             (btn.onclick = async () => {
               const motivo = prompt(
-                `Informe o motivo do cancelamento da ${servico}:`,
+                `Informa el motivo de la cancelación del ${servico}:`,
               );
               if (!motivo || !motivo.trim()) {
-                alert("Cancelamento precisa de motivo.");
+                alert("La cancelación necesita un motivo.");
                 return;
               }
               const recurso = recursoAtual();
@@ -3091,7 +3070,7 @@
                   throw new Error(
                     d.message ||
                       d.error ||
-                      "Nao consegui cancelar pelo servidor.",
+                      "No pude cancelar por el servidor.",
                   );
                 limparCache();
                 if (d.whatsapp) location.href = d.whatsapp;
@@ -3099,21 +3078,21 @@
               } catch (e) {
                 btn.disabled = false;
                 btn.textContent = `Cancelar ${servico}`;
-                alert(e.message || "Erro ao cancelar.");
+                alert(e.message || "Error al cancelar.");
               }
             }),
         );
         lista.querySelectorAll("[data-problema-entrega]").forEach(btn => btn.onclick = async () => {
-          const reason = prompt("Descreva o problema (10 a 500 caracteres). O dono vai conferir o serviço:");
+          const reason = prompt("Describe el problema (10 a 500 caracteres). El dueño va a revisar el servicio:");
           if (reason === null) return;
-          if (reason.trim().length < 10 || reason.trim().length > 500) { alert("Descreva o problema em 10 a 500 caracteres."); return; }
+          if (reason.trim().length < 10 || reason.trim().length > 500) { alert("Describe el problema en 10 a 500 caracteres."); return; }
           btn.disabled = true;
           try {
             const response = await fetch(`${CONFIG.backend}/api/deliveries/${encodeURIComponent(btn.dataset.problemaEntrega)}/problem`, {
               method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ ...driverProof(), reason:reason.trim() })
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.message || "Não consegui registrar o problema.");
+            if (!response.ok) throw new Error(data.message || "No pude registrar el problema.");
             alert(data.message); limparCache(); ouvir();
           } catch (error) { alert(error.message); btn.disabled = false; }
         });
@@ -3121,37 +3100,37 @@
           (btn) =>
             (btn.onclick = async () => {
               btn.disabled = true;
-              btn.textContent = "Finalizando...";
+              btn.textContent = "Terminando...";
               try {
                 const job = jobPorId(btn.dataset.finalizar) || {};
                 let extra = {};
                 if (job.entregaNaNota === true) {
-                  if (!confirm(`Você concluiu TODAS as ${job.paradas || 1} entregas deste lote? Finalize somente após entregar todos os pedidos das notas.`)) {
+                  if (!confirm(`¿Concluiste TODAS las ${job.paradas || 1} entregas de este lote? Termina solo después de entregar todos los pedidos de las notas.`)) {
                     btn.disabled = false;
-                    btn.textContent = "Finalizar lote";
+                    btn.textContent = "Terminar lote";
                     return;
                   }
                   extra.confirmarLoteEntregue = true;
                 }
                 let finalizadoPeloCodigo = null;
                 if (entregaAvulsa(job)) {
-                  // Entrega avulsa: primeiro o codigo de quem recebeu; a tela so fecha
-                  // quando o servidor finaliza (codigo errado ou pagamento pendente aparecem nela).
+                  // Entrega por encargo: primero el código de quien recibió; la pantalla solo se cierra
+                  // cuando el servidor termina (código equivocado o pago pendiente aparecen en ella).
                   finalizadoPeloCodigo = await confirmarCodigoEntregaAvulsa(job);
                   if (!finalizadoPeloCodigo) {
                     btn.disabled = false;
-                    btn.textContent = "Finalizar entrega com codigo";
+                    btn.textContent = "Terminar entrega con código";
                     return;
                   }
                 }
                 if (servicoExclusivo(job)) {
                   const qtd = prompt(
-                    "Quantas entregas voce fez nesta escala exclusiva? Digite 0 se foi somente reserva/plantao.",
+                    "¿Cuántas entregas hiciste en esta escala exclusiva? Escribe 0 si fue solo reserva/guardia.",
                     "0",
                   );
                   if (qtd === null) {
                     btn.disabled = false;
-                    btn.textContent = "Finalizar escala";
+                    btn.textContent = "Terminar escala";
                     return;
                   }
                   extra.quantidadeEntregasExclusivo = Math.max(
@@ -3179,47 +3158,47 @@
                     d = await confirmarCodigoChegada(job, d.message);
                     if (!d) {
                       btn.disabled = false;
-                      btn.textContent = `Finalizar ${servico}`;
+                      btn.textContent = `Terminar ${servico}`;
                       return;
                     }
                   } else if (!r.ok && d.error === "pagamento_ainda_nao_aprovado" && recursoAtual() === "rides") {
                     d = await perguntarDinheiro(job);
                     if (!d) {
                       btn.disabled = false;
-                      btn.textContent = `Finalizar ${servico}`;
+                      btn.textContent = `Terminar ${servico}`;
                       return;
                     }
                   } else if (!r.ok)
                     throw new Error(
                       d.message ||
                         d.error ||
-                        `Nao consegui finalizar pelo servidor.`,
+                        `No pude terminar por el servidor.`,
                     );
                 }
                 if (d.aguardandoDono) {
-                  alert(d.message || "Avisamos o suporte. O dono confere e finaliza.");
-                  btn.textContent = "Aguardando o dono finalizar";
+                  alert(d.message || "Avisamos a soporte. El dueño revisa y termina.");
+                  btn.textContent = "Esperando que el dueño termine";
                   limparCache();
                   ouvir();
                   return;
                 }
                 if (d.finalizada && d.message) alert(d.message);
                 if (lerNavAtiva()?.id === btn.dataset.finalizar) salvarNavAtiva(null);
-                btn.textContent = d.pendingApproval ? "Aguardando confirmação da empresa" : `${servico[0].toUpperCase() + servico.slice(1)} finalizada`;
+                btn.textContent = d.pendingApproval ? "Esperando confirmación de la empresa" : `${servico[0].toUpperCase() + servico.slice(1)} terminada`;
                 limparCache();
                 ouvir();
               } catch (e) {
                 alert(e.message);
                 btn.disabled = false;
-                btn.textContent = `Finalizar ${servico}`;
+                btn.textContent = `Terminar ${servico}`;
               }
             }),
         );
         if (modoMinhas() && !modoEntrega()) avisarPagamentosAprovados(docs.map((d) => ({ ...d.data, id: d.id })));
         sincronizarTelaMapa(docs);
       }
-      // Pix ou cartao aprovado pelo Mercado Pago: so dentro do app. Com o app aberto aparece
-      // na hora; se estava fechado, aparece quando abrir, com o dia e o horario do pagamento.
+      // Tarjeta aprobada por Mercado Pago: solo dentro de la app. Con la app abierta aparece
+      // en el momento; si estaba cerrada, aparece al abrir, con el día y la hora del pago.
       function avisarPagamentosAprovados(jobs) {
         let vistos = [];
         try { vistos = JSON.parse(localStorage.getItem("motoja:pagos-avisados") || "[]"); } catch {}
@@ -3233,10 +3212,10 @@
         const linha = (c) => {
           const parte = Number(c.pagamento?.driverAmount || 0) || ganhoMotoboy(c.pagamento?.totalPago || c.valor, c);
           const ms = quandoPagou(c);
-          const dia = new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-          const hora = new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-          const onde = c.pagamento?.receiver === "motoja_owner" ? "no seu repasse da MotoJá" : "no Mercado Pago";
-          return { parte, texto: `Você recebeu ${moeda(parte)} ${onde} no dia ${dia} às ${hora}. Obrigado pela ${entregaAvulsa(c) ? "entrega" : "corrida"}!${c.status === "aceita" ? " Já pode finalizar." : ""}` };
+          const dia = new Date(ms).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit" });
+          const hora = new Date(ms).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+          const onde = c.pagamento?.receiver === "motoja_owner" ? "en tu liquidación de PochiDrivers" : "en Mercado Pago";
+          return { parte, texto: `Recibiste ${moeda(parte)} ${onde} el día ${dia} a las ${hora}. ¡Gracias por ${entregaAvulsa(c) ? "la entrega" : "el viaje"}!${c.status === "aceita" ? " Ya puedes terminar." : ""}` };
         };
         const linhas = novos.map(linha);
         const total = linhas.reduce((t, l) => t + l.parte, 0);
@@ -3245,18 +3224,18 @@
         aviso.className = "mj-pago-aviso";
         aviso.setAttribute("role", "status");
         aviso.style.cssText = "position:fixed;left:12px;right:12px;top:12px;z-index:20050;padding:14px 16px;border-radius:16px;background:#1fbf62;color:#05200f;font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.45);font-family:inherit;max-height:60vh;overflow:auto";
-        aviso.innerHTML = `💰 Você recebeu ${moeda(total)}${linhas.map((l) => `<div style="font-weight:700;font-size:.88rem;margin-top:6px;line-height:1.35">${escSeguro(l.texto)}</div>`).join("")}<div style="font-weight:700;font-size:.75rem;margin-top:8px;opacity:.75">Toque para fechar</div>`;
+        aviso.innerHTML = `💰 Recibiste ${moeda(total)}${linhas.map((l) => `<div style="font-weight:700;font-size:.88rem;margin-top:6px;line-height:1.35">${escSeguro(l.texto)}</div>`).join("")}<div style="font-weight:700;font-size:.75rem;margin-top:8px;opacity:.75">Toca para cerrar</div>`;
         aviso.onclick = () => aviso.remove();
         document.body.appendChild(aviso);
         setTimeout(() => aviso.remove(), 15000);
       }
-      // Confere de tempos em tempos (e ao abrir o app) se caiu pagamento nas corridas do motoboy.
+      // Revisa de vez en cuando (y al abrir la app) si cayó pago en los viajes del conductor.
       let pagamentosTimer = 0;
       async function checarPagamentosRecebidos() {
-        // Tela apagada/app no fundo: confere quando voltar (economia do banco).
+        // Pantalla apagada/app en el fondo: revisa al volver (economía del banco).
         if (!motoboyCpf || document.hidden) return;
-        // Sem corrida em andamento nao tem pagamento para avisar: nao pergunta ao banco
-        // (antes perguntava a cada 45 s mesmo parado, e cada pergunta custa leitura).
+        // Sin viaje en curso no hay pago que avisar: no pregunta al banco
+        // (antes preguntaba cada 45 s aun parado, y cada pregunta cuesta lectura).
         if (window.MotojaDriverAvailability?.ocupado?.() === false) return;
         try {
           const r = await fetch(`${CONFIG.backend}/api/drivers/${motoboyCpf}/jobs`, {
@@ -3283,7 +3262,7 @@
           requestSeq += 1;
           if (window.MotoNav?.modo() === "oferta") window.MotoNav.fechar();
           atualizarAbas();
-          $("lista").innerHTML = '<div class="empty">Toque em <strong>Ficar disponível</strong> no mapa do Início para ver novos serviços. Seus serviços aceitos continuam em Minhas corridas e Minhas entregas.</div>';
+          $("lista").innerHTML = '<div class="empty">Toca en <strong>Ponerme disponible</strong> en el mapa de Inicio para ver nuevos servicios. Tus servicios aceptados siguen en Mis viajes y Mis entregas.</div>';
           return;
         }
         if (silencioso && jobsRequestsInFlight > 0) return;
@@ -3303,11 +3282,11 @@
           render(cached.jobs);
         else if (!silencioso)
           $("lista").innerHTML =
-            `<div class="empty">Carregando ${servico}s...</div>`;
+            `<div class="empty">Cargando ${servico}s...</div>`;
         const avisoDemora = !silencioso && !cached
           ? setTimeout(() => {
               if (seq === requestSeq) {
-                $("lista").innerHTML = `<div class="empty">O servidor está iniciando. Aguarde mais alguns segundos...</div>`;
+                $("lista").innerHTML = `<div class="empty">El servidor está iniciando. Espera unos segundos más...</div>`;
               }
             }, 7000)
           : null;
@@ -3328,7 +3307,7 @@
           if (seq !== requestSeq) return;
           if (!r.ok)
             throw new Error(
-              d.message || d.error || `Erro ao carregar ${servico}s.`,
+              d.message || d.error || `Error al cargar ${servico}s.`,
             );
           const jobs = Array.isArray(d.jobs) ? d.jobs : [];
           jobsCache.set(cacheKey, { t: Date.now(), jobs });
@@ -3341,7 +3320,7 @@
         } catch (err) {
           if (requestController.signal.aborted && seq !== requestSeq) return;
           if (seq === requestSeq && !silencioso) {
-            $("lista").innerHTML = `<div class="status danger">Erro ao carregar ${servico}s: ${err.message}<br><button id="tentar-carregar-jobs" class="secondary" type="button" style="margin-top:12px">Tentar novamente</button></div>`;
+            $("lista").innerHTML = `<div class="status danger">Error al cargar ${servico}s: ${err.message}<br><button id="tentar-carregar-jobs" class="secondary" type="button" style="margin-top:12px">Intentar de nuevo</button></div>`;
             const retry = $("tentar-carregar-jobs");
             if (retry) retry.onclick = () => ouvir();
           }
@@ -3370,8 +3349,8 @@
         ouvir();
       };
       $("aba-ganhos").onclick = () => carregarGanhos();
-      // Cada botao do menu de baixo abre uma tela: Inicio (mapa), Servicos
-      // (abertas / em andamento), Ganhos e Perfil.
+      // Cada botón del menú de abajo abre una pantalla: Inicio (mapa), Servicios
+      // (abiertos / en curso), Ganancias y Perfil.
       function mostrarTela(tela) {
         telaAtual = tela;
         document.body.dataset.tela = tela;
@@ -3405,8 +3384,8 @@
           ouvir();
         };
       });
-      // No Inicio as chamadas de corrida e de entrega sao buscadas juntas, para a
-      // oferta aparecer na tela sem o motoboy precisar abrir uma lista.
+      // En Inicio los viajes de viaje y de entrega se buscan juntos, para que la
+      // oferta aparezca en la pantalla sin que el conductor necesite abrir una lista.
       let procurandoChamadas = false;
       function atualizarContaAbertas(total) {
         const conta = document.querySelector("[data-servicos-conta]");
@@ -3448,17 +3427,17 @@
             }),
           );
           const abertas = listas.filter(Boolean).flat();
-          // Oferta aberta no mapa que nao esta mais nas chamadas abertas (outro pegou,
-          // cancelou ou expirou): fecha, mesmo se o aviso em tempo real nao chegou.
+          // Oferta abierta en el mapa que ya no está en los viajes abiertos (otro la tomó,
+          // canceló o expiró): se cierra, aunque el aviso en tiempo real no haya llegado.
           if (listas.every(Array.isArray) && window.MotoNav?.modo?.() === "oferta") {
             const idOferta = window.MotoNav.idAtual();
-            if (idOferta && !abertas.some((job) => job.id === idOferta)) removerOfertaEncerrada(idOferta, "Esta chamada não está mais disponível: outro motoboy pegou ou ela foi cancelada.");
+            if (idOferta && !abertas.some((job) => job.id === idOferta)) removerOfertaEncerrada(idOferta, "Este viaje ya no está disponible: otro conductor lo tomó o fue cancelado.");
           }
           atualizarContaAbertas(abertas.length);
           const idsAbertos = new Set(abertas.map((job) => job.id));
           fecharNotificacoesOferta((id) => idsAbertos.has(id));
           window.dispatchEvent(new CustomEvent("motoja:jobs-rendered", { detail: { kind: "all", scope: "pending", jobs: abertas } }));
-          // Uma oferta por vez: as outras continuam na fila para a proxima busca.
+          // Una oferta a la vez: las otras siguen en la fila para la próxima búsqueda.
           const chave = (job) => `${job.__kind === "deliveries" ? "entregas" : "corridas"}-${job.id}`;
           const nova = abertas.find((job) => !vistos.has(chave(job)) && !ofertasRecusadas.has(job.id) && !servicoExclusivo(job));
           if (nova && window.MotoNav && !window.MotoNav.aberto()) {
@@ -3474,17 +3453,17 @@
       setInterval(() => { if (window.MotoNav?.modo?.() === "oferta") procurarChamadas(); }, 6000);
       window.addEventListener('motoja:call-alert-changed', (event) => {
         const { id, status } = event.detail || {};
-        if (status === 'encerrada') removerOfertaEncerrada(id, 'Esta chamada não está mais disponível: outro motoboy pegou ou ela foi cancelada.');
+        if (status === 'encerrada') removerOfertaEncerrada(id, 'Este viaje ya no está disponible: otro conductor lo tomó o fue cancelado.');
         procurarChamadas();
         if (telaAtual === 'servicos') ouvir(true);
       });
-      // O service worker avisa quando chega push de chamada: busca na hora,
-      // sem esperar os 30 segundos.
+      // El service worker avisa cuando llega push de viaje: busca en el momento,
+      // sin esperar los 30 segundos.
       navigator.serviceWorker?.addEventListener("message", (event) => {
         if (event.data?.tipo !== "motoja:push") return;
         if (["nova_corrida", "nova_entrega"].includes(event.data.data?.tipo)) procurarChamadas();
       });
-      // Contagem regressiva das chamadas abertas na tela Servicos.
+      // Cuenta regresiva de los viajes abiertos en la pantalla Servicios.
       setInterval(() => {
         document.querySelectorAll("#lista [data-expira]").forEach((el) => {
           const ms = Math.max(0, Number(el.dataset.expira) - Date.now());
@@ -3510,15 +3489,15 @@
         const painel = document.getElementById("painel");
         if (motoboyCpf && telaAtual === "servicos" && modo !== "ganhos" && document.visibilityState === "visible" && painel && !painel.classList.contains("hidden")) ouvir(true);
       }, 60000);
-      // App Android da Play Store (Capacitor): usa a notificacao nativa do celular no
-      // canal "chamadas" (som proprio, toca com a tela bloqueada), no lugar do web push.
+      // App Android de la Play Store (Capacitor): usa la notificación nativa del celular en el
+      // canal "viajes" (sonido propio, suena con la pantalla bloqueada), en lugar del web push.
       let pushNativoOuvindo = false, avisarRegistroNativo = false;
       function pushNativo() {
         const cap = window.Capacitor;
         if (!cap?.isNativePlatform?.()) return null;
         if (cap.Plugins?.PushNotifications) return cap.Plugins.PushNotifications;
         // App de iPhone (Capacitor + Firebase Messaging): a mesma interface do Android, entregando o
-        // token do Firebase no evento "registration". O som de chamada e o "urgente" vêm do servidor.
+        // token de Firebase en el evento "registration". El sonido de llamada y el "urgente" vienen del servidor.
         const fm = cap.Plugins?.FirebaseMessaging;
         if (!fm) return null;
         const ouvintes = { registration: [], registrationError: [] };
@@ -3548,11 +3527,11 @@
         if (!push) return false;
         avisarRegistroNativo = !silencioso;
         try {
-          await push.createChannel?.({ id: "chamadas", name: "Chamadas de corrida e entrega", description: "Toca quando chega corrida ou entrega", importance: 5, visibility: 1, sound: "chamada", vibration: true, lights: true }).catch(() => {});
+          await push.createChannel?.({ id: "chamadas", name: "Llamadas de viaje y entrega", description: "Suena cuando llega viaje o entrega", importance: 5, visibility: 1, sound: "chamada", vibration: true, lights: true }).catch(() => {});
           let perm = await push.checkPermissions();
           if (perm.receive !== "granted") perm = await push.requestPermissions();
           if (perm.receive !== "granted") {
-            if (!silencioso) alert(push.ios ? "Libere as notificações do app MotoJá em Ajustes → MotoJá → Notificações (e deixe \"Notificações urgentes\" ligado) para receber as chamadas." : "Libere as notificações do app MotoJá nas configurações do Android para receber as chamadas.");
+            if (!silencioso) alert(push.ios ? "Libera las notificaciones de la app PochiDrivers en Ajustes → PochiDrivers → Notificaciones (y deja \"Notificaciones urgentes\" activado) para recibir los viajes." : "Libera las notificaciones de la app PochiDrivers en la configuración de Android para recibir los viajes.");
             return true;
           }
           if (!pushNativoOuvindo) {
@@ -3563,19 +3542,19 @@
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({ ...driverProof(), token: value, plataforma: push.ios ? "ios_nativo" : "android_nativo", callAlertVersion: Number(window.NexusNative?.callAlertVersion?.()) === 1 ? 1 : 0, userAgent: navigator.userAgent }),
               }).catch(() => null);
-              if (avisarRegistroNativo) alert(r?.ok ? "Notificações ativadas neste celular." : "Não consegui salvar a notificação. Tente de novo.");
+              if (avisarRegistroNativo) alert(r?.ok ? "Notificaciones activadas en este celular." : "No pude guardar la notificación. Inténtalo de nuevo.");
               avisarRegistroNativo = false;
             });
             await push.addListener("registrationError", () => {
-              if (avisarRegistroNativo) alert(push.ios ? "O iPhone não liberou a notificação agora. Tente de novo." : "O Android não liberou a notificação agora. Tente de novo.");
+              if (avisarRegistroNativo) alert(push.ios ? "El iPhone no liberó la notificación ahora. Inténtalo de nuevo." : "El Android no liberó la notificación ahora. Inténtalo de nuevo.");
             });
-            // Tocou na notificacao: abre o app ja buscando a chamada.
+            // Tocó la notificación: abre la app ya buscando el viaje.
             await push.addListener("pushNotificationActionPerformed", () => atualizarTrabalho());
             await push.addListener("pushNotificationReceived", () => atualizarTrabalho());
           }
           await push.register();
         } catch (e) {
-          if (!silencioso) alert("Não consegui ativar as notificações do app agora. Feche e abra o app de novo.");
+          if (!silencioso) alert("No pude activar las notificaciones de la app ahora. Cierra y abre la app de nuevo.");
         }
         return true;
       }
@@ -3587,30 +3566,30 @@
             isIos = /iphone|ipad|ipod/.test(ua);
           if (isIos) {
             alert(
-              "No iPhone o Firebase Cloud Messaging Web nao e suportado de forma confiavel. Para notificar com app fechado no iPhone, o certo e publicar app nativo na App Store. No Android pelo app da Play Store funciona melhor.",
+              "En iPhone el Firebase Cloud Messaging Web no es soportado de forma confiable. Para notificar con la app cerrada en iPhone, lo correcto es publicar la app nativa en la App Store. En Android por la app de la Play Store funciona mejor.",
             );
             return;
           }
           if (!("Notification" in window) || !("serviceWorker" in navigator)) {
             alert(
-              "Este celular nao suporta notificacoes push neste navegador. Use o app da Play Store ou Chrome no Android.",
+              "Este celular no soporta notificaciones push en este navegador. Usa la app de la Play Store o Chrome en Android.",
             );
             return;
           }
           const firebase = await carregarFirebaseMessaging();
           if (!messaging || !firebase) {
-            alert("Este celular nao suporta notificacoes push agora.");
+            alert("Este celular no soporta notificaciones push ahora.");
             return;
           }
           if (!CONFIG.vapidKey) {
             alert(
-              "Notificacoes quase prontas. Falta colocar a chave publica Web Push do Firebase para o celular receber aviso de corrida mesmo com o app fechado.",
+              "Notificaciones casi listas. Falta poner la llave pública Web Push de Firebase para que el celular reciba aviso de viaje aunque la app esté cerrada.",
             );
             return;
           }
           const perm = await Notification.requestPermission();
           if (perm !== "granted") {
-            alert("Permissao de notificacao nao liberada.");
+            alert("Permiso de notificación no liberado.");
             return;
           }
           const swScope = new URL("./", location.href).pathname;
@@ -3641,17 +3620,17 @@
               }),
             },
           );
-          if (!r.ok) throw new Error("Nao consegui salvar a notificacao.");
-          if (!silencioso) alert("Notificacoes ativadas neste celular.");
+          if (!r.ok) throw new Error("No pude guardar la notificación.");
+          if (!silencioso) alert("Notificaciones activadas en este celular.");
         } catch (e) {
           if (!silencioso) alert(
-            (e && e.message ? e.message : "Erro ao ativar notificacoes.") +
-              " Feche e abra o app de novo; se o celular segurou cache antigo, reinstale o app uma vez.",
+            (e && e.message ? e.message : "Error al activar notificaciones.") +
+              " Cierra y abre la app de nuevo; si el celular guardó caché viejo, reinstala la app una vez.",
           );
         }
       }
-      // Ficou Disponível: liga a notificação deste celular na hora, sem precisar ir no Perfil.
-      // Roda dentro do toque no botão (o navegador só pede permissão com um toque).
+      // Se puso Disponible: enciende la notificación de este celular en el momento, sin necesidad de ir al Perfil.
+      // Corre dentro del toque en el botón (el navegador solo pide permiso con un toque).
       let notificacaoLigadaNaSessao = false;
       async function ligarNotificacaoAoFicarDisponivel() {
         if (notificacaoLigadaNaSessao) return;
@@ -3679,8 +3658,8 @@
         const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
         alert(
           ios
-            ? "Para salvar no iPhone: toque no botao Compartilhar do Safari e escolha Adicionar a Tela de Inicio."
-            : "Para salvar no Android: toque no menu do navegador e escolha Instalar app ou Adicionar a tela inicial.",
+            ? "Para guardar en iPhone: toca el botón Compartir de Safari y elige Agregar a la pantalla de inicio."
+            : "Para guardar en Android: toca el menú del navegador y elige Instalar app o Agregar a la pantalla de inicio.",
         );
       }
       if ("serviceWorker" in navigator) {
@@ -3727,10 +3706,10 @@
         crlvFoto = "";
         $("fotoPreview").src = "";
         $("fotoPreview").classList.add("hidden");
-        alert("Dados salvos apagados deste celular.");
+        alert("Datos guardados borrados de este celular.");
       };
-      // Termo do Motoboy Parceiro (motoboy-termo.html). A versao e a mesma de backend/src/driver-terms.js.
-      // O servidor diz no /me se este motoboy ja aceitou; sem aceite ele nao fica Disponivel.
+      // Término del Conductor Socio (motoboy-termo.html). La versión es la misma de backend/src/driver-terms.js.
+      // El servidor dice en /me si este conductor ya aceptó; sin aceptación no queda Disponible.
       const TERMO_VERSAO = "2026-11-25-v2";
       let termoMotoboy = null;
       let termoAceitoNoCadastro = "";
@@ -3745,19 +3724,19 @@
           return "";
         }
       }
-      // Mostra o termo inteiro. Responde true se o motoboy marcou "Li e aceito" e tocou em Aceitar.
+      // Muestra el término completo. Responde true si el conductor marcó "Leí y acepto" y tocó en Aceptar.
       function abrirTermo({ aviso = "" } = {}) {
         if (termoJanela) return termoJanela;
         termoJanela = new Promise((resolve) => {
           const back = document.createElement("div");
           back.style.cssText = "position:fixed;inset:0;z-index:20100;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box;padding-top:max(12px,env(safe-area-inset-top))";
-          back.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Termo do Motoboy Parceiro" style="width:100%;max-width:560px;max-height:100%;display:flex;flex-direction:column;gap:10px;background:#111319;border:1px solid rgba(255,154,0,.35);border-radius:18px 18px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;font-family:inherit">
-            <strong style="font-size:1.05rem;color:#fff">📄 Termo do Motoboy Parceiro</strong>
-            <span style="font-size:.82rem;color:#b9bbc4">${aviso || "Leia até o fim. Para receber chamadas, você precisa aceitar."}</span>
-            <div class="termo-texto" data-termo-texto style="flex:1;min-height:180px;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:4px">Carregando o termo...</div>
-            <label class="termo-check"><input type="checkbox" data-termo-check disabled /> <span>Li e aceito o Termo do Motoboy Parceiro</span></label>
-            <button type="button" data-termo-aceitar disabled>Aceitar e continuar</button>
-            <button type="button" class="secondary" data-termo-fechar>Agora não</button>
+          back.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Término del Conductor Socio" style="width:100%;max-width:560px;max-height:100%;display:flex;flex-direction:column;gap:10px;background:#111319;border:1px solid rgba(255,154,0,.35);border-radius:18px 18px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;font-family:inherit">
+            <strong style="font-size:1.05rem;color:#fff">📄 Término del Conductor Socio</strong>
+            <span style="font-size:.82rem;color:#b9bbc4">${aviso || "Lee hasta el final. Para recibir viajes, necesitas aceptar."}</span>
+            <div class="termo-texto" data-termo-texto style="flex:1;min-height:180px;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:4px">Cargando el término...</div>
+            <label class="termo-check"><input type="checkbox" data-termo-check disabled /> <span>Leí y acepto el Término del Conductor Socio</span></label>
+            <button type="button" data-termo-aceitar disabled>Aceptar y continuar</button>
+            <button type="button" class="secondary" data-termo-fechar>Ahora no</button>
           </div>`;
           const texto = back.querySelector("[data-termo-texto]"),
             caixa = back.querySelector("[data-termo-check]"),
@@ -3777,7 +3756,7 @@
           document.body.appendChild(back);
           textoDoTermo().then((html) => {
             if (!html) {
-              texto.textContent = "Não consegui carregar o termo. Confira a internet, feche esta janela e tente de novo.";
+              texto.textContent = "No pude cargar el término. Revisa el internet, cierra esta ventana e inténtalo de nuevo.";
               return;
             }
             texto.innerHTML = html;
@@ -3787,20 +3766,20 @@
         });
         return termoJanela;
       }
-      // Prazo: ate o fim do dia em termoMotoboy.prazoMs (domingo 29/11) quem ja e cadastrado trabalha
-      // normal e ve o aviso; depois do prazo so trabalha quem aceitou.
+      // Plazo: hasta el fin del día en termoMotoboy.prazoMs (domingo 29/11) quien ya está registrado trabaja
+      // normal y ve el aviso; después del plazo solo trabaja quien aceptó.
       function termoObrigatorioAgora() {
         if (!termoMotoboy || termoMotoboy.aceito) return false;
         const prazo = Number(termoMotoboy.prazoMs || 0);
         return termoMotoboy.obrigatorio === true || !prazo || Date.now() >= prazo;
       }
-      // Ultimo dia para aceitar (o prazo e a meia-noite do dia seguinte), ex.: "domingo, 29/11".
+      // Último día para aceptar (el plazo es la medianoche del día siguiente), ej.: "domingo, 29/11".
       function diaLimiteTermo() {
         const prazo = Number(termoMotoboy?.prazoMs || 0);
         if (!prazo) return "o prazo";
-        return new Date(prazo - 1).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+        return new Date(prazo - 1).toLocaleDateString("es-MX", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Cancun" });
       }
-      // Aviso fixo no topo do painel enquanto faltar o aceite.
+      // Aviso fijo en la parte superior del panel mientras falte la aceptación.
       function mostrarAvisoTermo() {
         let aviso = $("avisoTermo");
         if (!termoMotoboy || termoMotoboy.aceito) {
@@ -3815,23 +3794,23 @@
           $("painel").prepend(aviso);
         }
         aviso.innerHTML = termoObrigatorioAgora()
-          ? `<p><strong>📄 Termo do Motoboy Parceiro</strong><br>O prazo acabou. Para receber corridas e entregas, leia e aceite o termo.</p><button type="button">Ler e aceitar o termo</button>`
-          : `<p><strong>📄 Termo do Motoboy Parceiro</strong><br>${termoMotoboy.aceitouAntigo ? "O termo mudou: saíram a multa e o banimento. " : ""}Aceite até <strong>${diaLimiteTermo()}</strong>. Depois disso, só recebe corridas e entregas quem aceitou o termo.</p><button type="button">Ler e aceitar o termo</button>`;
+          ? `<p><strong>📄 Término del Conductor Socio</strong><br>El plazo se acabó. Para recibir viajes y entregas, lee y acepta el término.</p><button type="button">Leer y aceptar el término</button>`
+          : `<p><strong>📄 Término del Conductor Socio</strong><br>${termoMotoboy.aceitouAntigo ? "El término cambió: salieron la multa y la expulsión. " : ""}Acepta hasta el <strong>${diaLimiteTermo()}</strong>. Después de eso, solo recibe viajes y entregas quien aceptó el término.</p><button type="button">Leer y aceptar el término</button>`;
         aviso.querySelector("button").onclick = () => garantirTermo("", { perguntar: true });
       }
-      // Pede o aceite se falta. Antes do prazo so abre quando perguntar=true e nao bloqueia.
-      // Responde true quando pode trabalhar.
+      // Pide la aceptación si falta. Antes del plazo solo abre cuando preguntar=true y no bloquea.
+      // Responde true cuando puede trabajar.
       async function garantirTermo(aviso = "", { perguntar = false } = {}) {
         if (!termoMotoboy || termoMotoboy.aceito) return true;
         const obrigatorio = termoObrigatorioAgora();
         if (!obrigatorio && !perguntar) return true;
         const texto = aviso || (obrigatorio
-          ? "O prazo acabou: para receber corridas e entregas, leia e aceite o termo."
-          : `Leia e aceite até ${diaLimiteTermo()}. Depois disso, só recebe corridas e entregas quem aceitou.`);
+          ? "El plazo se acabó: para recibir viajes y entregas, lee y acepta el término."
+          : `Lee y acepta hasta el ${diaLimiteTermo()}. Después de eso, solo recibe viajes y entregas quien aceptó.`);
         if (!(await abrirTermo({ aviso: texto }))) {
           avisoTopo(obrigatorio
-            ? "Sem aceitar o termo você não recebe chamadas."
-            : `Você pode trabalhar até ${diaLimiteTermo()}. Depois, só com o termo aceito.`);
+            ? "Sin aceptar el término no recibes viajes."
+            : `Puedes trabajar hasta el ${diaLimiteTermo()}. Después, solo con el término aceptado.`);
           return !obrigatorio;
         }
         try {
@@ -3845,15 +3824,15 @@
             15000,
           );
           const d = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(d.message || "Não consegui registrar o aceite agora. Tente de novo.");
+          if (!r.ok) throw new Error(d.message || "No pude registrar la aceptación ahora. Inténtalo de nuevo.");
           termoMotoboy = d.termo || { ...termoMotoboy, aceito: true };
           mostrarAvisoTermo();
-          avisoTopo("✅ Termo aceito. Bom trabalho!");
+          avisoTopo("✅ Término aceptado. ¡Buen trabajo!");
           return true;
         } catch (e) {
           alert(
             /failed to fetch|load failed|networkerror|abort|timeout/i.test(e.message || "")
-              ? "Não consegui conectar no servidor para registrar o aceite. Confira a internet e tente de novo."
+              ? "No pude conectar con el servidor para registrar la aceptación. Revisa el internet e inténtalo de nuevo."
               : e.message,
           );
           return !termoObrigatorioAgora();
@@ -3868,7 +3847,7 @@
       }
       async function entrarNoPainel(lembrarLogin) {
         salvarMotoboy(lembrarLogin);
-        // App de antes do login seguro: troca a CNH + telefone salvos por uma chave so deste celular.
+        // App de antes del inicio de sesión seguro: cambia la CNH + teléfono guardados por una llave solo de este celular.
         if (!motoboyToken) {
           const up = await fetchMotoboyComRetry(`${CONFIG.backend}/api/drivers/session/upgrade`, {
             method: "POST",
@@ -3877,7 +3856,7 @@
           });
           const upDados = await up.json().catch(() => ({}));
           if (!up.ok || !upDados.driverToken)
-            throw new Error(upDados.message || 'Entre de novo: toque em "Já sou cadastrado" e receba o código no WhatsApp.');
+            throw new Error(upDados.message || 'Entra de nuevo: toca en "Ya estoy registrado" y recibe el código en WhatsApp.');
           motoboyToken = upDados.driverToken;
           salvarMotoboy(false);
         }
@@ -3898,7 +3877,7 @@
           const erro = new Error(
             regDados.message ||
               regDados.error ||
-              "Nao consegui validar seu cadastro no servidor.",
+              "No pude validar tu registro en el servidor.",
           );
           erro.code = regDados.error || "";
           throw erro;
@@ -3946,20 +3925,20 @@
         window.MotojaCallAlerts?.start({ backend: CONFIG.backend, getProof: driverProof, canAlert: () => window.MotojaDriverAvailability?.canAlert() === true });
         $("login").classList.add("hidden");
         $("painel").classList.remove("hidden");
-        $("online").textContent = "Online";
+        $("online").textContent = "En línea";
         window.MotojaDriverAvailability?.start({ backend: CONFIG.backend, getProof: driverProof, beforeAvailable: async () => (await garantirTermo()) && confirmarCidadePeloGps(), onChange: () => { limparCache(); atualizarTrabalho(); } });
-        // Quem abriu o app ja Disponivel confere a cidade em silencio (o GPS pode ter mudado).
+        // Quien abrió la app ya Disponible revisa la ciudad en silencio (el GPS puede haber cambiado).
         setTimeout(() => { if (window.MotojaDriverAvailability?.canReceive()) confirmarCidadePeloGps({ silencioso: true }); }, 8000);
         window.MotojaDriverExtras?.start({ backend: CONFIG.backend, getProof: driverProof, cidade: () => Object.keys(cidadesAtivas || {}).find((c) => cidadesAtivas[c]) || "" });
-        // No app da Play Store, o celular ja se cadastra para as chamadas ao entrar.
+        // En la app de la Play Store, el celular ya se registra para los viajes al entrar.
         ativarPushNativo(true);
         iniciarAvisoPagamentos();
         ocultarBoot();
         mostrarAvisoTermo();
         if (termoMotoboy && !termoMotoboy.aceito)
           setTimeout(() => garantirTermo(termoObrigatorioAgora() ? "" : termoMotoboy.aceitouAntigo
-            ? `O termo mudou: saíram a multa e o banimento. Agora só é proibido pegar corrida ou entrega por fora e passar seu contato pessoal para clientes e lojas do app. Aceite a versão nova até ${diaLimiteTermo()}: depois disso, só recebe chamadas quem aceitou.`
-            : `A MotoJá tem um termo novo para os motoboys parceiros. Aceite até ${diaLimiteTermo()}: depois disso, só recebe chamadas quem aceitou.`, { perguntar: true }), 700);
+            ? `El término cambió: salieron la multa y la expulsión. Ahora solo está prohibido tomar viaje o entrega por fuera y pasar tu contacto personal a clientes y tiendas de la app. Acepta la versión nueva hasta el ${diaLimiteTermo()}: después de eso, solo recibe viajes quien aceptó.`
+            : `PochiDrivers tiene un término nuevo para los conductores socios. Acepta hasta el ${diaLimiteTermo()}: después de eso, solo recibe viajes quien aceptó.`, { perguntar: true }), 700);
         renderPerfilMotoboy();
         renderCidadesAtivas();
         $("btn-mp").onclick = async () => {
@@ -3969,7 +3948,7 @@
           const conectado = await checarMercadoPago();
           if (conectado) return;
           b.disabled = true;
-          b.textContent = "Abrindo Mercado Pago...";
+          b.textContent = "Abriendo Mercado Pago...";
           try {
             const r = await fetch(
               `${CONFIG.backend}/api/drivers/${motoboyCpf}/mercadopago/oauth-link`,
@@ -3981,23 +3960,22 @@
             );
             const d = await r.json().catch(() => ({}));
             if (!r.ok || !d.url)
-              throw new Error(d.message || "Nao consegui abrir o Mercado Pago.");
+              throw new Error(d.message || "No pude abrir Mercado Pago.");
             location.href = d.url;
           } catch (error) {
-            alert(error.message || "Nao consegui abrir o Mercado Pago.");
+            alert(error.message || "No pude abrir Mercado Pago.");
             b.disabled = false;
-            b.textContent = "Conectar Mercado Pago para receber ate 80%";
+            b.textContent = "Conectar Mercado Pago para recibir hasta 80%";
           }
         };
         checarMercadoPago();
-        // Grupo de avisos do Telegram da cidade onde o GPS do motoboy esta.
+        // Grupo de avisos de Telegram de la ciudad donde está el GPS del conductor.
+        // Solo Cozumel. TODO: enlace real del grupo de Telegram de Cozumel (se reutiliza
+        // por ahora el enlace del grupo de Conchal; cambiarlo cuando el dueño lo cree).
         const GRUPOS_TELEGRAM_CIDADE = {
           conchal: "https://t.me/+M49aycYVf_kyZjUx",
-          aguai: "https://t.me/+-4wK_5c2Rks3OTMx",
-          engenheiro_coelho: "https://t.me/+hxfRgsNR1VcxYzVh",
-          araras: "", // grupo de Araras ainda nao criado: o botao aparece como "em breve"
         };
-        // O motoboy escolhe o grupo da cidade dele; a cidade do GPS aparece marcada.
+        // El conductor elige el grupo de su ciudad; la ciudad del GPS aparece marcada.
         const gruposTelegram = $("gruposTelegram");
         $("btn-push").onclick = () => {
           const abrir = gruposTelegram.hidden;
@@ -4005,13 +3983,13 @@
           $("btn-push").setAttribute("aria-expanded", String(abrir));
           gruposTelegram.querySelectorAll("[data-telegram-cidade]").forEach((botao) => {
             const cidade = botao.dataset.telegramCidade;
-            botao.textContent = NOMES_CIDADES[cidade] === "Eng. Coelho" ? "Engenheiro Coelho" : NOMES_CIDADES[cidade];
-            if (cidadesAtivas[cidade] && cidadeGpsLabel) botao.textContent += " (sua cidade pelo GPS)";
-            if (!GRUPOS_TELEGRAM_CIDADE[cidade]) { botao.disabled = true; botao.textContent += " (em breve)"; }
+            botao.textContent = NOMES_CIDADES[cidade];
+            if (cidadesAtivas[cidade] && cidadeGpsLabel) botao.textContent += " (tu ciudad por el GPS)";
+            if (!GRUPOS_TELEGRAM_CIDADE[cidade]) { botao.disabled = true; botao.textContent += " (próximamente)"; }
           });
         };
         gruposTelegram.querySelectorAll("[data-telegram-cidade]").forEach((botao) => {
-          // Open directly in the click gesture; joining must not depend on an API request.
+          // Se abre directo en el gesto del clic; unirse no debe depender de una petición a la API.
           botao.onclick = () => { const link = GRUPOS_TELEGRAM_CIDADE[botao.dataset.telegramCidade]; if (link) location.href = link; };
         });
         const sair = $("sair-conta");
@@ -4025,7 +4003,7 @@
         const excluir = $("excluir-conta");
         if (excluir)
           excluir.onclick = async () => {
-            if (!confirm("Excluir sua conta de motoboy? Seu cadastro sai do app. Os registros de corridas e pagamentos ficam guardados pelo prazo legal.")) return;
+            if (!confirm("¿Eliminar tu cuenta de conductor? Tu registro sale de la app. Los registros de viajes y pagos quedan guardados por el plazo legal.")) return;
             try {
               const r = await fetch(`${CONFIG.backend}/api/drivers/${soNumeros(motoboyCpf)}/excluir-conta`, {
                 method: "POST",
@@ -4034,11 +4012,11 @@
                 cache: "no-store",
               });
               const d = await r.json().catch(() => ({}));
-              if (!r.ok) throw new Error(d.message || "Não consegui excluir agora. Tente de novo.");
+              if (!r.ok) throw new Error(d.message || "No pude eliminar ahora. Inténtalo de nuevo.");
               window.MotojaCallAlerts?.stop();
               window.MotojaDriverAvailability?.stop();
               localStorage.removeItem(MEMORIA_MOTOBOY);
-              alert("Sua conta foi excluída.");
+              alert("Tu cuenta fue eliminada.");
               location.reload();
             } catch (error) {
               alert(error.message);
@@ -4055,10 +4033,10 @@
           nome: () => motoboy,
           foto: () => motoboyFoto,
           resumoCidades: () => nomesCidadesAtivas(),
-          // GPS em outra cidade (ex.: Araras): a tela mostra o aviso laranja, nao "Procurando chamadas".
+          // GPS en otra ciudad (fuera de la zona): la pantalla muestra el aviso naranja, no "Buscando viajes".
           foraDaArea: () => !Object.values(cidadesAtivas).some(Boolean),
           conferirCidade: () => confirmarCidadePeloGps(),
-          // Moto taxi / Entregas trocado: a lista de chamadas abertas recarrega na hora.
+          // Moto taxi / Entregas cambiado: la lista de viajes abiertos recarga en el momento.
           aoMudarServicos: () => {
             limparCache();
             atualizarTrabalho();
@@ -4071,7 +4049,7 @@
               ouvir();
               return;
             }
-            // Sem GPS salvo: descobre se o servico em andamento e corrida ou entrega e abre a lista.
+            // Sin GPS guardado: descubre si el servicio en curso es viaje o entrega y abre la lista.
             let tipo = "minhas";
             try {
               const r = await fetch(`${CONFIG.backend}/api/drivers/${motoboyCpf}/jobs`, {
@@ -4114,35 +4092,35 @@
       }
       function validarCadastroMotoboy() {
         if (motoboy.split(/\s+/).filter(Boolean).length < 2) {
-          alert("Digite nome e sobrenome");
+          alert("Escribe nombre y apellido");
           return false;
         }
         if (!cpfOk(motoboyCpf)) {
-          alert("CPF invalido. Confira os numeros.");
+          alert("CPF inválido. Revisa los números.");
           return false;
         }
         if (!cnhOk(motoboyCnh)) {
-          alert("CNH invalida. Digite os 11 numeros da CNH.");
+          alert("CNH inválida. Escribe los 11 números de la CNH.");
           return false;
         }
         if (!telefoneOk(motoboyTelefone)) {
-          alert("Digite o WhatsApp com DDD");
+          alert("Escribe el WhatsApp con código de área");
           return false;
         }
         if (motoModelo.length < 3) {
-          alert("Digite o modelo da moto. Ex: Honda CG 160");
+          alert("Escribe el modelo de la moto. Ej: Honda CG 160");
           return false;
         }
         if (!/^20\d{2}$|^19\d{2}$/.test(motoAno)) {
-          alert("Digite o ano da moto com 4 numeros.");
+          alert("Escribe el año de la moto con 4 números.");
           return false;
         }
         if (motoPlaca.length < 7) {
-          alert("Digite a placa completa da moto.");
+          alert("Escribe la placa completa de la moto.");
           return false;
         }
         if (!crlvFoto) {
-          alert("Envie uma foto do CRLV/documento da moto.");
+          alert("Envía una foto del CRLV/documento de la moto.");
           return false;
         }
         return true;
@@ -4189,15 +4167,15 @@
             }
             alert(
               e.message ||
-                "Nao consegui entrar automaticamente. Digite a senha novamente.",
+                "No pude entrar automáticamente. Escribe la contraseña de nuevo.",
             );
           });
         else ocultarBoot();
       }
-      // Login so com CPF: usa o cadastro salvo no servidor, sem enviar
-      // nome/CNH/telefone que ficaram no formulario ou de outro motoboy
-      // que usou este celular (isso gerava "CPF ja cadastrado com outros dados").
-      // ---------- Login seguro: codigo de 6 numeros pelo WhatsApp da MotoJa ----------
+      // Inicio de sesión solo con CPF: usa el registro guardado en el servidor, sin enviar
+      // nombre/CNH/teléfono que quedaron en el formulario o de otro conductor
+      // que usó este celular (eso generaba "CPF ya registrado con otros datos").
+      // ---------- Inicio de sesión seguro: código de 6 números por el WhatsApp de PochiDrivers ----------
       function mostrarGrupoCadastro() {
         $("grupoCadastro").hidden = false;
         $("grupoCadastro").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -4213,22 +4191,22 @@
       }
       async function pedirCodigoMotoboy(cpf, telefone = "") {
         const { r, d } = await postMotoboy("/api/drivers/otp/request", { cpf, telefone });
-        if (!r.ok) throw new Error(d.message || "Nao consegui enviar o codigo agora. Tente de novo.");
+        if (!r.ok) throw new Error(d.message || "No pude enviar el código ahora. Inténtalo de nuevo.");
         return d;
       }
       async function confirmarCodigoMotoboy(cpf, codigo) {
         const code = soNumeros(codigo);
-        if (code.length !== 6) throw new Error("Digite o codigo de 6 numeros que chegou no WhatsApp.");
+        if (code.length !== 6) throw new Error("Escribe el código de 6 números que llegó al WhatsApp.");
         const { r, d } = await postMotoboy("/api/drivers/otp/verify", { cpf, code });
         if (d.driverToken) {
           motoboyCpf = cpf;
           motoboyToken = d.driverToken;
           salvarMotoboy(true);
         }
-        if (!r.ok) throw new Error(d.message || "Codigo nao confere. Confira a mensagem no WhatsApp.");
+        if (!r.ok) throw new Error(d.message || "El código no coincide. Revisa el mensaje en WhatsApp.");
         return d;
       }
-      // Codigo confirmado: grava o cadastro que veio do servidor neste celular e abre o app.
+      // Código confirmado: guarda el registro que vino del servidor en este celular y abre la app.
       async function entrarComChave(cpf, d) {
         motoboyCpf = cpf;
         motoboy = d.nome || "";
@@ -4264,13 +4242,13 @@
         loginCodigoPedido = false;
         $("loginSenhaCampo").hidden = true;
         $("loginCodigoInfo").hidden = true;
-        $("entrarCpf").textContent = "Receber código no WhatsApp";
+        $("entrarCpf").textContent = "Recibir código en WhatsApp";
       });
       $("entrarCpf").onclick = async () => {
         const cpf = soNumeros($("loginCpf").value);
         const botao = $("entrarCpf");
         if (!cpfOk(cpf)) {
-          alert("CPF invalido. Confira os numeros.");
+          alert("CPF inválido. Revisa los números.");
           return;
         }
         botao.disabled = true;
@@ -4284,33 +4262,33 @@
               motoboyToken = "";
             }
             const r = await pedirCodigoMotoboy(cpf);
-            mostrarCampoCodigoLogin(r.teste ? "🧪 Conta de teste: digite o código de teste de 6 números." : `📲 Mandamos o código para o WhatsApp do seu cadastro ${r.para}. Digite abaixo. Não chegou? Espere 1 minuto e toque em Entrar com o campo vazio para pedir outro.`);
+            mostrarCampoCodigoLogin(r.teste ? "🧪 Cuenta de prueba: escribe el código de prueba de 6 números." : `📲 Mandamos el código al WhatsApp de tu registro ${r.para}. Escríbelo abajo. ¿No llegó? Espera 1 minuto y toca en Entrar con el campo vacío para pedir otro.`);
             return;
           }
           const d = await confirmarCodigoMotoboy(cpf, $("loginSenha").value);
           await entrarComChave(cpf, d);
         } catch (e) {
-          alert(e.message || "Nao consegui entrar agora.");
+          alert(e.message || "No pude entrar ahora.");
         } finally {
           botao.disabled = false;
         }
       };
-      // Termo no cadastro: "Ler o termo" abre o texto inteiro; marcar a caixa vale como aceite.
+      // Término en el registro: "Leer el término" abre el texto completo; marcar la casilla vale como aceptación.
       $("aceiteTermo").onchange = () => { termoAceitoNoCadastro = $("aceiteTermo").checked ? TERMO_VERSAO : ""; };
       $("lerTermo").onclick = async () => {
-        if (await abrirTermo({ aviso: "Leia até o fim e marque Li e aceito para se cadastrar." })) {
+        if (await abrirTermo({ aviso: "Lee hasta el final y marca Leí y acepto para registrarte." })) {
           $("aceiteTermo").checked = true;
           termoAceitoNoCadastro = TERMO_VERSAO;
         }
       };
-      // Cadastro novo: confirma o WhatsApp digitado com o codigo antes de enviar para o dono.
+      // Registro nuevo: confirma el WhatsApp escrito con el código antes de enviarlo al dueño.
       let cadastroCodigoPedido = false;
       ["cpf", "telefone"].forEach((id) =>
         $(id)?.addEventListener("input", () => {
           cadastroCodigoPedido = false;
           $("senhaCampo").hidden = true;
           $("codigoCadastroInfo").hidden = true;
-          $("entrar").textContent = "Receber código no WhatsApp";
+          $("entrar").textContent = "Recibir código en WhatsApp";
         }),
       );
       $("entrar").onclick = async () => {
@@ -4318,12 +4296,12 @@
         try {
           await preencherMotoboyDasEntradas();
         } catch (e) {
-          alert(e.message || "Nao consegui ler a foto.");
+          alert(e.message || "No pude leer la foto.");
           return;
         }
         if (!validarCadastroMotoboy()) return;
         if (!$("aceiteTermo").checked) {
-          if (await abrirTermo({ aviso: "Para se cadastrar, leia e aceite o termo." })) {
+          if (await abrirTermo({ aviso: "Para registrarte, lee y acepta el término." })) {
             $("aceiteTermo").checked = true;
             termoAceitoNoCadastro = TERMO_VERSAO;
           } else return;
@@ -4333,18 +4311,18 @@
           if (!cadastroCodigoPedido || !soNumeros($("senha").value)) {
             const r = await pedirCodigoMotoboy(motoboyCpf, motoboyTelefone);
             if (!r.novo) {
-              // CPF ja cadastrado: o codigo foi para o WhatsApp do cadastro; termina em "Ja sou cadastrado".
+              // CPF ya registrado: el código fue al WhatsApp del registro; termina en "Ya estoy registrado".
               $("quickLogin").open = true;
               $("loginCpf").value = $("cpf").value;
-              mostrarCampoCodigoLogin(`Esse CPF já tem cadastro. 📲 Mandamos o código para o WhatsApp do cadastro ${r.para}. Digite abaixo.`);
+              mostrarCampoCodigoLogin(`Ese CPF ya tiene registro. 📲 Mandamos el código al WhatsApp del registro ${r.para}. Escríbelo abajo.`);
               $("quickLogin").scrollIntoView({ behavior: "smooth", block: "center" });
               return;
             }
             cadastroCodigoPedido = true;
             $("senhaCampo").hidden = false;
             $("codigoCadastroInfo").hidden = false;
-            $("codigoCadastroInfo").textContent = `📲 Mandamos o código para ${r.para}. Digite abaixo e toque em Enviar cadastro.`;
-            botao.textContent = "Enviar cadastro";
+            $("codigoCadastroInfo").textContent = `📲 Mandamos el código a ${r.para}. Escríbelo abajo y toca en Enviar registro.`;
+            botao.textContent = "Enviar registro";
             $("senha").value = "";
             $("senha").focus();
             return;
@@ -4373,13 +4351,13 @@
             mostrarGrupoCadastro();
             return;
           }
-          if (!r.ok) throw new Error(d.message || "Nao consegui enviar o cadastro agora.");
+          if (!r.ok) throw new Error(d.message || "No pude enviar el registro ahora.");
           await entrarNoPainel(true);
         } catch (e) {
           alert(
             /failed to fetch|load failed|networkerror|abort|timeout/i.test(e.message || "")
-              ? "Nao consegui conectar no servidor agora. Confira a internet e tente de novo em alguns segundos."
-              : e.message || "Nao consegui enviar agora.",
+              ? "No pude conectar con el servidor ahora. Revisa el internet e inténtalo de nuevo en algunos segundos."
+              : e.message || "No pude enviar ahora.",
           );
         } finally {
           botao.disabled = false;

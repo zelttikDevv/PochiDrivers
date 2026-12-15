@@ -61,21 +61,21 @@ export function provaPorGps(ride = {}, location = null, agora = Date.now()) {
 }
 
 function distanciaTexto(metros) {
-  return metros >= 1000 ? `${(metros / 1000).toFixed(1).replace('.', ',')} km` : `${Math.max(10, Math.round(metros / 10) * 10)} m`;
+  return metros >= 1000 ? `${(metros / 1000).toFixed(1)} km` : `${Math.max(10, Math.round(metros / 10) * 10)} m`;
 }
 
 export function mensagemSemProva(prova = {}) {
-  const codigo = 'peça ao cliente o código de chegada que aparece no app dele e digite aqui.';
+  const codigo = 'pide al cliente el código de llegada que aparece en su app y digítalo aquí.';
   switch (prova.motivo) {
     case 'longe_do_destino':
-      return `Pelo GPS você está a ${distanciaTexto(prova.distanciaM)} do destino. Leve o cliente até o destino para finalizar. Se ele quis descer antes, ${codigo}`;
+      return `Por GPS estás a ${distanciaTexto(prova.distanciaM)} del destino. Lleva al cliente hasta el destino para finalizar. Si quiso bajar antes, ${codigo}`;
     case 'rapido_demais':
-      return `A corrida está terminando rápido demais para a distância. Para finalizar, ${codigo}`;
+      return `El viaje está terminando demasiado rápido para la distancia. Para finalizar, ${codigo}`;
     case 'sem_embarque_gps':
-      return `O GPS não registrou você no local de embarque. Para finalizar, ${codigo}`;
+      return `El GPS no te registró en el punto de salida. Para finalizar, ${codigo}`;
     case 'destino_sem_mapa':
-      return `Esta corrida não tem o destino no mapa. Para finalizar, ${codigo}`;
+      return `Este viaje no tiene el destino en el mapa. Para finalizar, ${codigo}`;
     default:
-      return `Sem sinal do seu GPS agora. Para finalizar, ${codigo}`;
+      return `Sin señal de tu GPS ahora. Para finalizar, ${codigo}`;
   }
 }

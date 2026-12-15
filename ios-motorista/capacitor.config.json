@@ -1,6 +1,6 @@
 {
-  "appId": "br.com.nexusconchal.motoja.motorista",
-  "appName": "MotoJá Motorista",
+  "appId": "mx.pochidrivers.motorista",
+  "appName": "PochiDrivers Conductor",
   "webDir": "www",
   "server": {
     "url": "https://nexusmotoja.com.br/motoboy.html",
@@ -13,7 +13,7 @@
     ]
   },
   "ios": {
-    "appendUserAgent": "MotoJaMotoristaiOS/1",
+    "appendUserAgent": "PochiDriversConductorIOS/1",
     "contentInset": "never",
     "backgroundColor": "#000000"
   },

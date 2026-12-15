@@ -21,21 +21,21 @@ const avulsa = { modalidade: 'entrega_avulsa', nome: 'Ana', valor: 6.5, km: 2, o
 
 test('entrega avulsa toca como ENTREGA (leve a bag), nao como corrida', async () => {
   await ctx.notifyTelegramAboutRide('r1', avulsa);
-  assert.match(sent.at(-1), /NOVA ENTREGA AVULSA TOCANDO/);
-  assert.match(sent.at(-1), /Leve a bag/);
-  assert.match(sent.at(-1), /Levar:<\/b> Documentos/);
-  assert.match(sent.at(-1), /Quem recebe:<\/b> Joao/);
-  assert.doesNotMatch(sent.at(-1), /NOVA CORRIDA/);
+  assert.match(sent.at(-1), /NUEVA ENTREGA SONANDO/);
+  assert.match(sent.at(-1), /Lleva la mochila/);
+  assert.match(sent.at(-1), /Llevar:<\/b> Documentos/);
+  assert.match(sent.at(-1), /Quien recibe:<\/b> Joao/);
+  assert.doesNotMatch(sent.at(-1), /NUEVO VIAJE/);
   const push = ctx.rideOfferPush('r1', avulsa, ['tk']);
-  assert.match(push.notification.title, /Nova entrega avulsa/);
-  assert.match(push.notification.body, /Leve a bag/);
+  assert.match(push.notification.title, /Nueva entrega/);
+  assert.match(push.notification.body, /Lleva la mochila/);
   // So o ganho do motoboy aparece; o valor cobrado do cliente (R$ 6,50) nao.
-  assert.match(sent.at(-1), /Você recebe:<\/b> R\$ 5,00/);
+  assert.match(sent.at(-1), /Recibes:<\/b> R\$ 5,00/);
   assert.doesNotMatch(sent.at(-1), /6,50/);
-  assert.match(push.notification.body, /você recebe R\$ 5,00/);
+  assert.match(push.notification.body, /recibes R\$ 5,00/);
   assert.doesNotMatch(push.notification.body, /6,50/);
   // Corrida normal continua igual.
   await ctx.notifyTelegramAboutRide('r2', { ...avulsa, modalidade: 'corrida' });
-  assert.match(sent.at(-1), /NOVA CORRIDA TOCANDO/);
-  assert.match(ctx.rideOfferPush('r2', { ...avulsa, modalidade: 'corrida' }, ['tk']).notification.title, /Nova corrida/);
+  assert.match(sent.at(-1), /NUEVO VIAJE SONANDO/);
+  assert.match(ctx.rideOfferPush('r2', { ...avulsa, modalidade: 'corrida' }, ['tk']).notification.title, /Nuevo viaje/);
 });

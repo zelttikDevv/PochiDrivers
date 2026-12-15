@@ -16,9 +16,9 @@
   let lastGpsAt = 0;
   let gpsDenied = false;
 
-  // App de iPhone: o GPS continua com a tela apagada ou com o Waze/Google Maps aberto (plugin
-  // nativo, barra azul no topo do iPhone). Liga e desliga junto com a corrida/entrega, como aqui.
-  // No Android e no navegador continua o GPS do navegador de sempre.
+  // App de iPhone: el GPS sigue con la pantalla apagada o con Waze/Google Maps abierto (plugin
+  // nativo, barra azul arriba del iPhone). Se enciende y apaga junto con el viaje/entrega, como aquí.
+  // En Android y en el navegador sigue el GPS del navegador de siempre.
   let nativeWatchId = null;
   let gpsRun = 0;
   function nativeGps() {
@@ -38,8 +38,8 @@
     const run = gpsRun;
     gpsWatchId = 'nativo';
     bg.addWatcher({
-      backgroundTitle: 'MotoJá: corrida em andamento',
-      backgroundMessage: 'Enviando sua posição para o cliente acompanhar.',
+      backgroundTitle: 'PochiDrivers: viaje en curso',
+      backgroundMessage: 'Enviando tu posición para que el cliente te acompañe.',
       requestPermissions: true,
       stale: false,
       distanceFilter: 15
@@ -71,7 +71,7 @@
 
   function restartGps() {
     stopGpsWatch();
-    // Com corrida/entrega em andamento mandando GPS pro cliente, a tela fica acesa.
+    // Con viaje/entrega en curso mandando GPS al cliente, la pantalla queda encendida.
     if (gpsSubscribers.size && !gpsDenied) window.MotojaTelaAcesa?.ligar('gps');
     else window.MotojaTelaAcesa?.desligar('gps');
     if (!gpsSubscribers.size || gpsDenied) return;
@@ -142,10 +142,10 @@
         signal: controller.signal
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || data.error || 'Nao consegui atualizar a entrega.');
+      if (!response.ok) throw new Error(data.message || data.error || 'No pude actualizar la entrega.');
       return data;
     } catch (error) {
-      if (error?.name === 'AbortError') throw new Error('O servidor demorou para responder. Tente novamente.');
+      if (error?.name === 'AbortError') throw new Error('El servidor tardó en responder. Inténtalo de nuevo.');
       throw error;
     } finally {
       clearTimeout(timer);
@@ -163,8 +163,8 @@
     return 6371000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
   }
 
-  // App Android 1.0.10+: com o Waze aberto, a tela apagada ou o app fechado, o Android para o GPS
-  // do site. O app nativo assume o envio da posicao fora da tela (dentro do app continua o site).
+  // App Android 1.0.10+: con Waze abierto, la pantalla apagada o la app cerrada, Android detiene el GPS
+  // del sitio. La app nativa asume el envío de la posición fuera de la pantalla (dentro de la app sigue el sitio).
   let nativeGpsKey = '';
   let nativeGpsAt = 0;
   function syncNativeGps() {
@@ -201,7 +201,7 @@
     const state = { watchId: 0, lastSentAt: 0, lastLocation: null, sending: false };
     state.watchId = subscribeGps(async (position) => {
       const currentJob = jobs.get(deliveryId);
-      // GPS desde o aceite: a empresa ve o motoboy indo retirar e depois indo entregar.
+      // GPS desde la aceptación: la empresa ve al conductor yendo a recoger y después a entregar.
       if (!currentJob || !['aceita', 'retirada'].includes(currentJob.status) || currentJob.conclusaoStatus) {
         stopTracking(deliveryId);
         return;
@@ -223,20 +223,20 @@
         await post(`/api/deliveries/${encodeURIComponent(deliveryId)}/location`, { ...proof(), ...location });
         state.lastSentAt = Date.now();
         state.lastLocation = location;
-        setTrackingMessage(deliveryId, 'GPS ativo: a empresa esta acompanhando esta entrega.', false);
+        setTrackingMessage(deliveryId, 'GPS activo: la empresa está acompañando esta entrega.', false);
       } catch (error) {
         if (/rastreamento_nao_ativo|finalizada|cancelada/i.test(error.message)) {
           jobs.delete(deliveryId);
           stopTracking(deliveryId);
         }
-        setTrackingMessage(deliveryId, error.message || 'Falha ao enviar GPS.', true);
+        setTrackingMessage(deliveryId, error.message || 'Falló el envío del GPS.', true);
       } finally {
         state.sending = false;
       }
     }, (error) => {
       const message = error.code === 1
-        ? 'GPS bloqueado. Libere a localizacao do app para continuar a entrega.'
-        : 'Nao consegui obter o GPS. Verifique a localizacao e a internet.';
+        ? 'GPS bloqueado. Libera la ubicación de la app para continuar la entrega.'
+        : 'No pude obtener el GPS. Revisa la ubicación y el internet.';
       setTrackingMessage(deliveryId, message, true);
     });
     watches.set(deliveryId, state);
@@ -277,20 +277,20 @@
         await post(`/api/rides/${encodeURIComponent(rideId)}/location`, { ...proof(), ...location });
         state.lastSentAt = Date.now();
         state.lastLocation = location;
-        setTrackingMessage(rideId, 'GPS ativo: o cliente acompanha sua chegada. Mantenha o app aberto.', false);
+        setTrackingMessage(rideId, 'GPS activo: el cliente acompaña tu llegada. Mantén la app abierta.', false);
       } catch (error) {
         if (/rastreamento_nao_ativo|finalizada|cancelada/i.test(error.message)) {
           rideJobs.delete(rideId);
           stopRideTracking(rideId);
         }
-        setTrackingMessage(rideId, error.message || 'Falha ao enviar GPS.', true);
+        setTrackingMessage(rideId, error.message || 'Falló el envío del GPS.', true);
       } finally {
         state.sending = false;
       }
     }, (error) => {
       const message = error.code === 1
-        ? 'GPS bloqueado. Libere a localizacao para o cliente acompanhar sua chegada.'
-        : 'Nao consegui obter o GPS. Verifique a localizacao e a internet.';
+        ? 'GPS bloqueado. Libera la ubicación para que el cliente acompañe tu llegada.'
+        : 'No pude obtener el GPS. Revisa la ubicación y el internet.';
       setTrackingMessage(rideId, message, true);
     });
     rideWatches.set(rideId, state);
@@ -346,30 +346,30 @@
             startTracking(deliveryId);
             decorateCards();
           } catch (error) {
-            alert(error.message || 'Nao consegui confirmar a retirada.');
+            alert(error.message || 'No pude confirmar la recolección.');
             pickupButton.disabled = false;
-            pickupButton.textContent = 'Confirmei a retirada';
+            pickupButton.textContent = 'Confirmé la recolección';
           }
         });
       }
 
       if (exclusive) return;
       if (job.conclusaoStatus) {
-        setButtonState(pickupButton, true, 'Retirada registrada');
-        setButtonState(finishButton, true, job.conclusaoStatus === 'contestada' ? 'Em conferência pelo dono' : 'Aguardando confirmação da empresa');
+        setButtonState(pickupButton, true, 'Recolección registrada');
+        setButtonState(finishButton, true, job.conclusaoStatus === 'contestada' ? 'En revisión por el dueño' : 'Esperando confirmación de la empresa');
         stopTracking(deliveryId);
-        setTrackingMessage(deliveryId, job.conclusaoStatus === 'contestada' ? 'Problema registrado. O dono vai conferir o serviço. Você pode aceitar outras chamadas.' : 'Conclusão solicitada. O ganho será registrado após confirmação da empresa ou decisão do dono. Você pode aceitar outras chamadas.', false);
+        setTrackingMessage(deliveryId, job.conclusaoStatus === 'contestada' ? 'Problema registrado. El dueño va a revisar el servicio. Puedes aceptar otros viajes.' : 'Conclusión solicitada. La ganancia se registrará después de la confirmación de la empresa o la decisión del dueño. Puedes aceptar otros viajes.', false);
       } else if (job.status === 'aceita') {
-        setButtonState(pickupButton, false, 'Confirmei a retirada');
+        setButtonState(pickupButton, false, 'Confirmé la recolección');
         if (!finishButton.disabled) finishButton.disabled = true;
         startTracking(deliveryId);
-        setTrackingMessage(deliveryId, job.confirmacaoEmpresaVersao === 1 ? 'GPS ativo: a loja vê você chegando. Peça à loja para confirmar a retirada no app da empresa e depois toque aqui.' : 'GPS ativo: a loja vê você chegando. Ao retirar o pedido, confirme aqui para liberar a entrega.', false);
+        setTrackingMessage(deliveryId, job.confirmacaoEmpresaVersao === 1 ? 'GPS activo: la tienda te ve llegando. Pídele a la tienda que confirme la recolección en la app de la empresa y luego toca aquí.' : 'GPS activo: la tienda te ve llegando. Al recoger el pedido, confirma aquí para liberar la entrega.', false);
       } else if (job.status === 'retirada') {
-        setButtonState(pickupButton, true, 'Pedido retirado - GPS ativo');
+        setButtonState(pickupButton, true, 'Pedido recogido - GPS activo');
         if (finishButton.disabled) finishButton.disabled = false;
         startTracking(deliveryId);
         const fresh = navigator.onLine && Date.now() - (watches.get(deliveryId)?.lastSentAt || 0) < 30000;
-        setTrackingMessage(deliveryId, fresh ? 'GPS atualizado. Mantenha o app aberto durante o trajeto.' : 'Aguardando sinal GPS e internet para atualizar a empresa.', !fresh);
+        setTrackingMessage(deliveryId, fresh ? 'GPS actualizado. Mantén la app abierta durante el trayecto.' : 'Esperando señal GPS e internet para actualizar a la empresa.', !fresh);
       } else {
         if (!pickupButton.disabled) pickupButton.disabled = true;
         stopTracking(deliveryId);
@@ -388,7 +388,7 @@
       if (ride.status === 'aceita' && ride.clienteAvisadoEm) {
         startRideTracking(rideId);
         const fresh = navigator.onLine && Date.now() - (rideWatches.get(rideId)?.lastSentAt || 0) < 30000;
-        setTrackingMessage(rideId, fresh ? 'GPS atualizado. O cliente acompanha sua chegada.' : 'Aguardando sinal GPS e internet para atualizar o cliente.', !fresh);
+        setTrackingMessage(rideId, fresh ? 'GPS actualizado. El cliente acompaña tu llegada.' : 'Esperando señal GPS e internet para actualizar al cliente.', !fresh);
       } else {
         stopRideTracking(rideId);
       }
@@ -433,7 +433,7 @@
         decorateRideCards();
       }
     } catch (_) {
-      // O painel principal ja mostra erros de conexao; aqui mantemos o GPS atual sem interromper.
+      // El panel principal ya muestra errores de conexión; aquí mantenemos el GPS actual sin interrumpir.
     } finally {
       loading = false;
     }
@@ -455,11 +455,11 @@
       navigator.serviceWorker.register('./sw.js?v=170', { updateViaCache: 'none' }).then((registration) => registration.update()).catch(() => {});
     }
     const list = document.getElementById('lista');
-    // O painel troca os cards diretamente dentro de #lista. Observar toda a
-    // subarvore faria as decoracoes de GPS dispararem o proprio observer.
+    // El panel cambia las tarjetas directamente dentro de #lista. Observar todo el
+    // subárbol haría que las decoraciones de GPS dispararan el propio observer.
     if (list) observer.observe(list, { childList: true });
-    // O painel principal entrega os trabalhos pelo evento abaixo. A consulta de
-    // recuperacao fica atrasada para nao competir com o primeiro carregamento.
+    // El panel principal entrega los trabajos por el evento de abajo. La consulta de
+    // recuperación queda retrasada para no competir con la primera carga.
     const recoverWhenIdle = () => {
       if (window.__motojaJobsLoading || loading) {
         setTimeout(recoverWhenIdle, 3000);
@@ -529,8 +529,8 @@
       if (document.visibilityState === 'visible' && navigator.onLine && !gpsDenied && Date.now() - lastGpsAt > 45000) restartGps();
       if (document.visibilityState === 'visible') syncNativeGps();
     }, 15000);
-    // Motoboy parado (farol, esperando o cliente): o GPS do celular quase nao manda posicao nova.
-    // Pede uma posicao a cada 15 s para o cliente/loja verem "ao vivo" (e "Parado"), nao "congelado".
+    // Conductor parado (semáforo, esperando al cliente): el GPS del celular casi no manda posición nueva.
+    // Pide una posición cada 15 s para que el cliente/tienda vean "en vivo" (y "Parado"), no "congelado".
     let pedindoPosicao = false;
     setInterval(() => {
       if (pedindoPosicao || document.visibilityState !== 'visible' || !navigator.onLine || gpsDenied || !gpsSubscribers.size) return;

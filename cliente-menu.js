@@ -1,14 +1,14 @@
-// Telas do menu do cliente: Motoristas, Minhas corridas e Ajuda.
-// Uso: MotojaClienteMenu.configurar({ backend, token, pedirLogin, pedirDeNovo, whatsapp, tabelas, authHeaders })
+// Pantallas del menú del cliente: Conductores, Mis viajes y Ayuda.
+// Uso: MotojaClienteMenu.configurar({ backend, token, pedirLogin, pedirDeNovo, tabelas, authHeaders })
 //      MotojaClienteMenu.abrir("motoristas" | "corridas" | "ajuda")
 (function () {
   "use strict";
   let cfg = {};
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const reais = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const pesos = (v) => Number(v || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
   const estrelas = (n) => `<span class="mjm-stars" style="--p:${Math.max(0, Math.min(100, Number(n || 0) * 20))}%">★★★★★</span>`;
   const msDe = (v) => (typeof v === "number" ? v : v?._seconds ? v._seconds * 1000 : v?.seconds ? v.seconds * 1000 : Date.parse(v || "") || 0);
-  const dataHora = (ms) => (ms ? new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+  const dataHora = (ms) => (ms ? new Date(ms).toLocaleString("es-MX", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
 
   function injectStyle() {
     if (document.getElementById("mjm-style")) return;
@@ -56,7 +56,7 @@
     injectStyle();
     const back = document.createElement("div");
     back.className = "mjm-back";
-    back.innerHTML = `<div class="mjm" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><header><h2>${esc(titulo)}</h2><button type="button" data-mjm-fechar aria-label="Fechar">×</button></header><div class="mjm-body"><div class="mjm-vazio">Carregando...</div></div></div>`;
+    back.innerHTML = `<div class="mjm" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><header><h2>${esc(titulo)}</h2><button type="button" data-mjm-fechar aria-label="Cerrar">×</button></header><div class="mjm-body"><div class="mjm-vazio">Carregando...</div></div></div>`;
     back.addEventListener("click", (e) => { if (e.target === back || e.target.closest("[data-mjm-fechar]")) fechar(); });
     document.body.appendChild(back);
     return back.querySelector(".mjm-body");
@@ -71,11 +71,11 @@
     const r = await fetch(`${cfg.backend}${path}`, { headers, cache: "no-store" });
     const d = await r.json().catch(() => ({}));
     if (r.status === 401 && auth) throw Object.assign(new Error("login"), { login: true });
-    if (!r.ok) throw new Error(d.message || "Não consegui carregar agora. Tente de novo.");
+    if (!r.ok) throw new Error(d.message || "No pude cargar ahora. Inténtalo de nuevo.");
     return d;
   }
 
-  // Telas que precisam de cadastro: sem conta, abre o login/cadastro.
+  // Pantallas que necesitan registro: sin cuenta, abre el inicio de sesión / registro.
   function exigeConta(motivo, tela) {
     if (cfg.token?.()) return true;
     fechar();
@@ -83,48 +83,48 @@
     return false;
   }
 
-  // ---------- Motoristas ----------
+  // ---------- Conductores ----------
   async function motoristas() {
-    if (!exigeConta("Para ver os motoboys disponíveis, entre ou crie sua conta.", "motoristas")) return;
-    const body = sheet("Motoboys disponíveis");
+    if (!exigeConta("Para ver los conductores disponibles, inicia sesión o crea tu cuenta.", "motoristas")) return;
+    const body = sheet("Conductores disponibles");
     try {
       const d = await api("/api/drivers/public", true);
       const lista = d.motoboys || [];
-      body.innerHTML = `<p class="mjm-intro">Estes motoboys estão <strong style="color:#7ee2a8">disponíveis agora</strong>. Todos são cadastrados com CNH e documento da moto, aprovados pela nossa equipe e avaliados pelos clientes a cada corrida.</p>
-        ${lista.length ? `<div class="mjm-drivers">${lista.map((m) => `<div class="mjm-driver"><span class="online">● Disponível</span>${m.foto ? `<img src="${esc(cfg.backend + m.foto)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;sem-foto&quot;>MJ</span>'">` : '<span class="sem-foto">MJ</span>'}<strong>${esc(m.nome)}</strong>${m.moto ? `<small>🏍️ ${esc(m.moto)}</small>` : ""}${m.avaliacoes ? `<small>${estrelas(m.media)} ${String(m.media.toFixed(1)).replace(".", ",")} · ${m.avaliacoes} avaliaç${m.avaliacoes > 1 ? "ões" : "ão"}</small>` : '<span class="novo">Novo na MotoJá</span>'}</div>`).join("")}</div>` : '<div class="mjm-vazio">Nenhum motoboy disponível neste momento.<br>Assim que alguém ficar disponível, aparece aqui. Você também pode pedir a corrida: ela toca para todos.</div>'}`;
+      body.innerHTML = `<p class="mjm-intro">Estos conductores están <strong style="color:#7ee2a8">disponibles ahora</strong>. Todos están registrados con licencia y documento de la moto, aprobados por nuestro equipo y calificados por los clientes en cada viaje.</p>
+        ${lista.length ? `<div class="mjm-drivers">${lista.map((m) => `<div class="mjm-driver"><span class="online">● Disponível</span>${m.foto ? `<img src="${esc(cfg.backend + m.foto)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;sem-foto&quot;>PD</span>'">` : '<span class="sem-foto">PD</span>'}<strong>${esc(m.nome)}</strong>${m.moto ? `<small>🏍️ ${esc(m.moto)}</small>` : ""}${m.avaliacoes ? `<small>${estrelas(m.media)} ${m.media.toFixed(1)} · ${m.avaliacoes} calificaci${m.avaliacoes > 1 ? "ones" : "ón"}</small>` : '<span class="novo">Nuevo en PochiDrivers</span>'}</div>`).join("")}</div>` : '<div class="mjm-vazio">Ningún conductor disponible en este momento.<br>En cuanto alguien esté disponible, aparece aquí. También puedes pedir el viaje: suena para todos.</div>'}`;
     } catch (e) {
-      if (e.login) { fechar(); return cfg.pedirLogin?.("Sua sessão expirou. Entre de novo para ver os motoboys.", "motoristas"); }
+      if (e.login) { fechar(); return cfg.pedirLogin?.("Tu sesión expiró. Inicia sesión de nuevo para ver los conductores.", "motoristas"); }
       body.innerHTML = `<div class="mjm-vazio">${esc(e.message)}</div>`;
     }
   }
 
-  // ---------- Minhas corridas ----------
+  // ---------- Mis viajes ----------
   const STATUS = {
-    finalizada: ["Finalizada", "ok"], cancelada: ["Cancelada", "no"], expirada: ["Sem motoboy", "off"],
-    pendente: ["Procurando motoboy", "wait"], aceita: ["Em andamento", "wait"], finalizada_por_inatividade: ["Encerrada", "off"],
+    finalizada: ["Finalizada", "ok"], cancelada: ["Cancelada", "no"], expirada: ["Sin conductor", "off"],
+    pendente: ["Buscando conductor", "wait"], aceita: ["En camino", "wait"], finalizada_por_inatividade: ["Terminada", "off"],
   };
 
   async function corridas() {
-    if (!exigeConta("Para ver suas corridas, entre ou crie sua conta. Assim seu histórico fica salvo mesmo trocando de celular.", "corridas")) return;
-    const body = sheet("Minhas corridas");
+    if (!exigeConta("Para ver tus viajes, inicia sesión o crea tu cuenta. Así tu historial queda guardado aunque cambies de celular.", "corridas")) return;
+    const body = sheet("Mis viajes");
     try {
       const d = await api("/api/customers/me/rides", true);
       const rides = d.rides || [];
       const feitas = rides.filter((r) => r.status === "finalizada");
       if (!rides.length) {
-        body.innerHTML = `<div class="mjm-vazio">Você ainda não fez nenhuma corrida com a MotoJá.<br><br><button type="button" class="mjm-btn laranja" data-mjm-pedir>Pedir minha primeira corrida</button></div>`;
+        body.innerHTML = `<div class="mjm-vazio">Aún no has hecho ningún viaje con PochiDrivers.<br><br><button type="button" class="mjm-btn laranja" data-mjm-pedir>Pedir mi primer viaje</button></div>`;
         body.querySelector("[data-mjm-pedir]").onclick = () => { fechar(); cfg.pedirDeNovo?.({}); };
         return;
       }
-      body.innerHTML = `<div class="mjm-resumo"><div><span>Corridas feitas</span><strong>${feitas.length}</strong></div><div><span>Total gasto</span><strong>${reais(feitas.reduce((t, r) => t + Number(r.valor || 0), 0))}</strong></div></div>
+      body.innerHTML = `<div class="mjm-resumo"><div><span>Viajes hechos</span><strong>${feitas.length}</strong></div><div><span>Total gastado</span><strong>${pesos(feitas.reduce((t, r) => t + Number(r.valor || 0), 0))}</strong></div></div>
         ${rides.slice(0, 60).map((r, i) => {
           const [rotulo, cor] = STATUS[r.status] || [r.status || "-", "off"];
           const entrega = r.modalidade === "entrega_avulsa";
           return `<article class="mjm-ride">
-            <div class="mjm-ride-top"><div><strong>${reais(r.valor)}</strong><small>${entrega ? "📦 Entrega" : "🏍️ Corrida"} · ${esc(dataHora(msDe(r.criadaEm)))}${r.km ? ` · ${String(Number(r.km).toFixed(1)).replace(".", ",")} km` : ""}</small></div><span class="mjm-chip ${cor}">${esc(rotulo)}</span></div>
+            <div class="mjm-ride-top"><div><strong>${pesos(r.valor)}</strong><small>${entrega ? "📦 Entrega" : "🏍️ Viaje"} · ${esc(dataHora(msDe(r.criadaEm)))}${r.km ? ` · ${Number(r.km).toFixed(1)} km` : ""}</small></div><span class="mjm-chip ${cor}">${esc(rotulo)}</span></div>
             <div class="mjm-rota"><b>●</b> ${esc(r.origem || "-")}<br><b>●</b> ${esc(r.destino || r.destinoEncontrado || "-")}</div>
-            ${r.motoboy ? `<div class="mjm-motoboy"><span>Motoboy: <strong style="color:#fff">${esc(r.motoboy)}</strong></span>${r.avaliacaoNota ? `<span title="Sua avaliação">${estrelas(r.avaliacaoNota)}</span>` : ""}</div>` : ""}
-            <div class="mjm-acoes">${r.podeAvaliar && r.motoboy ? `<button type="button" class="mjm-btn laranja" data-mjm-avaliar="${i}">⭐ Avaliar</button>` : ""}<button type="button" class="mjm-btn cinza" data-mjm-denovo="${i}">↻ Pedir de novo</button></div>
+            ${r.motoboy ? `<div class="mjm-motoboy"><span>Conductor: <strong style="color:#fff">${esc(r.motoboy)}</strong></span>${r.avaliacaoNota ? `<span title="Tu calificación">${estrelas(r.avaliacaoNota)}</span>` : ""}</div>` : ""}
+            <div class="mjm-acoes">${r.podeAvaliar && r.motoboy ? `<button type="button" class="mjm-btn laranja" data-mjm-avaliar="${i}">⭐ Calificar</button>` : ""}<button type="button" class="mjm-btn cinza" data-mjm-denovo="${i}">↻ Pedir de nuevo</button></div>
           </article>`;
         }).join("")}`;
       body.onclick = (e) => {
@@ -137,34 +137,33 @@
         }
       };
     } catch (e) {
-      if (e.login) { fechar(); return cfg.pedirLogin?.("Sua sessão expirou. Entre de novo para ver suas corridas.", "corridas"); }
+      if (e.login) { fechar(); return cfg.pedirLogin?.("Tu sesión expiró. Inicia sesión de nuevo para ver tus viajes.", "corridas"); }
       body.innerHTML = `<div class="mjm-vazio">${esc(e.message)}</div>`;
     }
   }
 
-  // ---------- Ajuda ----------
+  // ---------- Ayuda ----------
   function tabelaHtml(t) {
     if (!t) return "";
-    return `<li><b>${esc(t.horario)}</b>: ${t.faixas.map((f) => `${esc(f.label.replace(/ - modo \w+/, ""))} ${reais(f.valor)}`).join(" · ")} · acima de 8 km ${reais(t.kmExtra)}/km</li>`;
+    return `<li><b>${esc(t.horario)}</b>: ${t.faixas.map((f) => `${esc(f.label.replace(/ - modo \w+/, ""))} ${pesos(f.valor)}`).join(" · ")} · arriba de 8 km ${pesos(t.kmExtra)}/km</li>`;
   }
 
   function ajuda() {
-    const body = sheet("Ajuda");
+    const body = sheet("Ayuda");
     const t = cfg.tabelas || {};
     const faq = [
-      ["Como peço uma corrida?", `<p>Toque em <b>Pedir Corrida</b>, use sua localização (ou digite onde está), digite o destino e toque em <b>Calcular valor</b>. Confirmando, a chamada toca para os motoboys disponíveis e o primeiro que aceitar vai até você.</p>`],
-      ["Quanto custa?", `<p>O preço é fixo pela distância, sem surpresa:</p><ul>${tabelaHtml(t.dia)}${tabelaHtml(t.noite)}${tabelaHtml(t.madrugada)}</ul>`],
-      ["Como pago?", `<p>Depois que o motoboy aceitar, você pode pagar <b>pelo app (Pix ou cartão)</b> no botão que aparece, ou direto para o motoboy em <b>dinheiro ou Pix</b>. Nunca pague antes de um motoboy aceitar.</p>`],
-      ["Posso cancelar?", `<ul><li><b>Antes de um motoboy aceitar:</b> cancele quando quiser, sem custo.</li><li><b>Depois que ele aceitou:</b> se ele passar de <b>15 minutos</b> sem chegar, aparece o botão <b>Cancelar motoboy</b> para chamar outro ou cancelar a corrida.</li></ul>`],
-      ["Como sei quem é o motoboy?", `<p>Assim que ele aceita, aparecem o <b>nome e a foto</b> dele, e você acompanha no <b>mapa ao vivo</b> ele chegando. Vocês conversam pelo <b>chat do app</b>, sem precisar passar seu número.</p>`],
-      ["É seguro?", `<ul><li>Todos os motoboys enviam CNH e documento da moto e são aprovados pela nossa equipe.</li><li>Cada corrida pode ser avaliada, e motoboys com reclamação são acompanhados.</li><li>No chat, números de telefone e links ficam escondidos.</li></ul>`],
-      ["Como funciona a entrega?", `<p>Toque em <b>Enviar Entrega</b> para mandar chave, documento, celular e outros objetos pequenos pelo mesmo preço da corrida. Você recebe um <b>código</b> e passa para quem vai receber: o motoboy só finaliza com esse código.</p>`],
-      ["Quais cidades vocês atendem?", `<p>Conchal, Aguaí, Engenheiro Coelho e Araras (SP).</p>`],
-      ["Esqueci minha senha", `<p>Na tela de entrar, toque em <b>Esqueci minha senha</b>. Você recebe um código no WhatsApp para criar uma senha nova.</p>`],
+      ["¿Cómo pido un viaje?", `<p>Toca en <b>Pedir viaje</b>, usa tu ubicación (o escribe dónde estás), escribe el destino y toca en <b>Calcular precio</b>. Al confirmar, la llamada suena para los conductores disponibles y el primero que acepte va hasta ti.</p>`],
+      ["¿Cuánto cuesta?", `<p>El precio es fijo por la distancia, sin sorpresas:</p><ul>${tabelaHtml(t.dia)}${tabelaHtml(t.noite)}${tabelaHtml(t.madrugada)}</ul>`],
+      ["¿Cómo pago?", `<p>Después de que el conductor acepte, puedes pagar <b>por la app (Mercado Pago o tarjeta)</b> en el botón que aparece, o directo al conductor en <b>efectivo o por Mercado Pago</b>. Nunca pagues antes de que un conductor acepte.</p>`],
+      ["¿Puedo cancelar?", `<ul><li><b>Antes de que un conductor acepte:</b> cancela cuando quieras, sin costo.</li><li><b>Después de que aceptó:</b> si pasa de <b>15 minutos</b> sin llegar, aparece el botón <b>Cancelar conductor</b> para llamar a otro o cancelar el viaje.</li></ul>`],
+      ["¿Cómo sé quién es el conductor?", `<p>En cuanto acepta, aparecen su <b>nombre y foto</b>, y lo sigues en el <b>mapa en vivo</b> mientras llega. Conversan por el <b>chat de la app</b>, sin pasar tu número.</p>`],
+      ["¿Es seguro?", `<ul><li>Todos los conductores envían su licencia y el documento de la moto y son aprobados por nuestro equipo.</li><li>Cada viaje puede ser calificado, y los conductores con quejas son seguidos.</li><li>En el chat, los números de teléfono y los enlaces quedan ocultos.</li></ul>`],
+      ["¿Cómo funciona la entrega?", `<p>Toca en <b>Enviar entrega</b> para mandar llave, documento, celular y otros objetos pequeños por el mismo precio del viaje. Recibes un <b>código</b> y se lo pasas a quien va a recibir: el conductor solo termina con ese código.</p>`],
+      ["¿Qué ciudades atienden?", `<p>Cozumel, Q.Roo.</p>`],
+      ["Olvidé mi contraseña", `<p>En la pantalla de iniciar sesión, toca en <b>Olvidé mi contraseña</b>. Recibes un código en tu teléfono para crear una contraseña nueva.</p>`],
     ];
     body.innerHTML = `<div class="mjm-faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary>${a}</details>`).join("")}</div>
-      <div class="mjm-vazio" style="border-style:solid">Não achou o que procurava?<br><br><button type="button" class="mjm-btn verde" data-mjm-zap>💬 Falar com o suporte no WhatsApp</button></div>`;
-    body.querySelector("[data-mjm-zap]").onclick = () => cfg.whatsapp?.("Olá, preciso de ajuda no app MotoJá.");
+      <div class="mjm-vazio" style="border-style:solid">¿No encontraste lo que buscabas?<br>Contacta a PochiDrivers.</div>`;
   }
 
   function abrir(tela) {

@@ -1,51 +1,69 @@
 {
-  "id": "/moto-conchal/motoboy.html?app=nexus-motoja-motorista",
-  "name": "Nexus MotoJÁ Motorista",
-  "short_name": "MotoJÁ Motorista",
-  "description": "Painel dos motoboys da Nexus MotoJÁ para receber corridas e entregas.",
-  "start_url": "./motoboy.html?app=nexus-motoja-motorista",
-  "scope": "./",
-  "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
-  "orientation": "portrait",
   "background_color": "#090911",
-  "theme_color": "#ff6b00",
-  "categories": ["business", "productivity", "utilities"],
-  "lang": "pt-BR",
+  "categories": [
+    "business",
+    "productivity",
+    "utilities"
+  ],
+  "description": "Panel de los conductores de PochiDrivers para recibir viajes y entregas.",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
   "icons": [
     {
-      "src": "./nexus-motoja-icon-180.png?v=122",
+      "purpose": "any",
       "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "./nexus-motoja-icon-180.png?v=122",
+      "type": "image/png"
     },
     {
-      "src": "./nexus-motoja-icon-192.png?v=122",
+      "purpose": "any maskable",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./nexus-motoja-icon-192.png?v=122",
+      "type": "image/png"
     },
     {
-      "src": "./nexus-motoja-icon-512.png?v=122",
+      "purpose": "any maskable",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./nexus-motoja-icon-512.png?v=122",
+      "type": "image/png"
     }
   ],
+  "id": "/moto-conchal/motoboy.html?app=pochidrivers-motorista",
+  "lang": "es-MX",
+  "name": "PochiDrivers Conductor",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "PochiDrivers Conductor",
   "shortcuts": [
     {
-      "name": "Corridas pendentes",
-      "short_name": "Corridas",
-      "description": "Abrir corridas pendentes.",
-      "url": "./motoboy.html?app=nexus-motoja-motorista&aba=corridas",
-      "icons": [{ "src": "./nexus-motoja-icon-192.png?v=122", "sizes": "192x192" }]
+      "description": "Abrir viajes pendientes.",
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "./nexus-motoja-icon-192.png?v=122"
+        }
+      ],
+      "name": "Viajes pendientes",
+      "short_name": "Viajes",
+      "url": "./motoboy.html?app=pochidrivers-motorista&aba=corridas"
     },
     {
-      "name": "Entregas pendentes",
+      "description": "Abrir entregas pendientes.",
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "./nexus-motoja-icon-192.png?v=122"
+        }
+      ],
+      "name": "Entregas pendientes",
       "short_name": "Entregas",
-      "description": "Abrir entregas pendentes.",
-      "url": "./motoboy.html?app=nexus-motoja-motorista&aba=entregas",
-      "icons": [{ "src": "./nexus-motoja-icon-192.png?v=122", "sizes": "192x192" }]
+      "url": "./motoboy.html?app=pochidrivers-motorista&aba=entregas"
     }
-  ]
+  ],
+  "start_url": "./motoboy.html?app=pochidrivers-motorista",
+  "theme_color": "#ff6b00"
 }

@@ -8,12 +8,12 @@ const source = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'ut
 function slice(a, b) { const i = source.indexOf(a); const j = source.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, a); return source.slice(i, j); }
 
 test('the public motoboy card never carries personal data', () => {
-  const card = publicDriverCard('12345678901', { nome: 'rafael aparecido de souza', telefone: '19999990000', cnh: '123', motoPlaca: 'ABC1D23', cpf: '12345678901', motoModelo: 'Honda CG 160', fotoMotoboy: 'data:image/png;base64,AA', notaSoma: 14, notaQtd: 3, cidadesAtivas: { aguai: true } }, { available: true });
+  const card = publicDriverCard('12345678901', { nome: 'rafael aparecido de souza', telefone: '19999990000', cnh: '123', motoPlaca: 'ABC1D23', cpf: '12345678901', motoModelo: 'Honda CG 160', fotoMotoboy: 'data:image/png;base64,AA', notaSoma: 14, notaQtd: 3, cidadesAtivas: { cozumel: true } }, { available: true });
   assert.deepEqual(Object.keys(card).sort(), ['avaliacoes', 'cidades', 'id', 'media', 'moto', 'nome', 'online', 'temFoto']);
   assert.equal(card.nome, 'Rafael S.');
   assert.equal(card.media, 4.7);
   assert.equal(card.online, true);
-  assert.deepEqual([...card.cidades], ['conchal', 'aguai']);
+  assert.deepEqual([...card.cidades], ['cozumel']);
   assert.ok(!JSON.stringify(card).includes('12345678901'));
   assert.equal(card.id, publicDriverId('12345678901'));
   assert.equal(shortName(''), 'Motoboy');

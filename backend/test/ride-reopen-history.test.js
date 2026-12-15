@@ -41,7 +41,7 @@ test('a ride accepted 4 minutes ago is not reopened (limit is 6 minutes)', async
 test('reopening keeps who accepted, keeps the link the client already got and warns the client', async () => {
   const at = Date.now() - 7 * 60000;
   const records = new Map([
-    ['corridas/r1', { status: 'aceita', motoboyCpf: '11111111111', motoboy: 'Laerte', motoboyTelefone: '19988887777', aceitaEm: at, criadaEm: at, telefoneCliente: '19999990000',
+    ['corridas/r1', { status: 'aceita', motoboyCpf: '11111111111', motoboy: 'Laerte', motoboyTelefone: '19988887777', aceitaEm: at, criadaEm: at, telefoneCliente: '9981234567',
       pagamento: { initPoint: 'https://mp/link' }, clienteAvisoAutomatico: { enviado: true } }],
     ['corridas/r2', { status: 'aceita', motoboyCpf: '22222222222', motoboy: 'B', aceitaEm: at, criadaEm: at, telefoneCliente: '19999991111', pagamento: { initPoint: 'https://mp/b' } }]]);
   const sent = [];
@@ -56,7 +56,7 @@ test('reopening keeps who accepted, keeps the link the client already got and wa
   assert.equal(records.get('corridas/r2').pagamento, undefined);
   assert.equal(records.get('corridas/r2').reaberturas[0].clienteRecebeuLink, false);
   await new Promise(r => setImmediate(r));
-  assert.deepEqual(sent, ['19999990000']);
+  assert.deepEqual(sent, ['9981234567']);
 });
 
 function noticeHarness(records, evolution) {
@@ -74,8 +74,8 @@ test('on accept the client gets the motoboy and the payment link by WhatsApp, an
   const records = new Map([['corridas/r1', { status: 'aceita', motoboyCpf: '11111111111' }]]);
   const msgs = [];
   const ctx = noticeHarness(records, async (number, text) => { msgs.push([number, text]); return { sent: true }; });
-  await ctx.notifyClientRideAccepted({ path: 'corridas/r1', id: 'r1' }, { nome: 'Ana', motoboy: 'Laerte', motoboyCpf: '11111111111', telefoneCliente: '(19) 99999-0000', valor: 12, pagamento: { initPoint: 'https://mp/link' } });
-  assert.equal(msgs[0][0], '5519999990000');
+  await ctx.notifyClientRideAccepted({ path: 'corridas/r1', id: 'r1' }, { nome: 'Ana', motoboy: 'Laerte', motoboyCpf: '11111111111', telefoneCliente: '(998) 123-4567', valor: 12, pagamento: { initPoint: 'https://mp/link' } });
+  assert.equal(msgs[0][0], '529981234567');
   assert.match(msgs[0][1], /Laerte/); assert.match(msgs[0][1], /https:\/\/mp\/link/); assert.match(msgs[0][1], /https:\/\/nexusmotoja\.com\.br\/acompanhar\.html\?c=r1&t=chave/);
   assert.equal(records.get('corridas/r1').clienteAvisoAutomatico.enviado, true);
 });
@@ -83,8 +83,8 @@ test('on accept the client gets the motoboy and the payment link by WhatsApp, an
 test('a failed WhatsApp is recorded as not sent, and a ride already taken by someone else is left alone', async () => {
   const records = new Map([['corridas/r1', { status: 'aceita', motoboyCpf: '11111111111' }], ['corridas/r2', { status: 'pendente', motoboyCpf: '' }]]);
   const ctx = noticeHarness(records, async () => { throw Object.assign(new Error('x'), { code: 'evolution_envio_falhou' }); });
-  await ctx.notifyClientRideAccepted({ path: 'corridas/r1', id: 'r1' }, { motoboyCpf: '11111111111', telefoneCliente: '19999990000', pagamento: { initPoint: 'https://mp/link' } });
+  await ctx.notifyClientRideAccepted({ path: 'corridas/r1', id: 'r1' }, { motoboyCpf: '11111111111', telefoneCliente: '9981234567', pagamento: { initPoint: 'https://mp/link' } });
   assert.deepEqual({ ...records.get('corridas/r1').clienteAvisoAutomatico, emMs: 0 }, { enviado: false, motivo: 'evolution_envio_falhou', emMs: 0 });
-  await ctx.notifyClientRideAccepted({ path: 'corridas/r2', id: 'r2' }, { motoboyCpf: '11111111111', telefoneCliente: '19999990000', pagamento: { initPoint: 'https://mp/link' } });
+  await ctx.notifyClientRideAccepted({ path: 'corridas/r2', id: 'r2' }, { motoboyCpf: '11111111111', telefoneCliente: '9981234567', pagamento: { initPoint: 'https://mp/link' } });
   assert.equal(records.get('corridas/r2').clienteAvisoAutomatico, undefined);
 });

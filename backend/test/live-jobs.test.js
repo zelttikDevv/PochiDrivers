@@ -186,7 +186,7 @@ test('cidade pelo GPS (a cada 5 min): so grava e so apaga o login DESTE motoboy 
   const ctx = vm.createContext({
     onlyDigits: (v) => String(v || '').replace(/\D/g, ''), Number, Math, Object, ...served,
     getDriverWithProof: async () => driver,
-    coordinateDistanceKm: () => 99, ESTIVA_GERBI_CENTER: {}, DRIVER_CITY_KM: 8,
+    coordinateDistanceKm: () => 99, DRIVER_CITY_KM: 8,
     servedCityWithin: (p) => (p.lat > -22.25 ? 'aguai' : 'conchal'),
     db: { collection: () => ({ doc: (id) => ({ set: async (data) => writes.push([id, data.cidadeGps]) }) }) },
     admin: { firestore: { FieldValue: { serverTimestamp: () => 'TS' } } },

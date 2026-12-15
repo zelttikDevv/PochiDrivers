@@ -31,11 +31,11 @@ export function publicDriverCard(cpf, data = {}, presence = {}) {
     media,
     avaliacoes: total,
     online: presence.available === true,
-    cidades: SERVED_CITIES.filter((city) => city === 'conchal' ? cidades.conchal !== false : cidades[city] === true)
+    cidades: SERVED_CITIES.filter((city) => cidades[city] !== false)
   };
 }
 
 // Ordem da lista: online primeiro, depois melhor media e mais avaliacoes.
 export function sortPublicDrivers(cards = []) {
-  return [...cards].sort((a, b) => Number(b.online) - Number(a.online) || b.media - a.media || b.avaliacoes - a.avaliacoes || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return [...cards].sort((a, b) => Number(b.online) - Number(a.online) || b.media - a.media || b.avaliacoes - a.avaliacoes || a.nome.localeCompare(b.nome, 'es-MX'));
 }

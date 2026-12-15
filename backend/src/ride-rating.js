@@ -6,8 +6,8 @@ export const RATING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const RATING_COMMENT_MAX = 300;
 
 export const RATING_TAGS = {
-  elogio: ['Ótima direção', 'Simpático', 'Chegou rápido', 'Moto limpa', 'Capacete limpo', 'Ótima conversa'],
-  problema: ['Demorou para chegar', 'Direção perigosa', 'Rota ruim', 'Falta de educação', 'Sem capacete para mim', 'Cobrou diferente']
+  elogio: ['Excelente manejo', 'Simpático', 'Llegó rápido', 'Moto limpia', 'Casco limpio', 'Excelente conversación'],
+  problema: ['Tardó en llegar', 'Manejo peligroso', 'Mala ruta', 'Falta de educación', 'Sin casco para mí', 'Cobró diferente']
 };
 
 const ALL_TAGS = new Set([...RATING_TAGS.elogio, ...RATING_TAGS.problema]);
@@ -19,7 +19,7 @@ function ratingError(code, message, status = 400) {
 // Confere a nota enviada pelo cliente; o comentario passa pelo filtro do chat (sem telefone/link).
 export function parseRating(body = {}, maskText = (text) => text) {
   const nota = Number(body.nota);
-  if (!Number.isInteger(nota) || nota < 1 || nota > 5) throw ratingError('nota_invalida', 'Escolha de 1 a 5 estrelas.');
+  if (!Number.isInteger(nota) || nota < 1 || nota > 5) throw ratingError('nota_invalida', 'Elige de 1 a 5 estrellas.');
   const allowed = nota === 5 ? RATING_TAGS.elogio : RATING_TAGS.problema;
   const tags = [...new Set((Array.isArray(body.tags) ? body.tags : []).map(String))]
     .filter((tag) => ALL_TAGS.has(tag) && allowed.includes(tag))
@@ -30,10 +30,10 @@ export function parseRating(body = {}, maskText = (text) => text) {
 
 // Corrida que o cliente ainda pode avaliar: finalizada, com motoboy, sem nota e dentro de 7 dias.
 export function ratingBlocker(ride = {}, finishedAtMs = 0, now = Date.now()) {
-  if (ride.status !== 'finalizada') return ratingError('corrida_nao_finalizada', 'Você poderá avaliar quando a corrida terminar.', 409);
-  if (!/^\d{11}$/.test(String(ride.motoboyCpf || ''))) return ratingError('corrida_sem_motoboy', 'Esta corrida não tem motoboy para avaliar.', 409);
-  if (ride.avaliacao) return ratingError('corrida_ja_avaliada', 'Você já avaliou esta corrida. Obrigado!', 409);
-  if (finishedAtMs && now - finishedAtMs > RATING_WINDOW_MS) return ratingError('avaliacao_expirada', 'O prazo para avaliar esta corrida terminou.', 409);
+  if (ride.status !== 'finalizada') return ratingError('corrida_nao_finalizada', 'Podrás calificar cuando termine el viaje.', 409);
+  if (!/^\d{11}$/.test(String(ride.motoboyCpf || ''))) return ratingError('corrida_sem_motoboy', 'Este viaje no tiene conductor para calificar.', 409);
+  if (ride.avaliacao) return ratingError('corrida_ja_avaliada', 'Ya calificaste este viaje. ¡Gracias!', 409);
+  if (finishedAtMs && now - finishedAtMs > RATING_WINDOW_MS) return ratingError('avaliacao_expirada', 'El plazo para calificar este viaje terminó.', 409);
   return null;
 }
 
@@ -56,6 +56,6 @@ export function driverRatingView(rating = {}) {
     nota: Number(rating.nota || 0),
     tags: Array.isArray(rating.tags) ? rating.tags : [],
     comentario: String(rating.comentario || ''),
-    dia: Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+    dia: Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString('es-MX', { timeZone: 'America/Cancun' })
   };
 }

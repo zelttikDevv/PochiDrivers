@@ -1,10 +1,10 @@
-// Meus cartoes e pagar a corrida com cartao salvo (cobrado pelo Mercado Pago na conta MotoJa).
+// Mis tarjetas y pagar el viaje con tarjeta guardada (cobrado por Mercado Pago en la cuenta PochiDrivers).
 // Uso: MotojaCartoes.configurar({ backend, authHeaders, logado, pedirLogin })
-//      MotojaCartoes.abrir()                       -> tela Meus cartoes
+//      MotojaCartoes.abrir()                       -> pantalla Mis tarjetas
 //      MotojaCartoes.pagar({ rideId, valor, aoPagar })
 //      MotojaCartoes.disponivel()                  -> true se ja da para mostrar o botao
-// O numero do cartao vai do celular direto para o Mercado Pago (token); a MotoJa recebe
-// so o token e guarda o final. Para pagar: CPF do dono do cartao + codigo de seguranca.
+// El número de la tarjeta va del celular directo a Mercado Pago (token); PochiDrivers recibe
+// solo el token y guarda la terminación. Para pagar: CPF del dueño de la tarjeta + código de seguridad.
 (function () {
   "use strict";
   let cfg = {};
@@ -14,7 +14,7 @@
   const SEGURANCA = "https://www.mercadopago.com/v2/security.js";
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const so = (v) => String(v || "").replace(/\D/g, "");
-  const reais = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const pesos = (v) => Number(v || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
 
   function cpfValido(valor) {
     const c = so(valor);
@@ -34,8 +34,8 @@
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
     const dados = await r.json().catch(() => ({}));
-    if (r.status === 401) { cfg.pedirLogin?.("Entre na sua conta para usar cartão."); throw new Error("Entre na sua conta para usar cartão."); }
-    if (!r.ok && r.status !== 402) throw new Error(dados.message || "Não consegui falar com o servidor. Tente de novo.");
+    if (r.status === 401) { cfg.pedirLogin?.("Inicia sesión en tu cuenta para usar tarjeta."); throw new Error("Inicia sesión en tu cuenta para usar tarjeta."); }
+    if (!r.ok && r.status !== 402) throw new Error(dados.message || "No pude hablar con el servidor. Inténtalo de nuevo.");
     return { ...dados, httpStatus: r.status };
   }
 
@@ -59,19 +59,19 @@
       s.async = true;
       Object.entries(attrs).forEach(([k, v]) => s.setAttribute(k, v));
       s.onload = ok;
-      s.onerror = () => erro(new Error("Não consegui abrir o Mercado Pago. Confira a internet."));
+      s.onerror = () => erro(new Error("No pude abrir Mercado Pago. Revisa tu internet."));
       document.head.appendChild(s);
     });
   }
 
   async function mercadoPago() {
     const c = await carregarConfig();
-    if (!c.ativo || !c.publicKey) throw new Error("Pagamento com cartão no app ainda não está disponível.");
+    if (!c.ativo || !c.publicKey) throw new Error("El pago con tarjeta en la app aún no está disponible.");
     if (!mpPromise) {
       mpPromise = (async () => {
         script(SEGURANCA, { view: "checkout" }).catch(() => {});
         await script(SDK);
-        return new window.MercadoPago(c.publicKey, { locale: "pt-BR" });
+        return new window.MercadoPago(c.publicKey, { locale: "es-MX" });
       })().catch((e) => { mpPromise = null; throw e; });
     }
     return mpPromise;
@@ -116,7 +116,7 @@
     estilo();
     const back = document.createElement("div");
     back.className = "mjc-back";
-    back.innerHTML = `<div class="mjc" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><header><h2>${esc(titulo)}</h2><button type="button" data-mjc-fechar aria-label="Fechar">×</button></header><div class="mjc-body"><div class="mjc-vazio">Carregando...</div></div></div>`;
+    back.innerHTML = `<div class="mjc" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><header><h2>${esc(titulo)}</h2><button type="button" data-mjc-fechar aria-label="Cerrar">×</button></header><div class="mjc-body"><div class="mjc-vazio">Cargando...</div></div></div>`;
     back.addEventListener("click", (e) => { if (e.target === back || e.target.closest("[data-mjc-fechar]")) fechar(); });
     document.body.appendChild(back);
     return back.querySelector(".mjc-body");
@@ -130,18 +130,18 @@
       ${escolher ? `<input type="radio" name="mjc-cartao" value="${esc(c.id)}" ${selecionado ? "checked" : ""} style="accent-color:#ff9a00;width:20px;height:20px">` : ""}
       <span class="ic">💳</span>
       <div><strong>${esc(c.bandeiraNome)} •••• ${esc(c.final)}</strong><small>${tipo}${c.validade ? ` · vence ${esc(c.validade)}` : ""}${c.titular ? ` · ${esc(c.titular)}` : ""}</small></div>
-      ${remover ? `<button type="button" data-remover="${esc(c.id)}">Remover</button>` : ""}
+      ${remover ? `<button type="button" data-remover="${esc(c.id)}">Eliminar</button>` : ""}
     </label>`;
   }
 
-  // ---------- Meus cartoes ----------
+  // ---------- Mis tarjetas ----------
   async function abrir() {
-    if (!cfg.logado?.()) { cfg.pedirLogin?.("Entre na sua conta para salvar cartões."); return; }
-    const corpo = folha("💳 Meus cartões");
+    if (!cfg.logado?.()) { cfg.pedirLogin?.("Inicia sesión en tu cuenta para guardar tarjetas."); return; }
+    const corpo = folha("💳 Mis tarjetas");
     try {
       const dados = await api("/api/customers/me/cards");
       if (!dados.ativo) {
-        corpo.innerHTML = `<div class="mjc-vazio">💳 O pagamento com cartão salvo chega em breve.<br>Por enquanto, pague pelo link do Mercado Pago que aparece quando o motoboy aceita.</div>`;
+        corpo.innerHTML = `<div class="mjc-vazio">💳 El pago con tarjeta guardada llega pronto.<br>Por ahora, paga por el enlace de Mercado Pago que aparece cuando el conductor acepta.</div>`;
         return;
       }
       mostrarLista(corpo, dados.cartoes || []);
@@ -152,9 +152,9 @@
 
   function mostrarLista(corpo, cartoes, voltar) {
     corpo.innerHTML = `
-      <p class="mjc-nota">Salve seu cartão uma vez. Na hora de pagar a corrida, você só digita o <b>CPF do dono do cartão</b> e o <b>código de segurança</b>.</p>
-      ${cartoes.length ? cartoes.map((c) => linhaCartao(c, { remover: true })).join("") : `<div class="mjc-vazio">Você ainda não tem cartão salvo.</div>`}
-      <button type="button" class="mjc-btn laranja" data-adicionar>➕ Adicionar cartão</button>
+      <p class="mjc-nota">Guarda tu tarjeta una vez. Al pagar el viaje, solo escribes el <b>CPF del dueño de la tarjeta</b> y el <b>código de seguridad</b>.</p>
+      ${cartoes.length ? cartoes.map((c) => linhaCartao(c, { remover: true })).join("") : `<div class="mjc-vazio">Aún no tienes tarjeta guardada.</div>`}
+      <button type="button" class="mjc-btn laranja" data-adicionar>➕ Agregar tarjeta</button>
       <div class="mjc-msg" hidden></div>`;
     const msg = corpo.querySelector(".mjc-msg");
     corpo.querySelector("[data-adicionar]").onclick = () => mostrarCadastro(corpo, voltar);
@@ -162,7 +162,7 @@
       b.onclick = async (e) => {
         e.preventDefault();
         const c = cartoes.find((x) => x.id === b.dataset.remover);
-        if (!confirm(`Remover o cartão ${c?.bandeiraNome || ""} final ${c?.final || ""}?`)) return;
+        if (!confirm(`¿Eliminar la tarjeta ${c?.bandeiraNome || ""} terminación ${c?.final || ""}?`)) return;
         b.disabled = true;
         try {
           const r = await api(`/api/customers/me/cards/${encodeURIComponent(b.dataset.remover)}/remove`, {});
@@ -183,19 +183,19 @@
 
   function mostrarCadastro(corpo, voltar) {
     corpo.innerHTML = `
-      <button type="button" class="mjc-btn azul" data-escanear>📷 Escanear o cartão com a câmera</button>
-      <p class="mjc-nota" style="text-align:center">ou digite os dados abaixo</p>
-      <label class="mjc-campo"><span>Número do cartão</span><input id="mjc-numero" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23"></label>
-      <label class="mjc-campo"><span>Nome impresso no cartão</span><input id="mjc-nome" autocomplete="cc-name" placeholder="Como está no cartão" maxlength="40" style="text-transform:uppercase"></label>
+      <button type="button" class="mjc-btn azul" data-escanear>📷 Escanear la tarjeta con la cámara</button>
+      <p class="mjc-nota" style="text-align:center">o escribe los datos abajo</p>
+      <label class="mjc-campo"><span>Número de tarjeta</span><input id="mjc-numero" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="23"></label>
+      <label class="mjc-campo"><span>Nombre impreso en la tarjeta</span><input id="mjc-nome" autocomplete="cc-name" placeholder="Como está en la tarjeta" maxlength="40" style="text-transform:uppercase"></label>
       <div class="mjc-dupla">
-        <label class="mjc-campo"><span>Validade</span><input id="mjc-validade" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5"></label>
-        <label class="mjc-campo"><span>Código de segurança</span><input id="mjc-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="3 números atrás" maxlength="4" type="password"></label>
+        <label class="mjc-campo"><span>Vencimiento</span><input id="mjc-validade" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5"></label>
+        <label class="mjc-campo"><span>Código de seguridad</span><input id="mjc-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="3 números atrás" maxlength="4" type="password"></label>
       </div>
-      <label class="mjc-campo"><span>CPF do dono do cartão</span><input id="mjc-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"></label>
-      <div class="mjc-cadeado">🔒 <span>O número do cartão vai direto do seu celular para o Mercado Pago. A MotoJá guarda só o final do cartão.</span></div>
+      <label class="mjc-campo"><span>CPF del dueño de la tarjeta</span><input id="mjc-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"></label>
+      <div class="mjc-cadeado">🔒 <span>El número de la tarjeta va directo de tu celular a Mercado Pago. PochiDrivers guarda solo la terminación de la tarjeta.</span></div>
       <div class="mjc-msg" hidden></div>
-      <button type="button" class="mjc-btn laranja" data-salvar>Salvar cartão</button>
-      <button type="button" class="mjc-btn cinza" data-voltar>Voltar</button>`;
+      <button type="button" class="mjc-btn laranja" data-salvar>Guardar tarjeta</button>
+      <button type="button" class="mjc-btn cinza" data-voltar>Volver</button>`;
     const $ = (id) => corpo.querySelector(`#${id}`);
     const msg = corpo.querySelector(".mjc-msg");
     const aviso = (texto, tipo = "erro") => { msg.hidden = !texto; msg.className = `mjc-msg ${tipo}`; msg.textContent = texto; };
@@ -214,11 +214,11 @@
           $("mjc-numero").value = formatarNumero(d.numero);
           if (d.validade) $("mjc-validade").value = `${String(d.validade.mes).padStart(2, "0")}/${String(d.validade.ano).slice(-2)}`;
           if (d.nome && !$("mjc-nome").value) $("mjc-nome").value = d.nome;
-          aviso(`✅ Cartão final ${d.numero.slice(-4)} lido! Confira${d.validade ? "" : " a validade"}, digite o código de segurança e o CPF.`, "ok");
+          aviso(`✅ ¡Tarjeta terminación ${d.numero.slice(-4)} leída! Revisa${d.validade ? "" : " el vencimiento"}, escribe el código de seguridad y el CPF.`, "ok");
           (d.validade ? $("mjc-cvv") : $("mjc-validade")).focus();
         },
       });
-      if (!abriu) aviso("Não consegui abrir a câmera aqui. Digite os dados do cartão (ou libere a câmera nas permissões do app).");
+      if (!abriu) aviso("No pude abrir la cámara aquí. Escribe los datos de la tarjeta (o permite la cámara en los permisos de la app).");
     };
     corpo.querySelector("[data-salvar]").onclick = async (e) => {
       const botao = e.currentTarget;
@@ -229,13 +229,13 @@
       const cpf = so($("mjc-cpf").value);
       const agora = new Date();
       const anoCheio = 2000 + Number(ano || 0);
-      if (!window.MotojaCartaoScan?.numeroValido(numero)) return aviso("Número do cartão inválido. Confira os números.");
-      if (nome.length < 3) return aviso("Digite o nome como está no cartão.");
-      if (!(Number(mes) >= 1 && Number(mes) <= 12) || !ano || ano.length !== 2 || anoCheio * 12 + Number(mes) < agora.getFullYear() * 12 + agora.getMonth() + 1) return aviso("Validade inválida ou vencida (MM/AA).");
-      if (cvv.length < 3) return aviso("Digite o código de segurança (3 ou 4 números atrás do cartão).");
-      if (!cpfValido(cpf)) return aviso("CPF do dono do cartão inválido.");
+      if (!window.MotojaCartaoScan?.numeroValido(numero)) return aviso("Número de tarjeta inválido. Revisa los números.");
+      if (nome.length < 3) return aviso("Escribe el nombre como está en la tarjeta.");
+      if (!(Number(mes) >= 1 && Number(mes) <= 12) || !ano || ano.length !== 2 || anoCheio * 12 + Number(mes) < agora.getFullYear() * 12 + agora.getMonth() + 1) return aviso("Vencimiento inválido o vencido (MM/AA).");
+      if (cvv.length < 3) return aviso("Escribe el código de seguridad (3 o 4 números atrás de la tarjeta).");
+      if (!cpfValido(cpf)) return aviso("CPF del dueño de la tarjeta inválido.");
       botao.disabled = true;
-      botao.textContent = "Salvando no Mercado Pago...";
+      botao.textContent = "Guardando en Mercado Pago...";
       aviso("");
       try {
         const mp = await mercadoPago();
@@ -246,7 +246,7 @@
             cardExpirationYear: String(anoCheio), securityCode: cvv, identificationType: "CPF", identificationNumber: cpf,
           });
         } catch (_) {
-          throw new Error("O Mercado Pago não aceitou os dados. Confira número, validade, código e CPF.");
+          throw new Error("Mercado Pago no aceptó los datos. Revisa número, vencimiento, código y CPF.");
         }
         const r = await api("/api/customers/me/cards", { token: token.id, cpf });
         ["mjc-numero", "mjc-cvv"].forEach((id) => { $(id).value = ""; });
@@ -255,20 +255,20 @@
         const ok = corpo.querySelector(".mjc-msg");
         ok.hidden = false;
         ok.className = "mjc-msg ok";
-        ok.textContent = `✅ Cartão final ${r.cartao?.final || ""} salvo!`;
+        ok.textContent = `✅ ¡Tarjeta terminación ${r.cartao?.final || ""} guardada!`;
       } catch (err) {
         aviso(err.message);
       } finally {
         botao.disabled = false;
-        botao.textContent = "Salvar cartão";
+        botao.textContent = "Guardar tarjeta";
       }
     };
   }
 
-  // ---------- Pagar a corrida ----------
+  // ---------- Pagar el viaje ----------
   async function pagar({ rideId, valor, aoPagar }) {
-    if (!cfg.logado?.()) { cfg.pedirLogin?.("Entre na sua conta para pagar com cartão."); return; }
-    const corpo = folha(`💳 Pagar ${reais(valor)}`);
+    if (!cfg.logado?.()) { cfg.pedirLogin?.("Inicia sesión en tu cuenta para pagar con tarjeta."); return; }
+    const corpo = folha(`💳 Pagar ${pesos(valor)}`);
     let escolhido = "";
     async function telaPagar(novoId) {
       let dados;
@@ -280,24 +280,24 @@
       }
       const cartoes = dados.cartoes || [];
       if (!dados.ativo) {
-        corpo.innerHTML = `<div class="mjc-vazio">Pagamento com cartão salvo ainda não está disponível. Use o link do Mercado Pago.</div>`;
+        corpo.innerHTML = `<div class="mjc-vazio">El pago con tarjeta guardada aún no está disponible. Usa el enlace de Mercado Pago.</div>`;
         return;
       }
       if (!cartoes.length) {
-        corpo.innerHTML = `<div class="mjc-vazio">Você ainda não tem cartão salvo.<br>Cadastre agora: leva menos de 1 minuto.</div><button type="button" class="mjc-btn laranja" data-adicionar>➕ Adicionar cartão</button>`;
+        corpo.innerHTML = `<div class="mjc-vazio">Aún no tienes tarjeta guardada.<br>Regístrala ahora: toma menos de 1 minuto.</div><button type="button" class="mjc-btn laranja" data-adicionar>➕ Agregar tarjeta</button>`;
         corpo.querySelector("[data-adicionar]").onclick = () => mostrarCadastro(corpo, telaPagar);
         return;
       }
       escolhido = cartoes.some((c) => c.id === novoId) ? novoId : cartoes.some((c) => c.id === escolhido) ? escolhido : cartoes[0].id;
       corpo.innerHTML = `
-        <p class="mjc-nota">Escolha o cartão:</p>
+        <p class="mjc-nota">Elige la tarjeta:</p>
         ${cartoes.map((c) => linhaCartao(c, { escolher: true, selecionado: c.id === escolhido })).join("")}
-        <button type="button" class="mjc-btn cinza" data-adicionar style="padding:10px">➕ Usar outro cartão</button>
-        <label class="mjc-campo"><span>CPF do dono do cartão</span><input id="mjc-pag-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"></label>
-        <label class="mjc-campo"><span>Código de segurança (atrás do cartão)</span><input id="mjc-pag-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="3 números" maxlength="4" type="password"></label>
+        <button type="button" class="mjc-btn cinza" data-adicionar style="padding:10px">➕ Usar otra tarjeta</button>
+        <label class="mjc-campo"><span>CPF del dueño de la tarjeta</span><input id="mjc-pag-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"></label>
+        <label class="mjc-campo"><span>Código de seguridad (atrás de la tarjeta)</span><input id="mjc-pag-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="3 números" maxlength="4" type="password"></label>
         <div class="mjc-msg" hidden></div>
-        <button type="button" class="mjc-btn laranja" data-pagar>Pagar ${reais(valor)}</button>
-        <p class="mjc-nota" style="text-align:center">🔒 Pagamento processado pelo Mercado Pago.</p>`;
+        <button type="button" class="mjc-btn laranja" data-pagar>Pagar ${pesos(valor)}</button>
+        <p class="mjc-nota" style="text-align:center">🔒 Pago procesado por Mercado Pago.</p>`;
       const msg = corpo.querySelector(".mjc-msg");
       const aviso = (texto, tipo = "erro") => { msg.hidden = !texto; msg.className = `mjc-msg ${tipo}`; msg.textContent = texto; };
       corpo.querySelectorAll('input[name="mjc-cartao"]').forEach((r) => {
@@ -315,8 +315,8 @@
         const botao = e.currentTarget;
         const cpf = so(cpfInput.value);
         const cvv = so(cvvInput.value);
-        if (!cpfValido(cpf)) return aviso("Digite o CPF do dono do cartão.");
-        if (cvv.length < 3) return aviso("Digite o código de segurança do cartão.");
+        if (!cpfValido(cpf)) return aviso("Escribe el CPF del dueño de la tarjeta.");
+        if (cvv.length < 3) return aviso("Escribe el código de seguridad de la tarjeta.");
         botao.disabled = true;
         botao.textContent = "Pagando...";
         aviso("");
@@ -326,24 +326,24 @@
           try {
             token = await mp.createCardToken({ cardId: escolhido, securityCode: cvv });
           } catch (_) {
-            throw new Error("Não consegui confirmar o cartão. Confira o código de segurança.");
+            throw new Error("No pude confirmar la tarjeta. Revisa el código de seguridad.");
           }
           const r = await api(`/api/rides/${encodeURIComponent(rideId)}/card-payment`, { cardId: escolhido, cpf, token: token.id });
           cvvInput.value = "";
           if (r.aprovado) {
-            corpo.innerHTML = `<div class="mjc-msg ok" style="text-align:center;font-size:1.05rem;padding:18px">${esc(r.message || "Pagamento aprovado! ✅")}</div><button type="button" class="mjc-btn laranja" data-mjc-fechar>Fechar</button>`;
+            corpo.innerHTML = `<div class="mjc-msg ok" style="text-align:center;font-size:1.05rem;padding:18px">${esc(r.message || "¡Pago aprobado! ✅")}</div><button type="button" class="mjc-btn laranja" data-mjc-fechar>Cerrar</button>`;
             corpo.querySelector("[data-mjc-fechar]").onclick = fechar;
             try { navigator.vibrate?.(120); } catch (_) {}
             aoPagar?.();
             return;
           }
-          aviso(r.message || "O pagamento não foi aprovado.");
+          aviso(r.message || "El pago no fue aprobado.");
         } catch (err) {
           aviso(err.message);
         } finally {
           if (botao.isConnected) {
             botao.disabled = false;
-            botao.textContent = `Pagar ${reais(valor)}`;
+            botao.textContent = `Pagar ${pesos(valor)}`;
           }
         }
       };

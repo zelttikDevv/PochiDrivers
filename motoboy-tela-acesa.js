@@ -1,9 +1,9 @@
-// Mantem a tela do motoboy acesa enquanto ele roda com o GPS do app (como o Google Maps faz).
+// Mantiene la pantalla del conductor encendida mientras rueda con el GPS de la app (como hace Google Maps).
 // Uso: MotojaTelaAcesa.ligar("nav") / MotojaTelaAcesa.desligar("nav"). Fica acesa enquanto
 // existir pelo menos um motivo ligado.
-// 1) App Android (WebView): NexusNative.keepScreenOn -> FLAG_KEEP_SCREEN_ON da janela.
-// 2) Navegador/PWA: Screen Wake Lock (navigator.wakeLock), pedido de novo ao voltar pro app.
-// 3) Reserva: video preto mudo em loop (o navegador nao apaga a tela com video tocando).
+// 1) App Android (WebView): NexusNative.keepScreenOn -> FLAG_KEEP_SCREEN_ON de la ventana.
+// 2) Navegador/PWA: Screen Wake Lock (navigator.wakeLock), pedido de nuevo al volver a la app.
+// 3) Reserva: video negro mudo en loop (el navegador no apaga la pantalla con video sonando).
 (function () {
   "use strict";
   const motivos = new Set();
@@ -44,7 +44,7 @@
     video.muted = true;
     video.loop = true;
     video.preload = "auto";
-    // Tela inteira e transparente: o navegador so segura a tela com o video "visivel".
+    // Pantalla entera y transparente: el navegador solo sostiene la pantalla con el video "visible".
     video.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;opacity:0.01;pointer-events:none;z-index:-1;object-fit:cover";
     for (const [src, type] of [["./motoboy-tela-acesa.webm", "video/webm"], ["./motoboy-tela-acesa.mp4", "video/mp4"]]) {
       const s = document.createElement("source");
@@ -89,11 +89,11 @@
     if (!motivos.size) aplicar();
   }
 
-  // O Android solta o wake lock quando o app vai pro fundo; ao voltar, pede de novo.
+  // Android suelta el wake lock cuando la app va al fondo; al volver, lo pide de nuevo.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && ativa()) aplicar();
   });
-  // Sem permissao de tocar video sozinho, o primeiro toque na tela libera.
+  // Sin permiso de tocar video solo, el primer toque en la pantalla libera.
   document.addEventListener("pointerdown", () => {
     if (ativa() && !trava && !nativo()) aplicar();
   }, { passive: true });

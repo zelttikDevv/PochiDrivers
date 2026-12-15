@@ -1,9 +1,9 @@
 import { SERVED_CITIES } from './served-cities.js';
 
-// Semana de segunda a domingo no horario de Brasilia: "2026-11-23" e a segunda da semana.
-const DIA_SP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
-export function semanaSaoPaulo(ms) {
-  const [ano, mes, dia] = DIA_SP.format(new Date(Number(ms) || 0)).split('-').map(Number);
+// Semana de lunes a domingo en horario de Cancún: "2026-11-23" es el lunes de la semana.
+const DIA_CANCUN = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun', year: 'numeric', month: '2-digit', day: '2-digit' });
+export function semanaCancun(ms) {
+  const [ano, mes, dia] = DIA_CANCUN.format(new Date(Number(ms) || 0)).split('-').map(Number);
   const data = new Date(Date.UTC(ano, mes - 1, dia));
   data.setUTCDate(data.getUTCDate() - ((data.getUTCDay() + 6) % 7));
   return data.toISOString().slice(0, 10);
@@ -16,7 +16,7 @@ export function semanaSaoPaulo(ms) {
 // a Indisponivel e o motoboy toca de novo. Assim a contagem nao fica cheia de quem parou.
 // Sessoes/heartbeat servem apenas para o painel conversar com o servidor.
 // Sem coordenadas ou dados pessoais nas contagens publicas.
-export function createDriverAvailability({ now = Date.now, ttlMs = 90000, maxDrivers = 2000, maxSessions = 4, onPreference = () => {}, onExpire = () => {}, weekKey = semanaSaoPaulo } = {}) {
+export function createDriverAvailability({ now = Date.now, ttlMs = 90000, maxDrivers = 2000, maxSessions = 4, onPreference = () => {}, onExpire = () => {}, weekKey = semanaCancun } = {}) {
   const drivers = new Map();
   const cities = SERVED_CITIES;
   const cityMap = enabledCities => Object.fromEntries(cities.map(city => [city, enabledCities?.[city] === true]));

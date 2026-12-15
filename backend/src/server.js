@@ -53,7 +53,7 @@ const ACCEPTED_NOTICE_MS = Number(process.env.ACCEPTED_NOTICE_MINUTES || 6) * 60
 const DUPLICATE_RIDE_MS = Number(process.env.DUPLICATE_RIDE_SECONDS || 45) * 1000;
 const MP_API = 'https://api.mercadopago.com';
 const BACKEND_BASE_URL = String(process.env.BACKEND_BASE_URL || 'https://motoboy-conchal.onrender.com').replace(/\/$/, '');
-const OWNER_WHATSAPP = onlyDigits(process.env.OWNER_WHATSAPP || process.env.SUPPORT_PHONE || '5519992306488');
+const OWNER_WHATSAPP = onlyDigits(process.env.OWNER_WHATSAPP || process.env.SUPPORT_PHONE || '');
 const OWNER_PIX_KEY = String(process.env.OWNER_PIX_KEY || '7b1c6034-c04d-4e91-9e83-e7f6a10b4b5a').trim();
 const GEOAPIFY_API_KEY = process.env.GEOAPIFY_API_KEY || '1361a528dcbe484e8143a19929527781';
 // Login do motoboy guardado por 20 min (antes 5): cai na hora se o servidor gravar o cadastro dele.
@@ -62,7 +62,6 @@ const COMPANY_SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const SUPPORT_SESSION_MS = 12 * 60 * 60 * 1000;
 const CUSTOMER_SESSION_MS = 90 * 24 * 60 * 60 * 1000;
 const CUSTOMER_OTP_MS = 10 * 60 * 1000;
-const CUSTOMER_VERIFICATION_MS = 20 * 60 * 1000;
 const CUSTOMER_FREE_RIDES = Math.max(1, Number(process.env.CUSTOMER_FREE_RIDES || 3));
 const CUSTOMER_REGISTRATION_ENFORCED = String(process.env.CUSTOMER_REGISTRATION_ENFORCED || '').toLowerCase() === 'true';
 const MP_OAUTH_STATE_MS = 10 * 60 * 1000;
@@ -77,6 +76,10 @@ const automaticWhatsappMessages = new Map();
 
 // ── Integration constants & minimum balance ──
 const MIN_INTEGRATION_BALANCE = 6.50;
+
+// Sondeo de integraciones brasilenas desactivado en Cozumel (Fase 2): las rutas y las
+// funciones siguen existiendo, pero el sondeo no arranca al iniciar el servidor.
+const EXTERNAL_ORDER_POLLING_ENABLED = false;
 
 // ── Cardápio Web automatic polling (in-memory, zero Firebase cost) ──
 const CARDAPIO_WEB_POLL_INTERVAL_MS = 45 * 1000;
@@ -113,8 +116,8 @@ function money(value) {
 }
 
 function saoPauloHour(date = new Date()) {
-  const hour = Number(new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
+  const hour = Number(new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'America/Cancun',
     hour: '2-digit',
     hour12: false
   }).format(date));
@@ -230,7 +233,7 @@ function isOutOfConchal(value) {
 const COMPANY_DELIVERY_RATE_PER_KM = 2.5;
 
 function todayKeySaoPaulo(date = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(date);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(date);
 }
 
 function isFixedFoodDelivery(type) {
@@ -598,6 +601,15 @@ function onlyDigits(value) {
   return String(value || '').replace(/\D/g, '');
 }
 
+// Telefono de Mexico: 10 digitos. Acepta el 52 de pais y el 1 inicial (521...)
+// y se queda con los ultimos 10 digitos; exige exactamente 10.
+function normalizeMxPhone(value) {
+  let digits = onlyDigits(value);
+  if (digits.length > 10 && digits.startsWith('52')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
+  return digits.slice(-10);
+}
+
 function validCpf(value) {
   const cpf = onlyDigits(value);
   if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
@@ -645,12 +657,16 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function parseBrazilianMoney(value) {
+// Montos de comprobantes: acepta el formato mexicano ($1,234.56) y el brasileno
+// heredado (R$ 1.234,56): manda el ultimo separador (coma = decimal BR, punto = decimal MX).
+function parseMoneyAmount(value) {
   const raw = String(value || '').replace(/[^0-9,.-]/g, '');
   if (!raw) return 0;
-  const normalized = raw.includes(',')
+  const lastComma = raw.lastIndexOf(',');
+  const lastDot = raw.lastIndexOf('.');
+  const normalized = lastComma > lastDot
     ? raw.replace(/\./g, '').replace(',', '.')
-    : raw;
+    : raw.replace(/,/g, '');
   return money(normalized);
 }
 
@@ -675,16 +691,16 @@ function parseMessageOrder(text) {
     const found = lines.map((line) => line.match(pattern)).find(Boolean);
     return cleanText(found?.[1] || '', 400);
   };
-  const moneyMatches = [...source.matchAll(/(?:total(?:\s+do\s+pedido)?|valor(?:\s+do\s+pedido)?)\s*[:=-]?\s*R?\$?\s*([0-9.]+(?:,[0-9]{1,2})?)/gi)];
-  const total = parseBrazilianMoney(moneyMatches.at(-1)?.[1] || '');
+  const moneyMatches = [...source.matchAll(/(?:total(?:\s+do\s+pedido)?|valor(?:\s+do\s+pedido)?)\s*[:=-]?\s*\$?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/gi)];
+  const total = parseMoneyAmount(moneyMatches.at(-1)?.[1] || '');
   const itemLines = lines.filter((line) => /^\d+\s*[xX]\s+/.test(line) || /^[-*]\s+\d+\s*[xX]?\s*/.test(line));
   const orderId = findValue('pedido|n[uú]mero(?:\s+do\s+pedido)?|order') || cleanText(source.match(/#\s*([A-Za-z0-9_-]{2,40})/)?.[1] || '', 80);
   const customer = findValue('cliente|nome') || '';
   const address = findValue('endere[cç]o(?:\s+de\s+entrega)?|entrega|destino') || '';
   const neighborhood = findValue('bairro') || '';
   const phone = onlyDigits(findValue('telefone|whatsapp|celular')).slice(-11);
-  const deliveryFee = parseBrazilianMoney(findValue('taxa(?:\s+de\s+entrega)?|frete'));
-  const storeFee = parseBrazilianMoney(findValue('taxa(?:\s+da\s+loja|\s+da\s+plataforma)|comiss[aã]o'));
+  const deliveryFee = parseMoneyAmount(findValue('taxa(?:\s+de\s+entrega)?|frete'));
+  const storeFee = parseMoneyAmount(findValue('taxa(?:\s+da\s+loja|\s+da\s+plataforma)|comiss[aã]o'));
   return {
     orderId,
     customer,
@@ -717,9 +733,9 @@ function formatMessageOrder(order, amounts, companyName) {
     order.phone ? `WhatsApp: ${order.phone}` : '',
     `Endereco: ${order.address}`,
     order.items.length ? `Itens:\n${order.items.map((item) => `- ${item}`).join('\n')}` : '',
-    `Total: ${amounts.gross.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`,
-    `Taxa da empresa (${amounts.commissionPercent.toLocaleString('pt-BR')}%): -${amounts.commission.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`,
-    `Valor liquido: ${amounts.net.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
+    `Total: ${amounts.gross.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}`,
+    `Taxa da empresa (${amounts.commissionPercent.toLocaleString('es-MX')}%): -${amounts.commission.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}`,
+    `Valor liquido: ${amounts.net.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}`
   ].filter(Boolean).join('\n\n');
 }
 
@@ -1099,42 +1115,24 @@ function normalizeText(value) {
 }
 
 const RIDE_CITY_CENTERS = {
-  conchal: { lat: -22.3308, lon: -47.1724, label: 'Conchal' },
-  aguai: { lat: -22.0572, lon: -46.9781, label: 'Aguai' },
-  engenheiro_coelho: { lat: -22.48805, lon: -47.21572, label: 'Engenheiro Coelho' },
-  // Praca Barao de Araras (centro). Fica a ~22 km de Conchal: cada GPS cai na cidade mais perto.
-  araras: { lat: -22.3569, lon: -47.3842, label: 'Araras' }
+  cozumel: { lat: 20.51, lon: -86.95, label: 'Cozumel' }
 };
 
-// "Rua Araras" e "Avenida Conchal" sao nomes de rua: tira o nome da rua antes de procurar a cidade no texto.
-function withoutStreetNames(normalized) {
-  return String(normalized || '').replace(/\b(?:rua|r\.|avenida|av\.?|travessa|tv\.?|estrada|rodovia|rod\.?|alameda|praca|largo|viela|vicinal|sitio|chacara|fazenda)\s+[^,\-\d]+/g, ' ');
-}
-const mentionsAraras = (normalized) => /\bararas\b/.test(withoutStreetNames(normalized));
-// Estiva Gerbi fica quase a mesma distancia de Conchal e de Aguai; quem chama de
-// la e atendido pelos motoboys de Conchal.
-const ESTIVA_GERBI_CENTER = { lat: -22.2708, lon: -46.9478 };
-
-function canonicalRideCity(value, fallback = 'conchal') {
-  // O valor salvo e "engenheiro_coelho": sem trocar o _ ele caia em Conchal.
-  const city = normalizeText(value).replace(/_/g, ' ');
-  if (city.includes('engenheiro coelho') || /\beng\.?\s*coelho\b/.test(city)) return 'engenheiro_coelho';
-  if (city.includes('aguai')) return 'aguai';
-  if (city.includes('conchal')) return 'conchal';
-  if (/\bararas\b/.test(city)) return 'araras';
-  return fallback;
+// Una sola ciudad atendida: Cozumel. canonicalRideCity siempre devuelve 'cozumel'.
+function canonicalRideCity(value, fallback = 'cozumel') {
+  return 'cozumel';
 }
 
 function rideCityLabel(value) {
-  return RIDE_CITY_CENTERS[canonicalRideCity(value)]?.label || 'Conchal';
+  return RIDE_CITY_CENTERS[canonicalRideCity(value)]?.label || 'Cozumel';
 }
 
-// O motoboy recebe corridas e entregas so da cidade onde o GPS dele esta, marcada ao
-// ficar Disponivel. Quem ainda nao mandou a localizacao fica em Conchal, o mercado original.
+// El motoboy recibe viajes y entregas solo de Cozumel, la ciudad donde esta su GPS.
+// Quien aun no mando su ubicacion queda en Cozumel.
 function driverRideCities(driver = {}) {
-  // GPS fora das cidades atendidas (ex.: Limeira): nao recebe chamada de nenhuma.
+  // GPS fuera de la ciudad atendida: no recibe llamadas de ninguna.
   if (driver.cidadeGps === 'fora') return noServedCities();
-  return onlyServedCity(canonicalRideCity(driver.cidadeGps, 'conchal'));
+  return onlyServedCity(canonicalRideCity(driver.cidadeGps, 'cozumel'));
 }
 
 // O que o motoboy quer receber (botoes "Moto táxi" e "Entregas" no inicio do app).
@@ -1159,8 +1157,8 @@ function driverWantsDeliveryIn(driver = {}, city = '') {
 }
 
 function rideOperatingCity(ride = {}) {
-  // Corridas antigas nao tinham cidade e pertencem ao mercado original de Conchal.
-  return canonicalRideCity(ride.cidadeOperacao, 'conchal');
+  // Corridas antiguas no tenian ciudad y pertenecen a Cozumel.
+  return canonicalRideCity(ride.cidadeOperacao, 'cozumel');
 }
 
 function coordinateDistanceKm(a, b) {
@@ -1192,14 +1190,10 @@ function servedCityWithin(point = {}, maxKm) {
 
 function textRideCity(value) {
   const text = normalizeText(value);
-  if (mentionsAraras(text)) return 'araras';
-  if (text.includes('engenheiro coelho') || /\beng\.?\s*coelho\b/.test(text)) return 'engenheiro_coelho';
-  if (text.includes('aguai')) return 'aguai';
-  if (text.includes('conchal')) return 'conchal';
-  return '';
+  return text.includes('cozumel') ? 'cozumel' : '';
 }
 
-// Coleta numa cidade de fora (ex.: Artur Nogueira) para uma cidade atendida (ex.: Conchal): a cidade da
+// Coleta numa cidade de fora para Cozumel: a cidade da
 // entrega, que manda o motoboy buscar e voltar ('' quando nao e o caso). Mesma regra do app do cliente.
 function pickupOutsideDestinationCity(ride = {}) {
   if (!cidadeDeForaDoEndereco(ride.origemEncontrada, ride.origemDigitada || ride.origem)) return '';
@@ -1213,19 +1207,13 @@ function inferNewRideOperatingCity(ride = {}, requested = '') {
     ride.origemEncontrada
   ].filter(Boolean).join(' '));
   const origin = { lat: Number(ride.origemLat), lon: Number(ride.origemLon) };
-  if (originText.includes('estiva gerbi') || coordinateDistanceKm(origin, ESTIVA_GERBI_CENTER) <= 8) return 'conchal';
-  // Coleta fora da cidade: os motoboys da cidade da entrega vao buscar (nao os da cidade mais perto da coleta).
+  // Coleta fora de la ciudad: los motoboys de la ciudad de la entrega van a buscar (no los de la ciudad mas cercana a la colecta).
   const pickupOutside = pickupOutsideDestinationCity(ride);
   if (pickupOutside) return pickupOutside;
-  // Municipio do endereco achado no mapa ("..., Conchal - SP"): zona rural de Conchal perto de
-  // Eng. Coelho continua com os motoboys de Conchal (antes ia para quem estava mais perto).
-  const municipio = normalizeText(ride.origemEncontrada || '').match(/(conchal|aguai|engenheiro coelho|araras)\s*-\s*(sp|sao paulo|sudeste)\b/);
-  if (municipio) return municipio[1] === 'engenheiro coelho' ? 'engenheiro_coelho' : municipio[1];
-  // Saiu de dentro de uma cidade atendida: fica com os motoboys dela.
+  // Salio de dentro de la ciudad atendida: queda con sus motoboys.
   const originLocal = servedCityWithin(origin, RIDE_CITY_LOCAL_KM);
   if (originLocal) return originLocal;
-  // Saiu de fora (ex.: Limeira) para uma cidade atendida: vai para os motoboys do destino,
-  // e nao para a cidade que so por acaso fica mais perto da origem.
+  // Salio de fuera hacia Cozumel: va para los motoboys del destino.
   const destinationLocal = servedCityWithin({ lat: Number(ride.destinoLat), lon: Number(ride.destinoLon) }, RIDE_CITY_LOCAL_KM)
     || textRideCity([ride.destino, ride.destinoEncontrado].filter(Boolean).join(' '));
   if (destinationLocal) return destinationLocal;
@@ -1236,27 +1224,23 @@ function inferNewRideOperatingCity(ride = {}, requested = '') {
     if (nearestCity?.km <= 30) return nearestCity.city;
   }
 
-  if (mentionsAraras(originText)) return 'araras';
-  if (originText.includes('engenheiro coelho') || /\beng\.?\s*coelho\b/.test(originText)) return 'engenheiro_coelho';
-  if (originText.includes('aguai')) return 'aguai';
-  if (originText.includes('conchal')) return 'conchal';
+  if (originText.includes('cozumel')) return 'cozumel';
 
-  return canonicalRideCity(requested, 'conchal');
+  return canonicalRideCity(requested, 'cozumel');
 }
 
-// Cidade atendida mais proxima de um ponto (ate 30 km); Estiva Gerbi fica com Conchal.
+// Ciudad atendida mas cercana a un punto (hasta 30 km).
 function cityForPoint(point = {}) {
-  if (coordinateDistanceKm(point, ESTIVA_GERBI_CENTER) <= 8) return 'conchal';
   const nearest = Object.entries(RIDE_CITY_CENTERS)
     .map(([city, center]) => ({ city, km: coordinateDistanceKm(point, center) }))
     .sort((a, b) => a.km - b.km)[0];
   return nearest && nearest.km <= 30 ? nearest.city : '';
 }
 
-// Entregas antigas nao tinham cidade: vale o ponto de retirada, ou Conchal.
+// Entregas antiguas no tenian ciudad: vale el punto de retiro, o Cozumel.
 function deliveryOperatingCity(delivery = {}) {
-  if (delivery.cidadeOperacao) return canonicalRideCity(delivery.cidadeOperacao, 'conchal');
-  return cityForPoint({ lat: Number(delivery.retiradaLat), lon: Number(delivery.retiradaLon) }) || 'conchal';
+  if (delivery.cidadeOperacao) return canonicalRideCity(delivery.cidadeOperacao, 'cozumel');
+  return cityForPoint({ lat: Number(delivery.retiradaLat), lon: Number(delivery.retiradaLon) }) || 'cozumel';
 }
 
 function normalizedPersonName(value) {
@@ -1297,7 +1281,7 @@ function timestampMs(ts) {
 }
 
 function dateKeySaoPaulo(date = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(date);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Cancun' }).format(date);
 }
 
 function driverEarningsRef(driverCpf) {
@@ -2182,13 +2166,11 @@ async function issueCustomerSession(ref, { revokeOthers = false } = {}) {
   return token;
 }
 
+// Registro de cliente en Cozumel: solo telefono + contrasena. Sin CPF, sin fecha de
+// nacimiento, sin foto y sin verificacion por WhatsApp.
 function customerProfileComplete(data = {}) {
   return !!(
-    data.whatsappVerificadoEm
-    && data.cpfHash
-    && validBirthDate(data.dataNascimento)
-    && validDriverPhoto(data.fotoCliente)
-    && data.passwordHash
+    data.passwordHash
     && data.passwordSalt
   );
 }
@@ -2308,9 +2290,6 @@ function publicCustomer(data = {}, id = '') {
     nome: data.nome || '',
     telefoneCliente: data.telefoneCliente || id,
     origem: data.origem || '',
-    fotoCliente: validDriverPhoto(data.fotoCliente) || '',
-    cpfFinal: onlyDigits(data.cpfFinal).slice(-4),
-    dataNascimento: data.dataNascimento || '',
     cadastroCompleto: customerProfileComplete(data)
   };
 }
@@ -2433,7 +2412,7 @@ async function getDriverWithProof(driverCpf, body = {}, options = {}) {
   const cached = driverProofCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() && savedAfterLastWrite(driverWrittenAt, driverCpf, cached.at || 0)) {
     if (cached.driver?.status === 'bloqueado') {
-      const error = new Error('Motoboy bloqueado pelo dono. Fale com o suporte MotoJa.');
+      const error = new Error('Conductor bloqueado por el dueño. Habla con soporte PochiDrivers.');
       error.status = 403;
       error.code = 'motoboy_bloqueado';
       throw error;
@@ -2451,7 +2430,7 @@ async function getDriverWithProof(driverCpf, body = {}, options = {}) {
 
   const driver = driverSnap.data() || {};
   if (driver.status === 'bloqueado') {
-    const error = new Error('Motoboy bloqueado pelo dono. Fale com o suporte MotoJa.');
+    const error = new Error('Conductor bloqueado por el dueño. Habla con soporte PochiDrivers.');
     error.status = 403;
     error.code = 'motoboy_bloqueado';
     throw error;
@@ -2508,7 +2487,7 @@ function mercadoPagoWebhookUrl(params = {}) {
 function whatsappLink(phone, message) {
   const digits = onlyDigits(phone);
   if (!digits) return '';
-  const withCountry = digits.startsWith('55') ? digits : `55${digits}`;
+  const withCountry = digits.startsWith('52') ? digits : `52${digits}`;
   return `https://api.whatsapp.com/send?phone=${withCountry}&text=${encodeURIComponent(message)}`;
 }
 
@@ -2621,7 +2600,7 @@ function deliveryPublicData(delivery) {
 }
 
 // Grupo do Telegram de cada cidade. Sem o grupo da cidade configurado, o aviso nao sai:
-// mandar para o grupo de Conchal confundiria corrida de uma cidade com outra.
+// mandar para o grupo de Cozumel confundiria corrida de uma cidade com outra.
 function telegramGroupChat(city) {
   if (city === 'aguai') return String(process.env.TELEGRAM_CHAT_ID_AGUAI || '').trim();
   if (city === 'engenheiro_coelho') return String(process.env.TELEGRAM_CHAT_ID_ENGENHEIRO_COELHO || '').trim();
@@ -2636,7 +2615,7 @@ async function notifyTelegramAboutRide(rideId, ride) {
   if (!token || !chatId) return { sent: false, skipped: true };
 
   const value = driverGainText('corrida', ride);
-  const km = Number(ride.km || 0).toFixed(2).replace('.', ',');
+  const km = Number(ride.km || 0).toFixed(2);
   const appLink = process.env.APP_BASE_URL
     ? appUrl('/motoboy.html')
     : 'https://nexusmotoja.com.br/motoboy.html';
@@ -2644,21 +2623,21 @@ async function notifyTelegramAboutRide(rideId, ride) {
   // Entrega avulsa (cliente enviando algo): o motoboy leva a bag, nao o capacete do passageiro.
   const avulsa = isStandaloneDelivery(ride);
   const message = [
-    avulsa ? '<b>📦 NOVA ENTREGA AVULSA TOCANDO</b>\n<b>Leve a bag 🎒</b>' : '<b>NOVA CORRIDA TOCANDO</b>',
+    avulsa ? '<b>📦 NUEVA ENTREGA SONANDO</b>\n<b>Lleva la mochila 🎒</b>' : '<b>NUEVO VIAJE SONANDO</b>',
     '',
     `<b>Cidade:</b> ${escapeTelegram(rideCityLabel(city))}`,
     `<b>Cliente:</b> ${escapeTelegram(ride.nome || 'Cliente')}`,
-    ...(avulsa ? [`<b>Levar:</b> ${escapeTelegram(ride.itemEntrega || 'encomenda')}`, `<b>Quem recebe:</b> ${escapeTelegram(ride.nomeRecebedor || '-')}`] : []),
-    `<b>Você recebe:</b> ${escapeTelegram(value)}`,
+    ...(avulsa ? [`<b>Llevar:</b> ${escapeTelegram(ride.itemEntrega || 'encomenda')}`, `<b>Quien recibe:</b> ${escapeTelegram(ride.nomeRecebedor || '-')}`] : []),
+    `<b>Recibes:</b> ${escapeTelegram(value)}`,
     `<b>Distancia:</b> ${escapeTelegram(km)} km`,
-    `<b>${avulsa ? 'Buscar em' : 'Origem'}:</b> ${escapeTelegram(ride.origem || '-')}${escapeTelegram(originMap)}`,
-    `<b>${avulsa ? 'Entregar em' : 'Destino'}:</b> ${escapeTelegram(ride.destino || '-')}`,
+    `<b>${avulsa ? 'Recoger en' : 'Origen'}:</b> ${escapeTelegram(ride.origem || '-')}${escapeTelegram(originMap)}`,
+    `<b>${avulsa ? 'Entregar en' : 'Destino'}:</b> ${escapeTelegram(ride.destino || '-')}`,
     '',
-    `<b>Expira em:</b> ${RIDE_EXPIRE_MINUTES} minutos`,
+    `<b>Expira en:</b> ${RIDE_EXPIRE_MINUTES} minutos`,
     '',
-    `Abra o app do motorista para aceitar:\n${escapeTelegram(appLink)}`,
+    `Abre el app del conductor para aceptar:\n${escapeTelegram(appLink)}`,
     '',
-    `Codigo: <code>${escapeTelegram(rideId)}</code>`
+    `Código: <code>${escapeTelegram(rideId)}</code>`
   ].join('\n');
 
   const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -2688,33 +2667,33 @@ async function notifyTelegramAboutDelivery(deliveryId, delivery) {
   if (!token || !chatId) return { sent: false, skipped: true };
 
   const value = driverGainText('entrega', delivery);
-  const km = Number(delivery.km || 0).toFixed(2).replace('.', ',');
+  const km = Number(delivery.km || 0).toFixed(2);
   const appLink = process.env.APP_BASE_URL
     ? appUrl('/motoboy.html')
     : 'https://nexusmotoja.com.br/motoboy.html';
   const pickupMap = delivery.retiradaMapa ? `\nMapa retirada: ${delivery.retiradaMapa}` : '';
   const message = [
-    '<b>NOVA ENTREGA EMPRESARIAL</b>',
+    '<b>NUEVA ENTREGA EMPRESARIAL</b>',
     '',
     `<b>Empresa:</b> ${escapeTelegram(delivery.empresa || '-')}`,
-    `<b>Responsavel:</b> ${escapeTelegram(delivery.responsavel || '-')}`,
-    `<b>Tipo:</b> ${escapeTelegram(delivery.tipoEntrega || 'Delivery / encomendas')}`,
-    `<b>Você recebe:</b> ${escapeTelegram(value)}`,
-    delivery.entregaNaNota ? '<b>Chamada sem endereco:</b> um motoboy retira o lote; enderecos nas notas; rota nao calculada.' : `<b>Distancia:</b> ${escapeTelegram(km)} km`,
-    `<b>${delivery.entregaNaNota ? 'Quantidade de entregas' : 'Paradas'}:</b> ${escapeTelegram(delivery.paradas || 1)}`,
-    `<b>Retirada:</b> ${escapeTelegram(delivery.retirada || '-')}${escapeTelegram(pickupMap)}`,
+    `<b>Responsable:</b> ${escapeTelegram(delivery.responsavel || '-')}`,
+    `<b>Tipo:</b> ${escapeTelegram(delivery.tipoEntrega || 'Delivery / paquetes')}`,
+    `<b>Recibes:</b> ${escapeTelegram(value)}`,
+    delivery.entregaNaNota ? '<b>Llamada sin dirección:</b> un conductor retira el lote; direcciones en las notas; ruta no calculada.' : `<b>Distancia:</b> ${escapeTelegram(km)} km`,
+    `<b>${delivery.entregaNaNota ? 'Cantidad de entregas' : 'Paradas'}:</b> ${escapeTelegram(delivery.paradas || 1)}`,
+    `<b>Retiro:</b> ${escapeTelegram(delivery.retirada || '-')}${escapeTelegram(pickupMap)}`,
     `<b>Entrega:</b> ${escapeTelegram(delivery.entrega || '-')}`,
     Array.isArray(delivery.pontosExtras) && delivery.pontosExtras.length ? `<b>Pontos extras:</b>\n${delivery.pontosExtras.map((p) => `${escapeTelegram(p.ordem || '')}. ${escapeTelegram(p.digitado || '')}\nRecebe: ${escapeTelegram(p.recebedor || '-')}${p.mapa ? `\nMapa: ${escapeTelegram(p.mapa)}` : ''}`).join('\n\n')}` : (delivery.enderecosExtras ? `<b>Pontos extras:</b> ${escapeTelegram(delivery.enderecosExtras)}` : ''),
-    delivery.recebedor ? `<b>Recebedor:</b> ${escapeTelegram(delivery.recebedor)}` : '',
+    delivery.recebedor ? `<b>Recibe:</b> ${escapeTelegram(delivery.recebedor)}` : '',
     delivery.descricao ? `<b>Pedido:</b> ${escapeTelegram(delivery.descricao)}` : '',
     delivery.observacao ? `<b>Obs:</b> ${escapeTelegram(delivery.observacao)}` : '',
-    delivery.dadosNaNota ? '<b>Dados do cliente:</b> conferir na nota impressa' : '',
+    delivery.dadosNaNota ? '<b>Datos del cliente:</b> revisar en la nota impresa' : '',
     '',
-    `<b>Expira em:</b> ${DELIVERY_EXPIRE_MINUTES} minutos`,
+    `<b>Expira en:</b> ${DELIVERY_EXPIRE_MINUTES} minutos`,
     '',
-    `Abra o app do motorista para aceitar:\n${escapeTelegram(appLink)}`,
+    `Abre el app del conductor para aceptar:\n${escapeTelegram(appLink)}`,
     '',
-    `Codigo: <code>${escapeTelegram(deliveryId)}</code>`
+    `Código: <code>${escapeTelegram(deliveryId)}</code>`
   ].filter(Boolean).join('\n');
 
   const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -3147,7 +3126,7 @@ async function createPaymentPreference(rideId, ride, driverCpf) {
       auto_return: 'approved',
       items: [{
         id: rideId,
-        title: `Corrida MotoJa Conchal - ${ride.nome || 'cliente'}`,
+        title: `Viaje PochiDrivers Cozumel - ${ride.nome || 'cliente'}`,
         description: `${ride.origem || '-'} para ${ride.destino || '-'}`,
         quantity: 1,
         currency_id: 'BRL',
@@ -3194,7 +3173,7 @@ async function createOwnerRidePaymentPreference(rideId, ride, driverCpf) {
       auto_return: 'approved',
       items: [{
         id: rideId,
-        title: `Corrida MotoJa Conchal - ${ride.nome || 'cliente'}`,
+        title: `Viaje PochiDrivers Cozumel - ${ride.nome || 'cliente'}`,
         description: `${ride.origem || '-'} para ${ride.destino || '-'}`,
         quantity: 1,
         currency_id: 'BRL',
@@ -3262,7 +3241,7 @@ async function createPointPaymentOrder(rideId, ride, driverCpf) {
           installments_cost: 'seller'
         }
       },
-      description: `Corrida MotoJa ${ride.nome || 'cliente'}`.slice(0, 120),
+      description: `Viaje PochiDrivers ${ride.nome || 'cliente'}`.slice(0, 120),
       metadata: {
         ride_id: rideId,
         driver_cpf: driverCpf,
@@ -3286,12 +3265,12 @@ async function createPointPaymentOrder(rideId, ride, driverCpf) {
 }
 
 function ridePaymentInstructions(ride) {
-  return `Pague por este link Mercado Pago:\n${ride.pagamento.initPoint}\n\nDepois de pagar, envie o comprovante aqui. O app libera finalizar quando o Mercado Pago confirmar o pagamento aprovado.`;
+  return `Paga por este enlace de Mercado Pago:\n${ride.pagamento.initPoint}\n\nDespués de pagar, envía el comprobante aquí. El app libera la finalización cuando Mercado Pago confirme el pago aprobado.`;
 }
 async function createCompanyDepositPreference(depositId, deposit) {
   const total = money(deposit.valor);
   if (total < 10) {
-    const error = new Error('Deposito minimo: R$ 10,00.');
+    const error = new Error('Depósito mínimo: $ 10.00.');
     error.status = 400;
     error.code = 'valor_deposito_invalido';
     throw error;
@@ -3516,8 +3495,8 @@ function rideOfferPush(rideId, ride, tokens, repeticao = 0) {
   return {
     tokens,
     notification: {
-      title: `${isStandaloneDelivery(ride) ? 'Nova entrega avulsa' : 'Nova corrida'} MotoJa ${rideCityLabel(city)}`,
-      body: `${isStandaloneDelivery(ride) ? '📦 Leve a bag · ' : ''}${ride.nome || 'Cliente'} - você recebe ${driverGainText('corrida', ride)}`
+      title: `${isStandaloneDelivery(ride) ? 'Nueva entrega' : 'Nuevo viaje'} PochiDrivers ${rideCityLabel(city)}`,
+      body: `${isStandaloneDelivery(ride) ? '📦 Lleva la mochila · ' : ''}${ride.nome || 'Cliente'} - recibes ${driverGainText('corrida', ride)}`
     },
     webpush: {
       // Alta prioridade: o celular entrega na hora mesmo economizando bateria.
@@ -3586,18 +3565,18 @@ function driverGainText(kind, job = {}) {
   const amount = kind === 'entrega' || kind === 'entregas'
     ? deliverySplit(job).driverAmount
     : rideSplitAmounts(job.valor, job.km, timestampMs(job.criadaEm)).driverAmount;
-  return money(amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  return money(amount).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 }
 
 function telegramOfferText(kind, job = {}) {
-  const value = `você recebe ${driverGainText(kind, job)}`;
+  const value = `recibes ${driverGainText(kind, job)}`;
   const link = process.env.APP_BASE_URL ? appUrl(kind === 'entrega' ? '/motoboy.html?aba=entregas' : '/motoboy.html') : `https://nexusmotoja.com.br/motoboy.html${kind === 'entrega' ? '?aba=entregas' : ''}`;
   const lines = kind === 'entrega'
-    ? [`📦 NOVA ENTREGA MotoJá — ${value}`, `Empresa: ${job.empresa || '-'}`, job.entregaNaNota ? `Lote de ${job.paradas || 1} entregas` : `Bairro/destino: ${String(job.entrega || '-').slice(0, 80)}`]
+    ? [`📦 NUEVA ENTREGA PochiDrivers — ${value}`, `Empresa: ${job.empresa || '-'}`, job.entregaNaNota ? `Lote de ${job.paradas || 1} entregas` : `Colonia/destino: ${String(job.entrega || '-').slice(0, 80)}`]
     : isStandaloneDelivery(job)
-      ? [`📦 NOVA ENTREGA AVULSA MotoJá ${rideCityLabel(rideOperatingCity(job))} — ${value}`, 'Leve a bag 🎒', `Levar: ${String(job.itemEntrega || 'encomenda').slice(0, 60)}`, `Buscar em: ${String(job.origem || '-').slice(0, 80)}`, `Entregar em: ${String(job.destino || '-').slice(0, 80)}`]
-      : [`🏍️ NOVA CORRIDA MotoJá ${rideCityLabel(rideOperatingCity(job))} — ${value}`, `Saída: ${String(job.origem || '-').slice(0, 80)}`, `Destino: ${String(job.destino || '-').slice(0, 80)}`];
-  return [...lines, '', `Quem aceitar primeiro leva. Abra o app:\n${link}`].join('\n');
+      ? [`📦 NUEVA ENTREGA PochiDrivers ${rideCityLabel(rideOperatingCity(job))} — ${value}`, 'Lleva la mochila 🎒', `Llevar: ${String(job.itemEntrega || 'encomenda').slice(0, 60)}`, `Recoger en: ${String(job.origem || '-').slice(0, 80)}`, `Entregar en: ${String(job.destino || '-').slice(0, 80)}`]
+      : [`🏍️ NUEVO VIAJE PochiDrivers ${rideCityLabel(rideOperatingCity(job))} — ${value}`, `Salida: ${String(job.origem || '-').slice(0, 80)}`, `Destino: ${String(job.destino || '-').slice(0, 80)}`];
+  return [...lines, '', `Quien acepte primero se lo lleva. Abre el app:\n${link}`].join('\n');
 }
 
 // As chamadas vao para o grupo do Telegram de cada cidade (comunidade dos motoboys).
@@ -3652,11 +3631,11 @@ function saveRideDispatch(rideRef, push = {}, telegram = {}) {
   } }, { merge: true }).catch((error) => console.error('ride dispatch save failed', rideRef.id, error?.message));
 }
 
-// Horarios de Sao Paulo. O lembrete sai uma vez por dia em cada janela, mesmo que o servidor acorde atrasado.
+// Horarios de Cancún. El recordatorio sale una vez al día en cada ventana, aunque el servidor despierte tarde.
 const CUSTOMER_REMINDER_SLOTS = [
-  { time: '06:40', body: 'Vai sair hoje? Chame sua MotoJa em poucos segundos.' },
-  { time: '11:30', body: 'Hora do almoco! Precisa ir ou buscar algo? Chame sua MotoJa.' },
-  { time: '16:50', body: 'Precisa de mototaxi em Conchal? A MotoJa esta online.' }
+  { time: '06:40', body: '¿Vas a salir hoy? Llama a tu PochiDrivers en segundos.' },
+  { time: '11:30', body: '¡Hora de comer! ¿Necesitas ir o buscar algo? Llama a tu PochiDrivers.' },
+  { time: '16:50', body: '¿Necesitas un mototaxi en Cozumel? PochiDrivers está en línea.' }
 ];
 const CUSTOMER_REMINDER_WINDOW_MIN = 60;
 
@@ -3699,7 +3678,7 @@ async function notifyCustomersRideReminder(slot) {
   const response = await admin.messaging().sendEachForMulticast({
     tokens,
     notification: {
-      title: 'MotoJa Conchal',
+      title: 'PochiDrivers Cozumel',
       body: reminder.body
     },
     webpush: {
@@ -3732,7 +3711,7 @@ async function notifyCustomersRideReminder(slot) {
 
 function saoPauloDateTimeParts(date = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: 'America/Cancun',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -3797,7 +3776,7 @@ function deliveryOfferPush(deliveryId, delivery, tokens, title, repeticao = 0) {
 async function repeatDeliveryAlert(deliveryId, delivery, count) {
   const city = deliveryOperatingCity(delivery);
   const tokens = await availableDriverTokens((data) => driverWantsDeliveryIn(data, city));
-  if (tokens.length) await callPush.offer(deliveryOfferPush(deliveryId, delivery, tokens, 'Nova entrega Nexus MotoJa', count), { kind: 'deliveries', id: deliveryId, job: delivery });
+  if (tokens.length) await callPush.offer(deliveryOfferPush(deliveryId, delivery, tokens, 'Nueva entrega PochiDrivers', count), { kind: 'deliveries', id: deliveryId, job: delivery });
 }
 
 async function notifyDriversAboutDelivery(deliveryId, delivery) {
@@ -3820,7 +3799,7 @@ async function notifyDriversAboutDelivery(deliveryId, delivery) {
     ? callPush.offer(deliveryOfferPush(deliveryId, delivery, list, title), { kind: 'deliveries', id: deliveryId, job: delivery, ring: true })
     : Promise.resolve({ successCount: 0, failureCount: 0 }));
   const responses = await Promise.all([
-    send(tokens, 'Nova entrega Nexus MotoJa')
+    send(tokens, 'Nueva entrega PochiDrivers')
   ]);
   if (tokens.length) offerAlerts.start('deliveries', deliveryId);
 
@@ -3830,7 +3809,7 @@ async function notifyDriversAboutDelivery(deliveryId, delivery) {
   };
 }
 
-// Link de acompanhamento que vai no WhatsApp do cliente: abre no site da MotoJa
+// Link de seguimiento que va en el WhatsApp del cliente: abre en el sitio de PochiDrivers
 // (nao no endereco do servidor) e leva uma chave da corrida, porque quem abre pelo
 // WhatsApp nao esta no mesmo aparelho/conta que pediu.
 function rideLinkToken(rideId) {
@@ -3844,22 +3823,22 @@ function rideTrackingUrl(rideId) {
 
 function clientWhatsappNumber(ride = {}) {
   const phone = onlyDigits(ride.telefoneCliente);
-  return phone.length === 10 || phone.length === 11 ? `55${phone}` : '';
+  return phone.length === 10 ? `52${phone}` : '';
 }
 
-// Enviado pelo WhatsApp da MotoJa no aceite: o cliente recebe o motoboy e o link
+// Enviado por el WhatsApp de PochiDrivers al aceptar: el cliente recibe al conductor y el enlace
 // de pagamento mesmo que o motoboy nao aperte "Avisar cliente".
 function rideAcceptedClientMessage(rideId, ride = {}) {
-  const valor = money(ride.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const valor = money(ride.valor).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
   const driverUrl = rideTrackingUrl(rideId);
   const standalone = isStandaloneDelivery(ride);
   const rota = standalone
-    ? `Buscar em: ${ride.origem || '-'}\nEntregar em: ${ride.destino || '-'}\nQuem recebe: ${ride.nomeRecebedor || '-'}`
-    : `Origem: ${ride.origem || '-'}\nDestino: ${ride.destino || '-'}`;
+    ? `Recoger en: ${ride.origem || '-'}\nEntregar em: ${ride.destino || '-'}\nQuem recebe: ${ride.nomeRecebedor || '-'}`
+    : `Origen: ${ride.origem || '-'}\nDestino: ${ride.destino || '-'}`;
   const codigo = standalone && ride.codigoEntrega
-    ? `\n\nCodigo de entrega: ${ride.codigoEntrega}. Passe o codigo para quem recebe; o motoboy so finaliza com ele.`
+    ? `\n\nCódigo de entrega: ${ride.codigoEntrega}. Pasa el código a quien recibe; el conductor solo finaliza con él.`
     : '';
-  return `Ola, ${ride.nome || 'cliente'}! O motoboy ${ride.motoboy || 'MotoJa Conchal'} aceitou ${standalone ? 'a sua entrega' : 'a sua corrida'} pela Nexus MotoJa e esta indo ate voce.\n\nValor: ${valor}\n${rota}${driverUrl ? `\n\nAcompanhe o motoboy:\n${driverUrl}` : ''}${codigo}\n\n${ridePaymentInstructions(ride)}`;
+  return `Hola, ${ride.nome || 'cliente'}! El conductor ${ride.motoboy || 'PochiDrivers Cozumel'} aceptó ${standalone ? 'tu entrega' : 'tu viaje'} con PochiDrivers y va en camino.\n\nValor: ${valor}\n${rota}${driverUrl ? `\n\nSigue al conductor:\n${driverUrl}` : ''}${codigo}\n\n${ridePaymentInstructions(ride)}`;
 }
 
 async function notifyClientRideAccepted(rideRef, ride = {}) {
@@ -3888,14 +3867,14 @@ async function notifyClientRideAccepted(rideRef, ride = {}) {
 // Entrega avulsa do mototaxi: quem recebe ganha o codigo de entrega assim que o motoboy aceita.
 async function notifyStandaloneRecipientCode(ride = {}) {
   if (!isStandaloneDelivery(ride) || !ride.telefoneRecebedor || !ride.codigoEntrega) return { sent: false, skipped: true };
-  const message = `Ola, ${ride.nomeRecebedor || 'tudo bem'}! ${ride.nome || 'Alguem'} enviou uma entrega para voce pela Nexus MotoJa: ${ride.itemEntrega || 'encomenda'}.\n\nO motoboy ${ride.motoboy || 'MotoJa'} ja esta a caminho.\n\nSeu codigo de entrega e ${ride.codigoEntrega}. Passe o codigo para o motoboy somente quando receber a encomenda.`;
-  return sendEvolutionText(`55${onlyDigits(ride.telefoneRecebedor)}`, message);
+  const message = `Hola, ${ride.nomeRecebedor || '¿qué tal?'}! ${ride.nome || 'Alguien'} te envió una entrega con PochiDrivers: ${ride.itemEntrega || 'encomenda'}.\n\nEl conductor ${ride.motoboy || 'PochiDrivers'} ya está en camino.\n\nTu código de entrega es ${ride.codigoEntrega}. Pasa el código al conductor solo cuando recibas la entrega.`;
+  return sendEvolutionText(`52${onlyDigits(ride.telefoneRecebedor)}`, message);
 }
 
 async function notifyClientRideReopened(ride = {}) {
   const number = clientWhatsappNumber(ride);
   if (!number) return { sent: false, reason: 'telefone_cliente_invalido' };
-  const text = `Ola, ${ride.nome || 'cliente'}. O motoboy ${ride.motoboy || 'MotoJa'} nao confirmou a saida pelo app, entao estamos procurando outro motoboy para voce.\n\nSe ele ja estiver com voce, pague pelo link que enviamos antes, para a corrida ficar registrada.`;
+  const text = `Hola, ${ride.nome || 'cliente'}. El conductor ${ride.motoboy || 'PochiDrivers'} no confirmó la salida en el app, así que estamos buscando otro conductor para ti.\n\nSi ya está contigo, paga por el enlace que te enviamos antes, para que el viaje quede registrado.`;
   return sendEvolutionText(number, text);
 }
 
@@ -4160,7 +4139,7 @@ app.get('/health', (_req, res) => {
   runCustomerReminderTick().catch((error) => console.error('customer reminder health tick failed', error));
   res.json({
     ok: true,
-    service: 'motoja-conchal-backend',
+    service: 'pochidrivers-backend',
     release: 'telegram-grupo-v1',
     manualDeliveryDateMigration: manualDeliveryDateMigrationStatus
   });
@@ -4169,7 +4148,7 @@ app.get('/health', (_req, res) => {
 app.get('/', (_req, res) => {
   res.json({
     ok: true,
-    service: 'motoja-conchal-backend',
+    service: 'pochidrivers-backend',
     site: process.env.APP_BASE_URL || null
   });
 });
@@ -4276,8 +4255,8 @@ app.post('/api/admin/places', assertOwner, async (req, res, next) => {
       const found = gazetteerFor(cidade)?.search(endereco).features?.[0]?.properties;
       if (found) { lat = found.lat; lon = found.lon; bairro = bairro || found.suburb || ''; enderecoAchado = found.address_line1 || endereco; }
     }
-    if (!validCoordinate({ lat, lon }) || coordinateDistanceKm({ lat, lon }, RIDE_CITY_CENTERS[cidade]) > 25) {
-      return res.status(400).json({ error: 'endereco_nao_achado', message: 'Não achei esse endereço na cidade. Confira rua e número, ou cole a coordenada do Google Maps (ex.: -22.3375, -47.1704).' });
+    if (!validCoordinate({ lat, lon }) || coordinateDistanceKm({ lat, lon }, RIDE_CITY_CENTERS[cidade] || RIDE_CITY_CENTERS.cozumel) > 25) {
+      return res.status(400).json({ error: 'endereco_nao_achado', message: 'No encontré esa dirección en la ciudad. Revisa calle y número, o pega la coordenada de Google Maps (ej.: 20.51, -86.95).' });
     }
     const ref = db.collection('lugaresConhecidos').doc();
     const lugar = { nomes, cidade, endereco: enderecoAchado, bairro, lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)), criadoEmMs: Date.now() };
@@ -4557,11 +4536,11 @@ app.post('/api/maps/distances', mapLimiter, async (req, res, next) => {
 
 
 function driverStatusHtml(title, item = {}) {
-  const name = cleanText(item.motoboy || 'Motoboy Nexus MotoJa', 80);
+  const name = cleanText(item.motoboy || 'Conductor PochiDrivers', 80);
   const phone = onlyDigits(item.motoboyTelefone);
   const photo = validDriverPhoto(item.motoboyFoto) || '';
   const service = cleanText(title, 60);
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${service}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090911;color:#fff;font-family:system-ui,sans-serif}.card{width:min(92vw,390px);padding:24px;border-radius:22px;background:linear-gradient(180deg,#241614,#11121c);border:1px solid rgba(255,154,0,.28);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:4px solid #ff9a00;background:#1b1b27}.empty{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;margin:0 auto;background:#1b1b27;border:4px solid #ff9a00;color:#ff9a00;font-size:40px;font-weight:900}small{color:#ff9a00;font-weight:900;letter-spacing:1px;text-transform:uppercase}h1{font-size:24px;margin:12px 0 6px}.muted{color:#c8c8d6}.ok{color:#bfffd2;font-weight:800}</style></head><body><main class="card"><small>Nexus MotoJa</small><h1>${service}</h1>${photo ? `<img src="${photo}" alt="Foto do motoboy">` : '<div class="empty">MJ</div>'}<h2>${name}</h2><p class="muted">Este e o motoboy que aceitou o atendimento pelo app.</p>${phone ? `<p class="ok">WhatsApp: ${phone}</p>` : ''}</main></body></html>`;
+  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${service}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090911;color:#fff;font-family:system-ui,sans-serif}.card{width:min(92vw,390px);padding:24px;border-radius:22px;background:linear-gradient(180deg,#241614,#11121c);border:1px solid rgba(255,154,0,.28);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:4px solid #ff9a00;background:#1b1b27}.empty{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;margin:0 auto;background:#1b1b27;border:4px solid #ff9a00;color:#ff9a00;font-size:40px;font-weight:900}small{color:#ff9a00;font-weight:900;letter-spacing:1px;text-transform:uppercase}h1{font-size:24px;margin:12px 0 6px}.muted{color:#c8c8d6}.ok{color:#bfffd2;font-weight:800}</style></head><body><main class="card"><small>PochiDrivers</small><h1>${service}</h1>${photo ? `<img src="${photo}" alt="Foto del conductor">` : '<div class="empty">PD</div>'}<h2>${name}</h2><p class="muted">Este es el conductor que aceptó el servicio en el app.</p>${phone ? `<p class="ok">WhatsApp: ${phone}</p>` : ''}</main></body></html>`;
 }
 
 app.get('/corrida/:rideId', async (req, res, next) => {
@@ -4814,7 +4793,7 @@ app.post('/api/support/operations/:kind/:jobId/finish', assertSupport, async (re
   try {
     const kind = ['entrega', 'corrida'].includes(req.params.kind) ? req.params.kind : '';
     const jobId = cleanText(req.params.jobId, 120);
-    const reason = cleanText(req.body.reason || 'Finalizada pelo suporte MotoJa', 250);
+    const reason = cleanText(req.body.reason || 'Finalizada por soporte PochiDrivers', 250);
     const requestedValue = money(req.body.valor);
     if (!kind || !jobId) return res.status(400).json({ error: 'chamado_invalido' });
 
@@ -4973,7 +4952,7 @@ app.post('/api/support/operations/:kind/:jobId/cancel', assertSupport, async (re
   try {
     const kind = ['entrega', 'corrida'].includes(req.params.kind) ? req.params.kind : '';
     const jobId = cleanText(req.params.jobId, 120);
-    const reason = cleanText(req.body.reason || 'Cancelada pelo suporte MotoJa', 250);
+    const reason = cleanText(req.body.reason || 'Cancelada por soporte PochiDrivers', 250);
     if (!kind || !jobId) return res.status(400).json({ error: 'chamado_invalido' });
 
     const collection = kind === 'entrega' ? 'entregas' : 'corridas';
@@ -5007,7 +4986,7 @@ app.post('/api/support/operations/:kind/:jobId/reassign-to-queue', assertSupport
   try {
     const kind = ['entrega', 'corrida'].includes(req.params.kind) ? req.params.kind : '';
     const jobId = cleanText(req.params.jobId, 120);
-    const reason = cleanText(req.body.reason || 'Devolvida para a fila pelo suporte MotoJa', 250);
+    const reason = cleanText(req.body.reason || 'Devuelta a la fila por soporte PochiDrivers', 250);
     if (!kind || !jobId) return res.status(400).json({ error: 'chamado_invalido' });
 
     if (kind === 'corrida') {
@@ -5214,13 +5193,13 @@ app.post('/api/analytics/event', async (req, res, next) => {
   }
 });
 
-// Contas de cliente do mototaxi: cada CPF cadastrado tem um documento em customerCpf.
+// Cuentas de cliente del mototaxi: un documento por telefono en clientes.
 // Usa contagem agregada do Firestore (1 leitura a cada 1000 documentos).
 async function customerSignupCounts(now = Date.now()) {
-  const todayStart = Date.parse(`${dateKeySaoPaulo(new Date(now))}T00:00:00-03:00`);
+  const todayStart = Date.parse(`${dateKeySaoPaulo(new Date(now))}T00:00:00-05:00`);
   const since = (ms) => db.collection('clientes').where('cadastradaEm', '>=', admin.firestore.Timestamp.fromMillis(ms)).count().get();
   const [total, hoje, semana, mes] = await Promise.all([
-    db.collection('customerCpf').count().get(),
+    db.collection('clientes').count().get(),
     since(todayStart),
     since(todayStart - 6 * 86400000),
     since(todayStart - 29 * 86400000)
@@ -5590,7 +5569,7 @@ function driverBlockedResponse(driver = {}) {
   const pendente = !!driver.aguardandoAprovacaoEm && /aguardando aprovacao/i.test(String(driver.motivoBloqueio || ''));
   return pendente
     ? { error: 'motoboy_aguardando_aprovacao', message: 'Seu cadastro ainda está com o dono para conferir os documentos. Assim que ele liberar, o app entra sozinho.' }
-    : { error: 'motoboy_bloqueado', message: 'Seu cadastro está bloqueado pelo dono. Fale com o suporte MotoJá.' };
+    : { error: 'motoboy_bloqueado', message: 'Tu registro está bloqueado por el dueño. Habla con soporte PochiDrivers.' };
 }
 
 app.post('/api/drivers/otp/request', driverOtpLimiter, async (req, res, next) => {
@@ -5792,7 +5771,7 @@ app.post('/api/drivers/register', authLimiter, async (req, res, next) => {
       if (driver.status === 'bloqueado') {
         return res.status(403).json({
           error: 'motoboy_bloqueado',
-          message: 'Seu cadastro esta bloqueado pelo dono. Fale com o suporte MotoJa.'
+          message: 'Tu registro está bloqueado por el dueño. Habla con soporte PochiDrivers.'
         });
       }
       const savedCnh = onlyDigits(driver.cnh);
@@ -5935,9 +5914,8 @@ app.post('/api/drivers/:cpf/location-city', async (req, res, next) => {
     if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon) || Math.abs(point.lat) > 90 || Math.abs(point.lon) > 180 || (!point.lat && !point.lon)) {
       return res.status(400).json({ error: 'localizacao_invalida', message: 'Nao recebi a sua localizacao. Libere o GPS e tente de novo.' });
     }
-    // O motoboy precisa estar DENTRO de uma cidade atendida (nao so perto dela): de
-    // Limeira, por exemplo, Araras e a mais proxima, mas ele nao atende de la.
-    const city = coordinateDistanceKm(point, ESTIVA_GERBI_CENTER) <= 8 ? 'conchal' : servedCityWithin(point, DRIVER_CITY_KM);
+    // El motoboy necesita estar DENTRO de la ciudad atendida (no solo cerca de ella).
+    const city = servedCityWithin(point, DRIVER_CITY_KM);
     // Economia do banco: o app confere a cidade a cada 5 min. So grava quando a cidade MUDA, e
     // so apaga o guardado DESTE motoboy (antes apagava o de todos, e cada motoboy relia o cadastro
     // no banco: ~80 leituras por minuto com 20 motoboys Disponiveis).
@@ -5953,7 +5931,7 @@ app.post('/api/drivers/:cpf/location-city', async (req, res, next) => {
         clearDriverProofCache(driverCpf);
       }
       driverAvailability.cities(driverCpf, nenhuma);
-      return res.status(422).json({ error: 'fora_da_area', message: `Você está fora da área atendida (${SERVED_CITIES_TEXT}). As chamadas voltam quando você estiver em uma dessas cidades.` });
+      return res.status(422).json({ error: 'fora_da_area', message: `Estás fuera de la zona atendida (${SERVED_CITIES_TEXT}). Las llamadas vuelven cuando estés en Cozumel.` });
     }
     const cidadesAtivas = onlyServedCity(city);
     if (!mesmaCidade(city, cidadesAtivas)) {
@@ -5973,7 +5951,7 @@ app.post('/api/drivers/:cpf/location-city', async (req, res, next) => {
 });
 
 // ---------- SOS do motoboy (botao de emergencia do Perfil) ----------
-// Manda no grupo de WhatsApp dos motoboys da cidade dele (Conchal, Aguai, Eng. Coelho ou Araras): nome,
+// Manda no grupo de WhatsApp dos motoboys da cidade dele (Cozumel): nome,
 // WhatsApp dele, moto, localizacao no mapa e o servico em andamento (nunca o telefone do cliente).
 // Sem grupo da cidade (ou se o envio falhar), avisa o WhatsApp do dono.
 const driverSosSent = new Map();
@@ -5981,32 +5959,31 @@ const SOS_INTERVALO_MS = 60 * 1000;
 const SOS_OK_ATE_MS = 6 * 60 * 60 * 1000;
 function sosPhoneLabel(value) {
   const d = onlyDigits(value);
-  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  if (d.length === 10) return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
   return d;
 }
 function sosCity(point, driver = {}) {
-  const pelaPosicao = point ? (coordinateDistanceKm(point, ESTIVA_GERBI_CENTER) <= 8 ? 'conchal' : servedCityWithin(point, DRIVER_CITY_KM)) : '';
+  const pelaPosicao = point ? servedCityWithin(point, DRIVER_CITY_KM) : '';
   if (pelaPosicao) return pelaPosicao;
   if (DRIVER_GROUP_CITIES.includes(driver.cidadeGps)) return driver.cidadeGps;
-  return DRIVER_GROUP_CITIES.find((city) => driver.cidadesAtivas?.[city] === true) || 'conchal';
+  return DRIVER_GROUP_CITIES.find((city) => driver.cidadesAtivas?.[city] === true) || 'cozumel';
 }
 function sosMessage({ acao, driver = {}, point, accuracy, job, sosEmMs, now = Date.now() }) {
-  const hora = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+  const hora = (ms) => new Date(ms).toLocaleTimeString('es-MX', { timeZone: 'America/Cancun', hour: '2-digit', minute: '2-digit' });
   const nome = cleanText(driver.nome, 80) || 'Motoboy';
-  if (acao === 'ok') return `✅ ${nome} avisou pelo app que está tudo bem (SOS das ${hora(sosEmMs || now)}).`;
+  if (acao === 'ok') return `✅ ${nome} avisó en el app que está todo bien (SOS de las ${hora(sosEmMs || now)}).`;
   const moto = [cleanText(driver.motoModelo, 60), driver.motoPlaca ? `placa ${cleanText(driver.motoPlaca, 12)}` : ''].filter(Boolean).join(' · ');
   const linhas = [
-    '🆘 *SOS — MOTOBOY PRECISA DE AJUDA*',
+    '🆘 *SOS — EL CONDUCTOR NECESITA AYUDA*',
     `👤 ${nome}${driver.telefone ? ` · WhatsApp ${sosPhoneLabel(driver.telefone)}` : ''}`,
     moto ? `🏍️ ${moto}` : '',
     point
-      ? `📍 Onde ele está: https://maps.google.com/?q=${point.lat.toFixed(6)},${point.lon.toFixed(6)}${accuracy ? ` (precisão ~${Math.round(accuracy)} m)` : ''}`
-      : '📍 Sem GPS no celular dele agora: ligue para ele.',
+      ? `📍 Dónde está: https://maps.google.com/?q=${point.lat.toFixed(6)},${point.lon.toFixed(6)}${accuracy ? ` (precisión ~${Math.round(accuracy)} m)` : ''}`
+      : '📍 Sin GPS en su celular ahora: llámalo.',
     job ? `🧭 ${job}` : '',
     `🕒 ${hora(now)}`,
     '',
-    'Quem estiver perto, ligue para ele e vá até lá. Perigo: 190 (Polícia) · 192 (SAMU).'
+    'Quien esté cerca, llámalo y ve hasta ahí. Emergencia: 911.'
   ];
   return linhas.filter((linha, index) => linha || index === linhas.length - 2).join('\n');
 }
@@ -6017,9 +5994,9 @@ async function driverActiveJobText(cpf) {
     activeJobsSnapshot('entregas', mine, () => db.collection('entregas').where('motoboyCpf', '==', cpf).where('status', 'in', ['aceita', 'retirada']).limit(1).get())
   ]);
   const ride = rides.docs[0]?.data();
-  if (ride) return `Em ${isStandaloneDelivery(ride) ? 'entrega avulsa' : 'corrida'}: ${cleanText(ride.origem, 80)} → ${cleanText(ride.destino, 80)}`;
+  if (ride) return `En ${isStandaloneDelivery(ride) ? 'entrega' : 'viaje'}: ${cleanText(ride.origem, 80)} → ${cleanText(ride.destino, 80)}`;
   const delivery = deliveries.docs[0]?.data();
-  if (delivery) return `Em entrega: ${cleanText(delivery.empresa, 60)} (${cleanText(delivery.retirada, 70)}) → ${cleanText(delivery.entrega, 70)}`;
+  if (delivery) return `En entrega: ${cleanText(delivery.empresa, 60)} (${cleanText(delivery.retirada, 70)}) → ${cleanText(delivery.entrega, 70)}`;
   return '';
 }
 app.post('/api/drivers/:cpf/sos', async (req, res, next) => {
@@ -6030,10 +6007,10 @@ app.post('/api/drivers/:cpf/sos', async (req, res, next) => {
     const acao = req.body.acao === 'ok' ? 'ok' : 'sos';
     const anterior = driverSosSent.get(cpf);
     if (acao === 'sos' && anterior && Date.now() - anterior.emMs < SOS_INTERVALO_MS) {
-      return res.status(429).json({ error: 'sos_recente', message: 'Seu pedido de ajuda já foi enviado agora há pouco. Se estiver em perigo, ligue 190.' });
+      return res.status(429).json({ error: 'sos_recente', message: 'Tu pedido de ayuda ya se envió hace un momento. Si estás en peligro, llama al 911.' });
     }
     if (acao === 'ok' && (!anterior || Date.now() - anterior.emMs > SOS_OK_ATE_MS)) {
-      return res.status(409).json({ error: 'sem_sos', message: 'Não há pedido de ajuda aberto.' });
+      return res.status(409).json({ error: 'sem_sos', message: 'No hay pedido de ayuda abierto.' });
     }
     const lat = Number(req.body.lat), lon = Number(req.body.lon);
     const point = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon) ? { lat, lon } : null;
@@ -6056,11 +6033,11 @@ app.post('/api/drivers/:cpf/sos', async (req, res, next) => {
       ...(point ? { lat, lon, precisao: accuracy } : {}), servico: job || '', criadoEmMs: Date.now()
     }).catch(() => {});
     if (!enviado) {
-      return res.status(502).json({ error: 'sos_nao_enviado', cidade: city, message: 'Não consegui avisar o grupo agora. Ligue 190 (Polícia) ou 192 (SAMU).' });
+      return res.status(502).json({ error: 'sos_nao_enviado', cidade: city, message: 'No pude avisar al grupo ahora. Llama al 911.' });
     }
     return res.json({ ok: true, cidade: city, cidadeLabel: rideCityLabel(city), destino,
-      message: acao === 'ok' ? 'Avisamos que está tudo bem.' : destino === 'grupo'
-        ? `Pedido de ajuda enviado no grupo de ${rideCityLabel(city)}.` : 'Pedido de ajuda enviado para a central da MotoJá.' });
+      message: acao === 'ok' ? 'Avisamos que está todo bien.' : destino === 'grupo'
+        ? `Pedido de ayuda enviado en el grupo de ${rideCityLabel(city)}.` : 'Pedido de ayuda enviado a la central de PochiDrivers.' });
   } catch (error) {
     return next(error);
   }
@@ -6226,7 +6203,7 @@ app.post('/api/drivers/:cpf/earnings/history', async (req, res, next) => {
     const desdeDias = [1, 7, 30].includes(Number(req.body.dias)) ? Number(req.body.dias) : 0;
     if (desdeDias) {
       const desdeDia = dateKeySaoPaulo(new Date(Date.now() - (desdeDias - 1) * 86400000));
-      const desdeMs = new Date(`${desdeDia}T00:00:00-03:00`).getTime();
+      const desdeMs = new Date(`${desdeDia}T00:00:00-05:00`).getTime();
       const chave = `${driverCpf}:extrato:${desdeDia}`;
       const guardado = driverSummaryCache.get(chave);
       let docs = guardado && Date.now() - guardado.at < DRIVER_SUMMARY_CACHE_MS ? guardado.docs : null;
@@ -6435,7 +6412,7 @@ app.post('/api/drivers/:cpf/notification-test', authLimiter, async (req, res, ne
     if (tokens.length) {
       const response = await admin.messaging().sendEachForMulticast({
         tokens,
-        notification: { title: 'Teste MotoJá', body: 'Se você viu isto com o celular bloqueado, os avisos estão chegando.' },
+        notification: { title: 'Prueba PochiDrivers', body: 'Si viste esto con el celular bloqueado, los avisos están llegando.' },
         webpush: { headers: { Urgency: 'high', TTL: '120' }, fcmOptions: { link: appUrl('/motoboy.html') } },
         android: androidCallConfig('teste_aviso'),
         apns: iosAlert('teste_aviso'),
@@ -6444,7 +6421,7 @@ app.post('/api/drivers/:cpf/notification-test', authLimiter, async (req, res, ne
       push = { sent: response.successCount, failed: response.failureCount, devices: tokens.length };
     }
     const telegram = driver.telegramChatId
-      ? await driverTelegram.sendTo(driver.telegramChatId, '🔔 Teste MotoJá: se você ouviu este aviso, as chamadas vão chegar aqui no Telegram.')
+      ? await driverTelegram.sendTo(driver.telegramChatId, '🔔 Prueba PochiDrivers: si escuchaste este aviso, las llamadas van a llegar aquí en Telegram.')
       : { sent: false, reason: 'sem_telegram' };
     if (telegram.blocked) await db.collection('motoboys').doc(driverCpf).set({ telegramChatId: '' }, { merge: true });
     return res.json({ ok: true, push, telegram: { linked: !!driver.telegramChatId && !telegram.blocked, sent: telegram.sent === true } });
@@ -6639,105 +6616,23 @@ app.post('/api/customers/device-status', authLimiter, async (req, res, next) => 
   }
 });
 
-app.post('/api/customers/otp/request', customerOtpLimiter, async (req, res, next) => {
-  try {
-    const telefoneCliente = onlyDigits(req.body.telefoneCliente).slice(0, 11);
-    const deviceId = validDeviceId(req.body.deviceId);
-    if (telefoneCliente.length < 10 || telefoneCliente.length > 11 || !deviceId) {
-      return res.status(400).json({ error: 'whatsapp_invalido', message: 'Digite um WhatsApp com DDD.' });
-    }
-    const code = String(crypto.randomInt(100000, 1000000));
-    const otpRef = db.collection('customerOtp').doc(hashSecret(`${telefoneCliente}:${deviceId}`));
-    const delivery = await sendEvolutionText(`55${telefoneCliente}`, `Nexus MotoJá: seu código de confirmação é ${code}. Ele vence em 10 minutos. Não compartilhe este código.`);
-    if (!delivery.sent) {
-      return res.status(503).json({ error: 'whatsapp_otp_indisponivel', message: 'A confirmacao por WhatsApp ainda nao esta disponivel. Fale com o suporte.' });
-    }
-    await otpRef.set({
-      telefoneCliente,
-      deviceHash: hashSecret(deviceId),
-      codeHash: hashSecret(code),
-      expiresAtMs: Date.now() + CUSTOMER_OTP_MS,
-      attempts: 0,
-      verified: false,
-      criadaEm: admin.firestore.FieldValue.serverTimestamp()
-    });
-    return res.json({ ok: true, message: 'Codigo enviado pelo WhatsApp.' });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/customers/otp/verify', authLimiter, async (req, res, next) => {
-  try {
-    const telefoneCliente = onlyDigits(req.body.telefoneCliente).slice(0, 11);
-    const deviceId = validDeviceId(req.body.deviceId);
-    const code = onlyDigits(req.body.code).slice(0, 6);
-    if (!deviceId || telefoneCliente.length < 10 || code.length !== 6) {
-      return res.status(400).json({ error: 'codigo_invalido', message: 'Digite o codigo de 6 numeros.' });
-    }
-    const otpRef = db.collection('customerOtp').doc(hashSecret(`${telefoneCliente}:${deviceId}`));
-    let verificationToken = '';
-    let verificationError = null;
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(otpRef);
-      const data = snap.data() || {};
-      if (!snap.exists || data.expiresAtMs < Date.now() || Number(data.attempts || 0) >= 5) {
-        verificationError = { code: 'codigo_expirado', message: 'Código expirado. Solicite um novo.' };
-        return;
-      }
-      if (!safeEqual(hashSecret(code), data.codeHash || '')) {
-        tx.set(otpRef, { attempts: admin.firestore.FieldValue.increment(1) }, { merge: true });
-        verificationError = { code: 'codigo_incorreto', message: 'Código incorreto. Confira e tente novamente.' };
-        return;
-      }
-      verificationToken = crypto.randomBytes(32).toString('hex');
-      tx.set(otpRef, {
-        verified: true,
-        verificationTokenHash: hashSecret(verificationToken),
-        verificationExpiresAtMs: Date.now() + CUSTOMER_VERIFICATION_MS,
-        verificadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-    });
-    if (verificationError) {
-      return res.status(400).json({ error: verificationError.code, message: verificationError.message });
-    }
-    return res.json({ ok: true, verificationToken });
-  } catch (error) {
-    return next(error);
-  }
-});
-
 app.post('/api/customers/register', authLimiter, async (req, res, next) => {
   try {
     const nome = cleanText(req.body.nome, 80);
-    const telefoneCliente = onlyDigits(req.body.telefoneCliente).slice(0, 11);
-    const cpf = onlyDigits(req.body.cpf);
-    const birth = validBirthDate(req.body.dataNascimento);
+    const telefoneCliente = normalizeMxPhone(req.body.telefoneCliente);
     const origem = cleanText(req.body.origem, 300);
-    const fotoCliente = validDriverPhoto(req.body.fotoCliente);
     const password = String(req.body.password || '');
     const deviceId = validDeviceId(req.body.deviceId);
-    const verificationToken = String(req.body.verificationToken || '').trim();
-    if (!nome || telefoneCliente.length < 10 || !validCpf(cpf) || !birth || !fotoCliente || password.length < 6 || !deviceId) {
-      return res.status(400).json({ error: 'dados_cliente_invalidos', message: 'Preencha nome, CPF valido, nascimento, foto e senha com pelo menos 6 caracteres.' });
+    if (!nome || telefoneCliente.length !== 10 || password.length < 6 || !deviceId) {
+      return res.status(400).json({ error: 'dados_cliente_invalidos', message: 'Escribe tu nombre, un teléfono de 10 dígitos y una contraseña de al menos 6 caracteres.' });
     }
-    const otpRef = db.collection('customerOtp').doc(hashSecret(`${telefoneCliente}:${deviceId}`));
-    const cpfHash = hashSecret(cpf);
     const customerRef = db.collection('clientes').doc(telefoneCliente);
-    const cpfRef = db.collection('customerCpf').doc(cpfHash);
     const auth = passwordHash(password);
     const customerData = {
       nome,
       telefoneCliente,
       origem,
-      fotoCliente,
-      cpfHash,
-      cpfEncrypted: encryptSecret(cpf),
-      cpfFinal: cpf.slice(-4),
-      dataNascimento: birth.text,
-      idadeCadastro: birth.age,
       clienteDeviceId: deviceId,
-      whatsappVerificadoEm: admin.firestore.FieldValue.serverTimestamp(),
       passwordSalt: auth.salt,
       passwordHash: auth.hash,
       cadastradaEm: admin.firestore.FieldValue.serverTimestamp(),
@@ -6745,28 +6640,12 @@ app.post('/api/customers/register', authLimiter, async (req, res, next) => {
     };
     let registrationError = null;
     await db.runTransaction(async (tx) => {
-      const [freshOtpSnap, cpfSnap, customerSnap] = await Promise.all([
-        tx.get(otpRef),
-        tx.get(cpfRef),
-        tx.get(customerRef)
-      ]);
-      const freshOtp = freshOtpSnap.data() || {};
-      if (!freshOtpSnap.exists || !freshOtp.verified || freshOtp.verificationExpiresAtMs < Date.now() || !safeEqual(hashSecret(verificationToken), freshOtp.verificationTokenHash || '')) {
-        registrationError = { status: 401, code: 'whatsapp_nao_verificado', message: 'Confirme novamente o código enviado pelo WhatsApp.' };
-        return;
-      }
-      const cpfOwnerId = String(cpfSnap.data()?.customerId || '');
-      if (cpfSnap.exists && cpfOwnerId !== telefoneCliente) {
-        registrationError = { status: 409, code: 'cpf_ja_cadastrado', message: 'Este CPF já possui cadastro. Use a tela de login.' };
+      const customerSnap = await tx.get(customerRef);
+      if (customerSnap.exists) {
+        registrationError = { status: 409, code: 'telefone_ja_cadastrado', message: 'Este teléfono ya tiene cuenta. Usa la pantalla de inicio de sesión.' };
         return;
       }
       tx.set(customerRef, customerData, { merge: true });
-      tx.set(cpfRef, {
-        customerId: telefoneCliente,
-        cpfFinal: cpf.slice(-4),
-        atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-      tx.delete(otpRef);
     });
     if (registrationError) {
       return res.status(registrationError.status).json({ error: registrationError.code, message: registrationError.message });
@@ -6780,52 +6659,55 @@ app.post('/api/customers/register', authLimiter, async (req, res, next) => {
 
 app.post('/api/customers/login', authLimiter, async (req, res, next) => {
   try {
-    const cpf = onlyDigits(req.body.cpf);
+    const telefoneCliente = normalizeMxPhone(req.body.telefoneCliente);
     const password = String(req.body.password || '');
     const deviceId = validDeviceId(req.body.deviceId);
-    if (!validCpf(cpf) || password.length < 6 || !deviceId) {
-      return res.status(400).json({ error: 'dados_cliente_invalidos', message: 'Digite CPF e senha.' });
+    if (telefoneCliente.length !== 10 || password.length < 6 || !deviceId) {
+      return res.status(400).json({ error: 'dados_cliente_invalidos', message: 'Escribe tu teléfono y tu contraseña.' });
     }
-    const snap = await db.collection('clientes').where('cpfHash', '==', hashSecret(cpf)).limit(1).get();
-    if (snap.empty || !verifyPassword(password, snap.docs[0].data()) || !customerProfileComplete(snap.docs[0].data())) {
+    const customerRef = db.collection('clientes').doc(telefoneCliente);
+    const snap = await customerRef.get();
+    const customer = snap.exists ? snap.data() || {} : null;
+    if (!customer || !verifyPassword(password, customer) || !customerProfileComplete(customer)) {
       passwordHash(password || crypto.randomBytes(12).toString('hex'));
-      return res.status(401).json({ error: 'credenciais_cliente_invalidas', message: 'CPF ou senha incorretos.' });
+      return res.status(401).json({ error: 'credenciais_cliente_invalidas', message: 'Teléfono o contraseña incorrectos.' });
     }
-    await snap.docs[0].ref.set({ clienteDeviceId: deviceId, atualizadaEm: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
-    const token = await issueCustomerSession(snap.docs[0].ref);
-    return res.json({ ok: true, token, customer: publicCustomer(snap.docs[0].data(), snap.docs[0].id) });
+    await customerRef.set({ clienteDeviceId: deviceId, atualizadaEm: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    const token = await issueCustomerSession(customerRef);
+    return res.json({ ok: true, token, customer: publicCustomer(customer, snap.id) });
   } catch (error) {
     return next(error);
   }
 });
 
-// Esqueci minha senha: o codigo vai somente para o WhatsApp ja cadastrado na conta
-// (nunca para um numero digitado agora). A senha antiga nao e exibida em lugar nenhum.
-function customerPasswordResetRef(cpf, deviceId) {
-  return db.collection('customerPasswordReset').doc(hashSecret(`${cpf}:${deviceId}`));
+// Olvide mi contrasena: el codigo va solo al WhatsApp ya registrado en la cuenta
+// (nunca a un numero digitado ahora). La contrasena anterior no se muestra en ningun lado.
+// NOTA: el canal de envio sigue siendo WhatsApp (Evolution); el SMS se decide despues.
+function customerPasswordResetRef(telefoneCliente, deviceId) {
+  return db.collection('customerPasswordReset').doc(hashSecret(`${telefoneCliente}:${deviceId}`));
 }
 
 app.post('/api/customers/password-reset/request', customerOtpLimiter, async (req, res, next) => {
   try {
-    const cpf = onlyDigits(req.body.cpf);
+    const telefoneCliente = normalizeMxPhone(req.body.telefoneCliente);
     const deviceId = validDeviceId(req.body.deviceId);
-    if (!validCpf(cpf) || !deviceId) {
-      return res.status(400).json({ error: 'cpf_invalido', message: 'Digite o CPF da sua conta.' });
+    if (telefoneCliente.length !== 10 || !deviceId) {
+      return res.status(400).json({ error: 'telefone_invalido', message: 'Escribe el teléfono de tu cuenta.' });
     }
-    const generic = { ok: true, message: 'Se o CPF tiver cadastro, enviamos um código para o WhatsApp da conta. Ele vence em 10 minutos.' };
-    const snap = await db.collection('clientes').where('cpfHash', '==', hashSecret(cpf)).limit(1).get();
-    const customer = snap.empty ? null : snap.docs[0].data() || {};
-    const phone = customer ? onlyDigits(customer.telefoneCliente || snap.docs[0].id) : '';
-    if (!customer || !customerProfileComplete(customer) || phone.length < 10 || phone.length > 11) {
+    const generic = { ok: true, message: 'Si el teléfono tiene cuenta, enviamos un código al WhatsApp de la cuenta. Vence en 10 minutos.' };
+    const customerRef = db.collection('clientes').doc(telefoneCliente);
+    const customerSnap = await customerRef.get();
+    const customer = customerSnap.exists ? customerSnap.data() || {} : null;
+    if (!customer || !customerProfileComplete(customer)) {
       return res.json(generic);
     }
     const code = String(crypto.randomInt(100000, 1000000));
-    const delivery = await sendEvolutionText(`55${phone}`, `Nexus MotoJá: seu código para criar uma nova senha é ${code}. Ele vence em 10 minutos. Se não foi você, ignore esta mensagem e não compartilhe o código.`);
+    const delivery = await sendEvolutionText(`52${telefoneCliente}`, `PochiDrivers: tu código para crear una nueva contraseña es ${code}. Vence en 10 minutos. Si no fuiste tú, ignora este mensaje y no compartas el código.`);
     if (!delivery.sent) {
-      return res.status(503).json({ error: 'whatsapp_otp_indisponivel', message: 'Não consegui enviar o código pelo WhatsApp agora. Tente de novo em alguns minutos ou fale com o suporte.' });
+      return res.status(503).json({ error: 'whatsapp_otp_indisponivel', message: 'No pude enviar el código por WhatsApp ahora. Intenta de nuevo en unos minutos o habla con soporte.' });
     }
-    await customerPasswordResetRef(cpf, deviceId).set({
-      customerId: snap.docs[0].id,
+    await customerPasswordResetRef(telefoneCliente, deviceId).set({
+      customerId: telefoneCliente,
       codeHash: hashSecret(code),
       expiresAtMs: Date.now() + CUSTOMER_OTP_MS,
       attempts: 0,
@@ -6839,17 +6721,17 @@ app.post('/api/customers/password-reset/request', customerOtpLimiter, async (req
 
 app.post('/api/customers/password-reset/confirm', authLimiter, async (req, res, next) => {
   try {
-    const cpf = onlyDigits(req.body.cpf);
+    const telefoneCliente = normalizeMxPhone(req.body.telefoneCliente);
     const deviceId = validDeviceId(req.body.deviceId);
     const code = onlyDigits(req.body.code).slice(0, 6);
     const password = String(req.body.password || '');
-    if (!validCpf(cpf) || !deviceId || code.length !== 6) {
-      return res.status(400).json({ error: 'codigo_invalido', message: 'Digite o código de 6 números.' });
+    if (telefoneCliente.length !== 10 || !deviceId || code.length !== 6) {
+      return res.status(400).json({ error: 'codigo_invalido', message: 'Escribe el código de 6 números.' });
     }
     if (password.length < 6 || password.length > 128) {
-      return res.status(400).json({ error: 'senha_invalida', message: 'A nova senha precisa ter pelo menos 6 caracteres.' });
+      return res.status(400).json({ error: 'senha_invalida', message: 'La nueva contraseña necesita al menos 6 caracteres.' });
     }
-    const resetRef = customerPasswordResetRef(cpf, deviceId);
+    const resetRef = customerPasswordResetRef(telefoneCliente, deviceId);
     const auth = passwordHash(password);
     let customerRef = null;
     let failure = null;
@@ -6857,19 +6739,19 @@ app.post('/api/customers/password-reset/confirm', authLimiter, async (req, res, 
       const snap = await tx.get(resetRef);
       const data = snap.data() || {};
       if (!snap.exists || Number(data.expiresAtMs || 0) < Date.now() || Number(data.attempts || 0) >= 5) {
-        failure = { code: 'codigo_expirado', message: 'Código expirado. Peça um novo código.' };
+        failure = { code: 'codigo_expirado', message: 'Código vencido. Pide un código nuevo.' };
         return;
       }
       if (!safeEqual(hashSecret(code), data.codeHash || '')) {
         tx.set(resetRef, { attempts: admin.firestore.FieldValue.increment(1) }, { merge: true });
-        failure = { code: 'codigo_incorreto', message: 'Código incorreto. Confira e tente novamente.' };
+        failure = { code: 'codigo_incorreto', message: 'Código incorrecto. Revísalo e intenta de nuevo.' };
         return;
       }
       const ref = db.collection('clientes').doc(String(data.customerId || ''));
       const customerSnap = await tx.get(ref);
       const customer = customerSnap.data() || {};
-      if (!customerSnap.exists || customer.cpfHash !== hashSecret(cpf)) {
-        failure = { code: 'codigo_expirado', message: 'Código expirado. Peça um novo código.' };
+      if (!customerSnap.exists || String(data.customerId || '') !== telefoneCliente) {
+        failure = { code: 'codigo_expirado', message: 'Código vencido. Pide un código nuevo.' };
         tx.delete(resetRef);
         return;
       }
@@ -6887,7 +6769,7 @@ app.post('/api/customers/password-reset/confirm', authLimiter, async (req, res, 
     // Uma nova sessao substitui a anterior: outros aparelhos precisam entrar de novo.
     const token = await issueCustomerSession(customerRef, { revokeOthers: true });
     const fresh = await customerRef.get();
-    return res.json({ ok: true, token, customer: publicCustomer(fresh.data() || {}, customerRef.id), message: 'Senha alterada com sucesso.' });
+    return res.json({ ok: true, token, customer: publicCustomer(fresh.data() || {}, customerRef.id), message: 'Contraseña cambiada con éxito.' });
   } catch (error) {
     return next(error);
   }
@@ -6941,12 +6823,12 @@ app.post('/api/customers/push-token', createRideLimiter, async (req, res, next) 
     const telefoneCliente = onlyDigits(req.body.telefoneCliente);
     const token = String(req.body.token || '').trim();
     const nome = cleanText(req.body.nome, 80);
-    if (telefoneCliente.length < 10 || telefoneCliente.length > 11 || !token) {
+    if (normalizeMxPhone(telefoneCliente).length !== 10 || !token) {
       return res.status(400).json({ error: 'dados_invalidos', message: 'Informe WhatsApp e permita notificacoes.' });
     }
 
     await db.collection('clientes').doc(telefoneCliente).set({
-      nome: nome || 'Cliente MotoJa',
+      nome: nome || 'Cliente PochiDrivers',
       telefoneCliente,
       temLembrete: true,
       fcmTokens: {
@@ -7177,7 +7059,6 @@ app.post('/api/customers/me/excluir-conta', createRideLimiter, async (req, res, 
       return res.status(409).json({ error: 'exclusao_bloqueada', message: 'Você tem uma corrida em andamento ou procurando motoboy. Cancele ou espere terminar antes de excluir a conta.' });
     }
     await customerCards.purgeAccount(session);
-    if (session.customer.cpfHash) await db.collection('customerCpf').doc(session.customer.cpfHash).delete().catch(() => {});
     await session.customerSnap.ref.delete();
     return res.json({ ok: true });
   } catch (error) {
@@ -8085,9 +7966,9 @@ function cardapioWebBaseUrl() {
 
 function rideTrackingHtml(rideId, item = {}, nonce = '') {
   const safeRideId = String(rideId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120);
-  const name = escapeHtml(cleanText(item.motoboy || 'Motoboy Nexus MotoJa', 80));
+  const name = escapeHtml(cleanText(item.motoboy || 'Conductor PochiDrivers', 80));
   const photo = validDriverPhoto(item.motoboyFoto) || '';
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Nexus MotoJa - Acompanhamento ao Vivo</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
+  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>PochiDrivers - Seguimiento en vivo</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;background:#090911;color:#fff;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:14px}
 .tracker-card{width:min(100%,540px);margin:0 auto;padding:18px;border-radius:20px;background:#12131d;border:1px solid rgba(255,154,0,.3);box-shadow:0 24px 60px rgba(0,0,0,.5)}
@@ -8125,13 +8006,13 @@ body{margin:0;min-height:100vh;background:#090911;color:#fff;font-family:system-
 </style></head><body><main class="tracker-card">
 <header class="driver-header">
 <div class="driver-info">
-${photo ? `<img src="${escapeHtml(photo)}" class="driver-img" alt="Foto do motoboy">` : '<div class="driver-empty">MJ</div>'}
-<div><div class="badge-app">Nexus MotoJa Conchal</div><div class="driver-name">${name}</div><div class="driver-sub" id="driver-sub">Seu motoboy nesta corrida</div></div>
+${photo ? `<img src="${escapeHtml(photo)}" class="driver-img" alt="Foto del conductor">` : '<div class="driver-empty">MJ</div>'}
+<div><div class="badge-app">PochiDrivers Cozumel</div><div class="driver-name">${name}</div><div class="driver-sub" id="driver-sub">Tu conductor en este viaje</div></div>
 </div>
 <div id="driver-contact-box"></div>
 </header>
 <div id="status-banner" class="status-banner">
-<div class="status-title" id="status-txt">Aguardando o motoboy iniciar o GPS...</div>
+<div class="status-title" id="status-txt">Esperando a que el conductor inicie el GPS...</div>
 <span class="pulse-dot" id="live-dot" style="display:none"></span>
 </div>
 <div id="alert-chegando" class="alert-chegando">
@@ -8245,14 +8126,14 @@ async function refresh() {
     const res = await fetch('/api/rides/' + encodeURIComponent(rideId) + '/status', { cache: 'no-store' });
     const d = await res.json().catch(() => ({}));
     if (res.status === 403) {
-      statusTxt.textContent = 'Este link antigo nao mostra mais o GPS. Abra o app MotoJa para acompanhar sua corrida.';
+      statusTxt.textContent = 'Este enlace antiguo ya no muestra el GPS. Abre el app PochiDrivers para seguir tu viaje.';
       clearInterval(refreshTimer);
       return;
     }
     if (!res.ok) return;
 
     if (d.status === 'finalizada') {
-      statusTxt.textContent = 'Corrida finalizada. Obrigado por viajar com MotoJa!';
+      statusTxt.textContent = 'Viaje finalizado. ¡Gracias por viajar con PochiDrivers!';
       statusTxt.style.color = '#34d399';
       liveDot.style.display = 'none';
       alertChegando.style.display = 'none';
@@ -8260,7 +8141,7 @@ async function refresh() {
       return;
     }
     if (d.status === 'cancelada') {
-      statusTxt.textContent = 'Esta corrida foi cancelada.';
+      statusTxt.textContent = 'Este viaje fue cancelado.';
       statusTxt.style.color = '#f87171';
       liveDot.style.display = 'none';
       alertChegando.style.display = 'none';
@@ -8269,12 +8150,12 @@ async function refresh() {
     }
 
     if (d.motoboyTelefone && !driverContactBox.hasChildNodes()) {
-      const waLink = 'https://wa.me/55' + d.motoboyTelefone + '?text=' + encodeURIComponent('Ola! Estou acompanhando sua localizacao na corrida MotoJa.');
+      const waLink = 'https://wa.me/52' + d.motoboyTelefone + '?text=' + encodeURIComponent('¡Hola! Estoy siguiendo tu ubicación en el viaje PochiDrivers.');
       driverContactBox.innerHTML = '<a href="' + waLink + '" target="_blank" class="btn-whatsapp-driver">💬 WhatsApp</a>';
     }
 
     if (d.origem || d.destino) {
-      enderecoResumo.innerHTML = (d.origem ? '<strong>Embarque:</strong> ' + d.origem : '') + (d.destino ? '<br><strong>Destino:</strong> ' + d.destino : '');
+      enderecoResumo.innerHTML = (d.origem ? '<strong>Salida:</strong> ' + d.origem : '') + (d.destino ? '<br><strong>Destino:</strong> ' + d.destino : '');
     }
 
     const p = d.motoboyLocalizacao;
@@ -8300,7 +8181,7 @@ async function refresh() {
       });
 
       if (!driverMarker) {
-        driverMarker = L.marker([driverLat, driverLon], { icon: driverIcon, zIndexOffset: 1000 }).addTo(map).bindPopup('<b>Motoboy: ' + (d.motoboy || 'MotoJa') + '</b>');
+        driverMarker = L.marker([driverLat, driverLon], { icon: driverIcon, zIndexOffset: 1000 }).addTo(map).bindPopup('<b>Conductor: ' + (d.motoboy || 'PochiDrivers') + '</b>');
       } else {
         driverMarker.setLatLng([driverLat, driverLon]);
         driverMarker.setIcon(driverIcon);
@@ -8322,7 +8203,7 @@ async function refresh() {
 
         const distMeters = Math.round(calcDistMeters(driverLat, driverLon, pickupLat, pickupLon));
         hudGrid.style.display = 'grid';
-        hudDist.textContent = distMeters < 1000 ? distMeters + ' m' : (distMeters / 1000).toFixed(1).replace('.', ',') + ' km';
+        hudDist.textContent = distMeters < 1000 ? distMeters + ' m' : (distMeters / 1000).toFixed(1) + ' km';
         const speedKmh = p.speed ? Math.round(p.speed * 3.6) : (distMeters > 500 ? 30 : 20);
         hudSpeed.textContent = p.speed ? Math.round(p.speed * 3.6) + ' km/h' : 'Em desloc.';
         const etaMinutes = Math.max(1, Math.round((distMeters / 1000) / (Math.max(15, speedKmh) / 60)));
@@ -8855,7 +8736,7 @@ app.post('/api/companies/me/integration/pending-orders/:orderId/cancel', assertC
 });
 
 // ── Start polling on server boot ──
-cardapioWebRefreshActiveCompanies().then(() => {
+if (EXTERNAL_ORDER_POLLING_ENABLED) cardapioWebRefreshActiveCompanies().then(() => {
   console.log('[cardapioweb] polling automatico iniciado (intervalo: 45s).');
   setInterval(() => {
     dbUsage.run('rotina: integracao CardapioWeb', () => cardapioWebPollAll()).catch((error) => console.error('[cardapioweb] erro no polling geral:', error.message));
@@ -9277,7 +9158,7 @@ app.post('/api/companies/me/pediplus/pending-orders/:orderId/cancel', assertComp
   }
 });
 
-pediplusRefreshActiveCompanies().then(() => {
+if (EXTERNAL_ORDER_POLLING_ENABLED) pediplusRefreshActiveCompanies().then(() => {
   console.log('[pediplus] polling automatico iniciado (intervalo: 45s).');
   setInterval(() => {
     dbUsage.run('rotina: integracao PediPlus', () => pediplusPollAll()).catch((error) => console.error('[pediplus] erro no polling geral:', error.message));
@@ -9300,8 +9181,8 @@ app.get('/api/companies/:phone/delivery-report', assertCompany, companyReportLim
     if (phone.length < 10 || phone.length > 11) return res.status(400).json({ error: 'telefone_empresa_invalido' });
     if (phone !== req.companyId) return res.status(403).json({ error: 'empresa_nao_autorizada' });
     const today = todayKeySaoPaulo();
-    const sinceMs = Number(req.query.sinceMs || new Date(today + 'T00:00:00-03:00').getTime());
-    const untilMs = Number(req.query.untilMs || new Date(today + 'T23:59:59.999-03:00').getTime());
+    const sinceMs = Number(req.query.sinceMs || new Date(today + 'T00:00:00-05:00').getTime());
+    const untilMs = Number(req.query.untilMs || new Date(today + 'T23:59:59.999-05:00').getTime());
     if (!Number.isSafeInteger(sinceMs) || !Number.isSafeInteger(untilMs) || sinceMs <= 0 || untilMs < sinceMs || untilMs - sinceMs >= 31 * 86400000) {
       return res.status(400).json({ error: 'periodo_relatorio_invalido', message: 'Escolha um período de até 31 dias, com início anterior ao fim.' });
     }
@@ -9375,7 +9256,7 @@ app.post('/api/companies/deposit-request', assertCompany, assertCompanyApproved,
       });
     });
 
-    const msg = `Ola, segue o comprovante do deposito Nexus MotoJa.\n\nEmpresa: ${deposit.empresa}\nResponsavel: ${deposit.responsavel}\nWhatsApp: ${deposit.telefoneEmpresa}\nValor: ${deposit.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\nCodigo do deposito: ${depositRef.id}\n\nVou anexar o comprovante nesta conversa. O saldo sera liberado depois da conferencia.`;
+    const msg = `Ola, segue o comprovante do deposito Nexus MotoJa.\n\nEmpresa: ${deposit.empresa}\nResponsavel: ${deposit.responsavel}\nWhatsApp: ${deposit.telefoneEmpresa}\nValor: ${deposit.valor.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}\nCodigo do deposito: ${depositRef.id}\n\nVou anexar o comprovante nesta conversa. O saldo sera liberado depois da conferencia.`;
     res.status(201).json({
       ok: true,
       depositId: depositRef.id,
@@ -9834,19 +9715,18 @@ async function createRideRecord(ride) {
   return { rideId: ref.id, duplicated: false, httpStatus: 201, body: { rideId: ref.id, push: { sent: push.sent, failed: push.failed }, telegram } };
 }
 
-// WhatsApp do Brasil: tira o 55 do pais e confere DDD + celular (9 + 8 digitos) ou fixo.
-function brWhatsappDigits(value) {
-  const digits = onlyDigits(value);
-  return (digits.length === 12 || digits.length === 13) && digits.startsWith('55') ? digits.slice(2) : digits;
+// Telefono de Mexico: 10 digitos, con 52 opcional al inicio.
+function mxPhoneDigits(value) {
+  return normalizeMxPhone(value);
 }
-function validBrWhatsapp(digits) {
-  return /^[1-9][1-9]9\d{8}$/.test(digits) || /^[1-9][1-9]\d{8}$/.test(digits);
+function validMxPhone(digits) {
+  return /^\d{10}$/.test(digits);
 }
 
 app.post('/api/rides', createRideLimiter, async (req, res, next) => {
   try {
     const ride = ridePublicData(req.body);
-    ride.telefoneCliente = brWhatsappDigits(req.body?.telefoneCliente);
+    ride.telefoneCliente = mxPhoneDigits(req.body?.telefoneCliente);
     ride.cidadeOperacao = inferNewRideOperatingCity(ride, req.body.cidadeOperacao);
     if (!ride.nome || !ride.origem || !ride.destino || ride.telefoneCliente.length < 10 || ride.telefoneCliente.length > 11) {
       return res.status(400).json({ error: 'preencha_nome_telefone_origem_destino' });
@@ -9872,21 +9752,21 @@ app.post('/api/rides', createRideLimiter, async (req, res, next) => {
     const authenticated = !!(customerSession && customerProfileComplete(customerSession.customer));
     // Conta conectada: a corrida vai sempre com o WhatsApp confirmado da conta (o campo do
     // formulario pode ter outro numero digitado ou preenchido pelo navegador).
-    const accountPhone = authenticated ? onlyDigits(customerSession.customer.telefoneCliente || customerSession.customerId) : '';
-    if (accountPhone.length >= 10 && accountPhone.length <= 11) ride.telefoneCliente = accountPhone;
+    const accountPhone = authenticated ? normalizeMxPhone(customerSession.customer.telefoneCliente || customerSession.customerId) : '';
+    if (accountPhone.length === 10) ride.telefoneCliente = accountPhone;
     else if (authenticated) {
-      return res.status(403).json({ error: 'telefone_cliente_divergente', message: 'Use o WhatsApp confirmado da sua conta.' });
+      return res.status(403).json({ error: 'telefone_cliente_divergente', message: 'Usa el WhatsApp confirmado de tu cuenta.' });
     }
-    // Numero errado (ex.: 55 na frente e faltando digito): o cliente nao receberia o aviso do motoboy.
-    if (!authenticated && !validBrWhatsapp(ride.telefoneCliente)) {
-      return res.status(400).json({ error: 'telefone_cliente_invalido', message: 'Esse WhatsApp parece errado. Digite DDD + número, ex.: 19 99999-9999.' });
+    // Numero errado (ex.: 52 al inicio y faltando digito): el cliente no recibiria el aviso del conductor.
+    if (!authenticated && !validMxPhone(ride.telefoneCliente)) {
+      return res.status(400).json({ error: 'telefone_cliente_invalido', message: 'Ese WhatsApp parece incorrecto. Escribe 10 dígitos, ej.: 998 123 4567.' });
     }
     if (CUSTOMER_REGISTRATION_ENFORCED && !authenticated) {
       const completedRides = await completedCustomerRides(ride.clienteDeviceId);
       if (completedRides >= CUSTOMER_FREE_RIDES) {
         return res.status(403).json({
           error: 'cadastro_cliente_obrigatorio',
-          message: 'Você já concluiu 3 corridas. Faça seu cadastro para continuar usando a Nexus MotoJá.',
+          message: 'Ya completaste 3 viajes. Crea tu cuenta para seguir usando PochiDrivers.',
           completedRides,
           freeRideLimit: CUSTOMER_FREE_RIDES
         });
@@ -10177,13 +10057,13 @@ async function notifyIncomingCall(ride, from) {
   const nome = from === 'cliente' ? (ride.nome || 'Cliente') : (ride.motoboy || 'Seu motoboy');
   if (nativos.length) {
     await admin.messaging().sendEachForMulticast({ tokens: nativos.slice(0, 20), android: { priority: 'high', ttl: CALL_RING_MS },
-      data: { tipo: 'ligacao_app', servico: 'corrida', rideId: String(ride.id || ''), title: `📞 ${nome} está te ligando`, body: 'Ligação pelo app MotoJá. Toque para atender.', expiresAtMs: String(Date.now() + CALL_RING_MS) } })
+      data: { tipo: 'ligacao_app', servico: 'corrida', rideId: String(ride.id || ''), title: `📞 ${nome} te está llamando`, body: 'Llamada por el app PochiDrivers. Toca para contestar.', expiresAtMs: String(Date.now() + CALL_RING_MS) } })
       .catch((error) => console.error('call push failed', error?.message));
   }
   if (!tokens.length) return;
   await admin.messaging().sendEachForMulticast({
     tokens: tokens.slice(0, 20),
-    notification: { title: `📞 ${nome} está te ligando pelo app`, body: 'Abra o MotoJá para atender.' },
+    notification: { title: `📞 ${nome} te está llamando por el app`, body: 'Abre PochiDrivers para contestar.' },
     android: { priority: 'high', ttl: 45000, notification: { channelId: 'chamadas', tag: 'ligacao' } },
     apns: iosAlert(`ligacao_${ride.id || ''}`),
     webpush: { headers: { Urgency: 'high', TTL: '45' }, fcmOptions: { link: appUrl(from === 'cliente' ? '/motoboy.html' : '/index.html') } },
@@ -10265,8 +10145,8 @@ async function notifyIncomingDeliveryCall(delivery, deliveryId, from, call) {
     (info?.plataforma === 'android_nativo' ? nativos : web).push(token);
   });
   const nome = delivery.empresa || 'A loja';
-  const title = `📞 ${nome} está te ligando`;
-  const body = 'Ligação pelo app MotoJá. Toque para atender.';
+  const title = `📞 ${nome} te está llamando`;
+  const body = 'Llamada por el app PochiDrivers. Toca para contestar.';
   const data = { tipo: 'ligacao_app', servico: 'entrega', deliveryId, callId: String(call.id), title, body, expiresAtMs: String(Date.now() + CALL_RING_MS) };
   const envios = [];
   if (nativos.length) envios.push(admin.messaging().sendEachForMulticast({ tokens: nativos.slice(0, 20), android: { priority: 'high', ttl: CALL_RING_MS }, data }));
@@ -10612,7 +10492,7 @@ app.post('/api/rides/:rideId/wait-cancel', async (req, res, next) => {
         rastreamentoAtivo: false,
         motoboyLocalizacao: admin.firestore.FieldValue.delete(),
         localizacaoAtualizadaEm: admin.firestore.FieldValue.delete(),
-        motivoCancelamento: `${motivo}${detalhe ? `: ${detalhe}` : ''} (motoboy esperou ${esperouMin} min no local)`,
+        motivoCancelamento: `${motivo}${detalhe ? `: ${detalhe}` : ''} (el conductor esperó ${esperouMin} min en el lugar)`,
         canceladoPor: data.motoboy || '',
         canceladoPorCpf: driverCpf,
         canceladoEm: admin.firestore.FieldValue.serverTimestamp(),
@@ -10626,7 +10506,7 @@ app.post('/api/rides/:rideId/wait-cancel', async (req, res, next) => {
     driverAvailabilitySocket.publishAll();
     emitSupportOperationsRefresh();
     const number = clientWhatsappNumber(ride);
-    if (number) sendEvolutionText(number, `Ola, ${ride.nome || 'cliente'}. O motoboy ${ride.motoboy || 'MotoJa'} chegou ao local de embarque, esperou ${esperouMin} minutos e cancelou a corrida.\n\nMotivo: ${motivo}${detalhe ? ` (${detalhe})` : ''}\n\nSe ainda precisar, peca uma nova corrida pelo app.`).catch((error) => console.error('wait cancel client whatsapp failed', ref.id, error));
+    if (number) sendEvolutionText(number, `Hola, ${ride.nome || 'cliente'}. El conductor ${ride.motoboy || 'PochiDrivers'} llegó al punto de salida, esperó ${esperouMin} minutos y canceló el viaje.\n\nMotivo: ${motivo}${detalhe ? ` (${detalhe})` : ''}\n\nSi aún lo necesitas, pide un nuevo viaje en el app.`).catch((error) => console.error('wait cancel client whatsapp failed', ref.id, error));
     return res.json({ ok: true });
   } catch (error) {
     return next(error);
@@ -10649,13 +10529,13 @@ app.post('/api/rides/:rideId/cash-reported', async (req, res, next) => {
       const snap = await tx.get(ref);
       const ride = snap.data() || {};
       const fail = (message, code, status = 409) => Object.assign(new Error(message), { code, status });
-      if (!snap.exists || onlyDigits(ride.motoboyCpf) !== driverCpf) throw fail('Esta corrida nao esta mais com voce.', 'corrida_nao_e_sua');
-      if (ride.status !== 'aceita') throw fail('Esta corrida nao esta mais em andamento.', 'corrida_nao_aceita');
-      if (!ride.clienteAvisadoEm) throw fail('Avise o cliente antes de finalizar.', 'avise_o_cliente_antes_de_finalizar');
-      if (ride.pagamento?.status === 'approved' && ride.pagamento?.valido !== false) throw fail('O pagamento ja foi aprovado pelo app. Toque em Finalizar.', 'pagamento_ja_aprovado');
+      if (!snap.exists || onlyDigits(ride.motoboyCpf) !== driverCpf) throw fail('Este viaje ya no está contigo.', 'corrida_nao_e_sua');
+      if (ride.status !== 'aceita') throw fail('Este viaje ya no está en curso.', 'corrida_nao_aceita');
+      if (!ride.clienteAvisadoEm) throw fail('Avisa al cliente antes de finalizar.', 'avise_o_cliente_antes_de_finalizar');
+      if (ride.pagamento?.status === 'approved' && ride.pagamento?.valido !== false) throw fail('El pago ya fue aprobado en el app. Toca Finalizar.', 'pagamento_ja_aprovado');
       if (isStandaloneDelivery(ride)) {
         attemptsUsed = Number(ride.tentativasCodigoEntrega || 0);
-        if (attemptsUsed >= STANDALONE_DELIVERY_CODE_MAX_ATTEMPTS) throw fail('Codigo de entrega bloqueado por tentativas erradas. Fale com o suporte MotoJa.', 'codigo_entrega_bloqueado', 423);
+        if (attemptsUsed >= STANDALONE_DELIVERY_CODE_MAX_ATTEMPTS) throw fail('Código de entrega bloqueado por intentos errados. Habla con soporte PochiDrivers.', 'codigo_entrega_bloqueado', 423);
         if (!ride.codigoEntrega || onlyDigits(req.body.codigoEntrega) !== ride.codigoEntrega) { wrongCode = true; return; }
       }
       // Pago em dinheiro direto: finaliza na hora, sem esperar o dono. O motoboy ficou
@@ -10685,7 +10565,7 @@ app.post('/api/rides/:rideId/cash-reported', async (req, res, next) => {
     });
     if (wrongCode) {
       await ref.set({ tentativasCodigoEntrega: admin.firestore.FieldValue.increment(1), atualizadaEm: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      return res.status(409).json({ error: 'codigo_entrega_invalido', message: 'Codigo de entrega incorreto. Confira os 4 numeros com quem recebeu a encomenda.' });
+      return res.status(409).json({ error: 'codigo_entrega_invalido', message: 'Código de entrega incorrecto. Revisa los 4 números con quien recibió el paquete.' });
     }
     rideStatusCache.delete(ref.id);
     adminStateCache = null;
@@ -10693,9 +10573,9 @@ app.post('/api/rides/:rideId/cash-reported', async (req, res, next) => {
     driverAvailability.job('rides', ref.id, 'finalizada');
     driverAvailabilitySocket.publishAll();
     emitSupportOperationsRefresh();
-    const taxa = appFeeDevida.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const taxa = appFeeDevida.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
     return res.json({ ok: true, finalizada: true, taxaApp: appFeeDevida,
-      message: `Corrida finalizada! A taxa do app (${taxa}) fica no seu saldo e é descontada da próxima corrida paga pelo app.` });
+      message: `¡Viaje finalizado! La comisión del app (${taxa}) queda en tu saldo y se descuenta del próximo viaje pagado en el app.` });
   } catch (error) {
     return next(error);
   }
@@ -10992,7 +10872,7 @@ app.post('/api/companies/exclusive-service', assertCompany, assertCompanyApprove
     const empresa = cleanText(req.body.empresa || req.company.empresa || '', 120);
     const responsavel = cleanText(req.body.responsavel || req.company.responsavel || '', 120);
     const retirada = cleanText(req.body.retirada || req.company.retirada || '', 300);
-    const horario = cleanText(req.body.horario || 'Horario a combinar com suporte MotoJa', 120);
+    const horario = cleanText(req.body.horario || 'Horario a convenir con soporte PochiDrivers', 120);
     if (!empresa || !responsavel) {
       return res.status(400).json({ error: 'dados_empresa_invalidos', message: 'Entre na conta da empresa e confira empresa/responsavel.' });
     }
@@ -11009,7 +10889,7 @@ app.post('/api/companies/exclusive-service', assertCompany, assertCompanyApprove
       const companySnap = await tx.get(companyRef);
       const balance = companyBalance(companySnap.exists ? companySnap.data() : {});
       if (balance.disponivel < valor) {
-        const error = new Error('Saldo insuficiente para contratar o MotoJa Exclusivo. Carregue saldo antes de aceitar a diaria.');
+        const error = new Error('Saldo insuficiente para contratar el Exclusivo PochiDrivers. Recarga saldo antes de aceptar el día.');
         error.status = 402;
         error.code = 'saldo_insuficiente';
         error.balance = balance;
@@ -11044,13 +10924,13 @@ app.post('/api/companies/exclusive-service', assertCompany, assertCompanyApprove
         tipo: 'servico_exclusivo',
         tipoEntrega: 'MotoJa Exclusivo',
         retirada: retirada || 'Loja da empresa',
-        entrega: 'Motoboy dedicado para a loja',
-        entregaEncontrada: 'Servico exclusivo sem rota fixa',
+        entrega: 'Conductor dedicado para la tienda',
+        entregaEncontrada: 'Servicio exclusivo sin ruta fija',
         recebedor: responsavel,
         telefoneRecebedor: req.companyId,
         km: 0,
         valor,
-        precoLabel: 'Diaria MotoJa Exclusivo: R$ 70,00',
+        precoLabel: 'Día Exclusivo: $ 70.00',
         horario,
         periodo: horario,
         taxaFixaEntrega,
@@ -11060,7 +10940,7 @@ app.post('/api/companies/exclusive-service', assertCompany, assertCompanyApprove
         saldoReservado: valor,
         status: 'pendente',
         pagamento: 'saldo_pre_pago_empresa',
-        observacao: 'Motoboy dedicado para empresa no horario combinado. Plano sujeito a disponibilidade e confirmacao do suporte MotoJa.',
+        observacao: 'Conductor dedicado para la empresa en el horario convenido. Plan sujeto a disponibilidad y confirmación de soporte PochiDrivers.',
         criadaEm: admin.firestore.FieldValue.serverTimestamp(),
         atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
       });
@@ -11074,7 +10954,7 @@ app.post('/api/companies/exclusive-service', assertCompany, assertCompanyApprove
       tipoEntrega: 'MotoJa Exclusivo',
       valor,
       horario,
-      observacao: 'Motoboy dedicado para empresa no horario combinado.'
+      observacao: 'Conductor dedicado para la empresa en el horario convenido.'
     };
     const telegram = await notifyTelegramAboutDelivery(ref.id, job).catch((error) => {
       console.error('telegram exclusive notify failed', error);
@@ -11372,7 +11252,7 @@ app.post('/api/rides/:rideId/accept', async (req, res, next) => {
 
       const city = rideOperatingCity(ride);
       if (!driverRideCities(driver)[city]) {
-        const error = new Error(`Esta corrida e de ${rideCityLabel(city)}. Voce recebe servicos da cidade onde o seu GPS esta.`);
+        const error = new Error(`Este viaje es de ${rideCityLabel(city)}. Recibes servicios de la ciudad donde está tu GPS.`);
         error.status = 403;
         error.code = 'cidade_desativada';
         throw error;
@@ -11779,7 +11659,7 @@ app.post('/api/deliveries/:deliveryId/accept', async (req, res, next) => {
       }
       const deliveryCity = deliveryOperatingCity(delivery);
       if (onlyDigits(delivery.motoboyExclusivoCpf) !== driverCpf && !driverRideCities(driver)[deliveryCity]) {
-        const error = new Error(`Esta entrega e de ${rideCityLabel(deliveryCity)}. Voce recebe servicos da cidade onde o seu GPS esta.`);
+        const error = new Error(`Esta entrega es de ${rideCityLabel(deliveryCity)}. Recibes servicios de la ciudad donde está tu GPS.`);
         error.status = 403;
         error.code = 'cidade_desativada';
         throw error;
@@ -11869,10 +11749,10 @@ app.post('/api/rides/:rideId/notify-client', async (req, res, next) => {
     const standalone = isStandaloneDelivery(ride);
     let recipientNotice = null;
     if (standalone && !ride.clienteAvisadoEm && ride.telefoneRecebedor && ride.codigoEntrega) {
-      const recipientMessage = `Ola, ${ride.nomeRecebedor || 'tudo bem'}! ${ride.nome || 'Alguem'} enviou uma entrega para voce pela Nexus MotoJa: ${ride.itemEntrega || 'encomenda'}.\n\nO motoboy ${ride.motoboy || 'MotoJa'} ja esta a caminho.\n\nSeu codigo de entrega e ${ride.codigoEntrega}. Passe o codigo para o motoboy somente quando receber a encomenda.`;
+      const recipientMessage = `Hola, ${ride.nomeRecebedor || '¿qué tal?'}! ${ride.nome || 'Alguien'} te envió una entrega con PochiDrivers: ${ride.itemEntrega || 'encomenda'}.\n\nEl conductor ${ride.motoboy || 'PochiDrivers'} ya está en camino.\n\nTu código de entrega es ${ride.codigoEntrega}. Pasa el código al conductor solo cuando recibas la entrega.`;
       // O motoboy espera esta resposta para abrir o WhatsApp: nunca travar por mais de 8 s.
       recipientNotice = await Promise.race([
-        sendEvolutionText(`55${ride.telefoneRecebedor}`, recipientMessage),
+        sendEvolutionText(`52${ride.telefoneRecebedor}`, recipientMessage),
         new Promise((resolve) => setTimeout(() => resolve({ sent: false, reason: 'timeout' }), 8000))
       ]).catch((error) => {
         console.error('standalone delivery code whatsapp failed', error);
@@ -11880,8 +11760,8 @@ app.post('/api/rides/:rideId/notify-client', async (req, res, next) => {
       });
     }
     const message = standalone
-      ? `Ola, ${ride.nome || 'cliente'}! Seu motoboy ${ride.motoboy || 'MotoJa Conchal'} aceitou a entrega e iniciou o trajeto com GPS.\n\nValor: ${money(ride.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\nBuscar em: ${ride.origem || '-'}\nEntregar em: ${ride.destino || '-'}\nQuem recebe: ${ride.nomeRecebedor || '-'}${driverUrl ? `\n\nAcompanhe a foto e a localizacao do motoboy ao vivo:\n${driverUrl}` : ''}\n\nCodigo de entrega: ${ride.codigoEntrega || '-'}. ${recipientNotice?.sent ? 'Ele tambem foi enviado no WhatsApp de quem recebe.' : 'Envie esse codigo para quem recebe.'} O motoboy so finaliza com esse codigo.\n\n${ridePaymentInstructions(ride)}`
-      : `Ola, ${ride.nome || 'cliente'}! Seu motoboy ${ride.motoboy || 'MotoJa Conchal'} aceitou a corrida e iniciou o trajeto com GPS.\n\nValor: ${money(ride.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\nOrigem: ${ride.origem || '-'}\nDestino: ${ride.destino || '-'}${driverUrl ? `\n\nAcompanhe a foto e a localizacao do motoboy ao vivo:\n${driverUrl}` : ''}\n\n${ridePaymentInstructions(ride)}`;
+      ? `Hola, ${ride.nome || 'cliente'}! Tu conductor ${ride.motoboy || 'PochiDrivers Cozumel'} aceptó la entrega e inició el trayecto con GPS.\n\nValor: ${money(ride.valor).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}\nRecoger en: ${ride.origem || '-'}\nEntregar en: ${ride.destino || '-'}\nQuien recibe: ${ride.nomeRecebedor || '-'}${driverUrl ? `\n\nSigue la foto y la ubicación del conductor en vivo:\n${driverUrl}` : ''}\n\nCódigo de entrega: ${ride.codigoEntrega || '-'}. ${recipientNotice?.sent ? 'También se envió al WhatsApp de quien recibe.' : 'Envía ese código a quien recibe.'} El conductor solo finaliza con ese código.\n\n${ridePaymentInstructions(ride)}`
+      : `Hola, ${ride.nome || 'cliente'}! Tu conductor ${ride.motoboy || 'PochiDrivers Cozumel'} aceptó el viaje e inició el trayecto con GPS.\n\nValor: ${money(ride.valor).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}\nOrigen: ${ride.origem || '-'}\nDestino: ${ride.destino || '-'}${driverUrl ? `\n\nSigue la foto y la ubicación del conductor en vivo:\n${driverUrl}` : ''}\n\n${ridePaymentInstructions(ride)}`;
 
     // O WhatsApp do cliente nao vai para o motoboy: a conversa e pelo chat do app.
     void message;
@@ -11924,7 +11804,7 @@ app.post('/api/rides/:rideId/cancel', async (req, res, next) => {
       atualizadaEm: admin.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
 
-    const message = `Ola, ${ride.nome || 'cliente'}. O motoboy ${ride.motoboy || 'MotoJa Conchal'} cancelou a corrida.\n\nMotivo: ${reason}\n\nPor favor, peca uma nova corrida pelo app.`;
+    const message = `Hola, ${ride.nome || 'cliente'}. El conductor ${ride.motoboy || 'PochiDrivers Cozumel'} canceló el viaje.\n\nMotivo: ${reason}\n\nPor favor, pide un nuevo viaje en el app.`;
     const number = clientWhatsappNumber(ride);
     if (number) sendEvolutionText(number, message).catch((error) => console.error('ride cancel client whatsapp failed', rideRef.id, error));
     res.json({ ok: true, whatsapp: '' });
@@ -12024,7 +11904,7 @@ app.post('/api/rides/:rideId/finish', async (req, res, next) => {
       if (isStandaloneDelivery(ride)) {
         attemptsUsed = Number(ride.tentativasCodigoEntrega || 0);
         if (attemptsUsed >= STANDALONE_DELIVERY_CODE_MAX_ATTEMPTS) {
-          const error = new Error('Codigo de entrega bloqueado por tentativas erradas. Fale com o suporte MotoJa.');
+          const error = new Error('Código de entrega bloqueado por intentos errados. Habla con soporte PochiDrivers.');
           error.status = 423;
           error.code = 'codigo_entrega_bloqueado';
           throw error;
@@ -12044,7 +11924,7 @@ app.post('/api/rides/:rideId/finish', async (req, res, next) => {
         } else {
           arrivalAttempts = Number(ride.tentativasCodigoChegada || 0);
           if (arrivalAttempts >= CODIGO_CHEGADA_TENTATIVAS) {
-            const error = new Error('Codigo de chegada bloqueado por tentativas erradas. Fale com o suporte MotoJa.');
+            const error = new Error('Código de llegada bloqueado por intentos errados. Habla con soporte PochiDrivers.');
             error.status = 423;
             error.code = 'codigo_chegada_bloqueado';
             throw error;
@@ -12117,7 +11997,7 @@ app.post('/api/rides/:rideId/finish', async (req, res, next) => {
         tentativasRestantes: restantes,
         message: restantes
           ? `Código de chegada incorreto. Confira os 4 números no app do cliente (restam ${restantes} tentativa${restantes > 1 ? 's' : ''}).`
-          : 'Código de chegada incorreto. As tentativas acabaram: fale com o suporte MotoJá.'
+          : 'Código de llegada incorrecto. Se acabaron los intentos: habla con soporte PochiDrivers.'
       });
     }
 
@@ -12132,7 +12012,7 @@ app.post('/api/rides/:rideId/finish', async (req, res, next) => {
         tentativasRestantes: restantes,
         message: restantes
           ? `Codigo de entrega incorreto. Confira os 4 numeros com quem recebeu a encomenda (restam ${restantes} tentativa${restantes > 1 ? 's' : ''}).`
-          : 'Codigo de entrega incorreto. As tentativas acabaram: fale com o suporte MotoJa.'
+          : 'Código de entrega incorrecto. Se acabaron los intentos: habla con soporte PochiDrivers.'
       });
     }
 
@@ -12720,8 +12600,8 @@ app.get('/api/mercadopago/oauth/callback', async (req, res, next) => {
 
     // Aviso no WhatsApp do motoboy (e do dono, se OWNER_WHATSAPP estiver configurado).
     const conectado = await db.collection('motoboys').doc(driverCpf).get().then((snap) => snap.data() || {}).catch(() => ({}));
-    const avisoMp = `💳 Nexus MotoJá: a conta Mercado Pago que recebe as corridas de ${cleanText(conectado.nome, 60) || 'motoboy'} foi conectada agora.
-Se não foi você, avise o dono imediatamente.`;
+    const avisoMp = `💳 PochiDrivers: la cuenta Mercado Pago que recibe los viajes de ${cleanText(conectado.nome, 60) || 'motoboy'} se conectó ahora.
+Si no fuiste tú, avisa al dueño inmediatamente.`;
     await driverSessionsApi.notify(conectado.telefone, avisoMp);
     if (process.env.OWNER_WHATSAPP) await driverSessionsApi.notify(process.env.OWNER_WHATSAPP, avisoMp);
     return res.redirect(appUrl('/motoboy.html?mp=ok'));
@@ -13151,7 +13031,7 @@ app.use((error, _req, res, _next) => {
 });
 
 httpServer.listen(PORT, () => {
-  console.log(`MotoJa Conchal backend listening on ${PORT}`);
+  console.log(`PochiDrivers backend listening on ${PORT}`);
   // Ruas das cidades atendidas carregadas logo depois de subir, uma cidade por vez (Araras leva ~2 s), e nao na
   // primeira busca de endereco de um cliente.
   Object.keys(GAZETTEER_CITIES).forEach((city, index) => setTimeout(() => {

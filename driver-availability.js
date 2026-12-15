@@ -3,10 +3,10 @@
   let socket, options, timer, stopped = true, state = { connected: false, desired: false, busy: false }, changing = false;
   let generation = 0, preferenceKey = '', restorePending = false;
   const remembered = new Map();
-  // O Disponivel vale ate domingo (semana de segunda a domingo, horario de Brasilia): na segunda o
-  // motoboy toca de novo. O app nao religa sozinho com a escolha de outra semana.
-  const DIA_SP = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
-  const partesDia = (ms) => Object.fromEntries(DIA_SP.formatToParts(ms).map((parte) => [parte.type, parte.value]));
+  // El Disponible vale hasta el domingo (semana de lunes a domingo, horario de Cancún): el lunes el
+  // conductor toca de nuevo. La app no vuelve a encender sola con la elección de otra semana.
+  const DIA_CUN = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Cancun', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
+  const partesDia = (ms) => Object.fromEntries(DIA_CUN.formatToParts(ms).map((parte) => [parte.type, parte.value]));
   function semanaAtual() {
     const agora = Date.now();
     const volta = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[partesDia(agora).weekday] || 0;
@@ -22,7 +22,7 @@
   function preference() {
     const value = savedPreference();
     if (value?.desired === true && value.semana !== semanaAtual()) return { desired: false, vencida: true };
-    // Vencida e ja salva como Indisponivel pelo servidor: o aviso fica ate o motoboy tocar.
+    // Vencida y ya guardada como No disponible por el servidor: el aviso queda hasta que el conductor toque.
     if (value?.renovar && value.semana === semanaAtual()) return { ...value, vencida: true };
     return value;
   }
@@ -48,7 +48,7 @@
       button.disabled = !state.connected || changing;
     });
     const status = root.querySelector('[data-availability-status]');
-    status.textContent = !state.connected ? state.desired ? 'Disponível selecionado · reconectando…' : 'Reconectando disponibilidade…' : state.busy ? 'Em atendimento · fora da contagem de disponíveis' : state.desired ? 'Disponível para novos serviços · vale até domingo' : preference()?.vencida ? 'Semana nova: toque em Disponível para voltar a receber chamadas' : 'Indisponível para novos serviços';
+    status.textContent = !state.connected ? state.desired ? 'Disponible seleccionado · reconectando…' : 'Reconectando disponibilidad…' : state.busy ? 'En servicio · fuera del conteo de disponibles' : state.desired ? 'Disponible para nuevos servicios · vale hasta el domingo' : preference()?.vencida ? 'Semana nueva: toca en Disponible para volver a recibir viajes' : 'No disponible para nuevos servicios';
   }
   // The saved choice only changes by a confirmed click or by the server's own
   // retained preference. A heartbeat or broadcast after a failed restore never erases it.
@@ -64,7 +64,7 @@
       if (current !== generation || stopped || session !== socket?.id || !socket.connected) return;
       changing = false;
       if (!error && reply?.ok) { restorePending = false; apply(reply, { save: true }); }
-      else { render(); if (!restored) alert(reply?.message || 'Não consegui confirmar a disponibilidade. Tente novamente.'); }
+      else { render(); if (!restored) alert(reply?.message || 'No pude confirmar la disponibilidad. Inténtalo de nuevo.'); }
     });
   }
   function library() {
@@ -106,14 +106,14 @@
         if (current !== generation || stopped) return;
         state = { ...state, connected: false, available: false }; render();
         const label = box()?.querySelector('[data-availability-status]');
-        if (label) label.textContent = 'Sem conexão de disponibilidade · tentando reconectar';
+        if (label) label.textContent = 'Sin conexión de disponibilidad · intentando reconectar';
       });
     } catch {
       const label = box()?.querySelector('[data-availability-status]');
-      if (label) label.textContent = 'Disponibilidade sem conexão. Confira a internet.';
+      if (label) label.textContent = 'Disponibilidad sin conexión. Revisa el internet.';
     }
   }
-  // Internet lenta (comum no 3G/4G fraco): uma conferida demorada nao derruba a conexao;
+  // Internet lenta (común en 3G/4G débil): una revisión tardada no tumba la conexión;
   // so reconecta depois de 2 falhas seguidas (antes 1 resposta acima de 8 s ja reconectava).
   let heartbeatFails = 0;
   function heartbeat() {
@@ -143,7 +143,7 @@
         button.onclick = async () => {
           restorePending = false;
           const desired = button.dataset.available === 'true';
-          // Ficar Disponivel exige a localizacao: o app confirma a cidade antes de ligar.
+          // Ponerse Disponible exige la ubicación: la app confirma la ciudad antes de encender.
           if (desired && options.beforeAvailable) {
             if (changing) return;
             changing = true; render();
@@ -159,11 +159,11 @@
     },
     stop({ forgetPreference = false } = {}) { stopped = true; generation++; restorePending = false; if (forgetPreference) forget(); clearInterval(timer); socket?.disconnect(); socket = null; changing = false; state = { connected: false, desired: false, busy: false }; render(); },
     canReceive() { return stopped ? null : state.connected && state.desired; },
-    // So bloqueia lista/aceite quando o motoboy escolheu Indisponivel; reconectando (internet
-    // oscilando) com Disponivel escolhido continua mostrando e aceitando chamadas pelo app.
+    // Solo bloquea lista/aceptación cuando el conductor eligió No disponible; reconectando (internet
+    // oscilando) con Disponible elegido sigue mostrando y aceptando viajes por la app.
     indisponivel() { return !stopped && !state.desired && preference()?.desired !== true; },
     canAlert() { return !stopped && state.desired && !state.busy; },
-    // Em servico agora? true/false pelo servidor; null quando ainda nao sabe (sem conexao).
+    // ¿En servicio ahora? true/false por el servidor; null cuando aún no sabe (sin conexión).
     ocupado() { return stopped || !state.connected ? null : state.busy === true; }
   };
   document.addEventListener('visibilitychange', () => {

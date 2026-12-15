@@ -1,10 +1,10 @@
 (function () {
   'use strict';
 
-  // Le o endereco de entrega da foto de uma nota.
-  // 1) No proprio celular (Tesseract.js): a foto nao sai do aparelho.
-  // 2) Se o celular nao achar endereco, pede ao servidor (Gemini, so enquanto tem
-  //    limite gratis). Sem limite, devolve vazio e o motoboy digita.
+  // Lee la dirección de entrega de la foto de una nota.
+  // 1) En el propio celular (Tesseract.js): la foto no sale del aparato.
+  // 2) Si el celular no encuentra dirección, pedía al servidor (Gemini, solo mientras había
+  //    límite gratis). Sin límite, devuelve vacío y el conductor escribe.
   const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
   const OCIOSO_MS = 2 * 60 * 1000;
   let carregando = null;
@@ -26,12 +26,12 @@
     return carregando;
   }
 
-  // O mesmo leitor serve para todas as notas do lote; fecha depois de 2 min sem uso.
+  // El mismo lector sirve para todas las notas del lote; se cierra después de 2 min sin uso.
   async function leitor(aoProgresso) {
     clearTimeout(ociosoTimer);
     if (!worker) {
       const Tesseract = await carregarTesseract();
-      worker = Tesseract.createWorker('por', 1, {
+      worker = Tesseract.createWorker('spa', 1, {
         logger: (m) => {
           if (m.status === 'recognizing text') aoProgresso?.(0.3 + 0.7 * (m.progress || 0));
           else if (/loading|initializ/.test(m.status || '')) aoProgresso?.(0.3 * (m.progress || 0));
@@ -60,7 +60,7 @@
     });
   }
 
-  // Reduz a foto e passa para tons de cinza com mais contraste (papel termico apagado).
+  // Reduce la foto y la pasa a tonos de gris con más contraste (papel térmico borrado).
   function prepararCanvas(img, maior, contraste) {
     const largura = img.naturalWidth || img.width;
     const altura = img.naturalHeight || img.height;
@@ -83,28 +83,28 @@
     return canvas;
   }
 
-  // O leitor recebe JPEG: canvas ou PNG as vezes chegam em branco para ele (fundo colorido,
-  // tela do PC) e a leitura volta vazia.
+  // El lector recibe JPEG: canvas o PNG a veces le llegan en blanco (fondo de color,
+  // pantalla de la PC) y la lectura vuelve vacía.
   function paraJpeg(canvas) {
     return new Promise((ok) => canvas.toBlob((blob) => ok(blob || canvas.toDataURL('image/jpeg', 0.92)), 'image/jpeg', 0.92));
   }
 
-  const TIPO = /\b(?:rua|r\.|av\.?|avenida|travessa|tv\.|trav\.?|estrada|est\.|rodovia|rod\.|alameda|al\.|pra[cç]a|viela)\s+\S/i;
-  const ROTULO = /^(?:endere[cç]o(?:\s+(?:de|da|para)\s+entrega)?|end\.?|entregar\s+(?:em|na|no)|local(?:\s+de\s+entrega)?|destino)\s*[:\-–]?\s*/i;
-  const BAIRRO = /^(?:bairro|b\.)\s*[:\-–]?\s*/i;
-  const COMECO_BAIRRO = /^(?:jd\.?|jardim|vila|vl\.?|parque|pq\.?|residencial|res\.|centro|conjunto|cj\.?|chac[aá]ra|distrito|loteamento|condom[ií]nio)\b/i;
-  const RUIDO = /\b(?:cep|tel(?:efone)?|fone|cel(?:ular)?|whats(?:app)?|cpf|cnpj|cliente|pedido|total|troco|pagamento)\b.*$/i;
+  const TIPO = /\b(?:rua|r\.|av\.?|avenida|travessa|tv\.|trav\.?|estrada|est\.|rodovia|rod\.|alameda|al\.|pra[cç]a|viela|calle|c\.|cerrada|privada|andador|blvd\.?|boulevard|circuito|paseo|callej[oó]n)\s+\S/i;
+  const ROTULO = /^(?:endere[cç]o(?:\s+(?:de|da|para)\s+entrega)?|end\.?|entregar\s+(?:em|na|no)|local(?:\s+de\s+entrega)?|destino|direcci[oó]n|domicilio)\s*[:\-–]?\s*/i;
+  const BAIRRO = /^(?:bairro|b\.|colonia|col\.)\s*[:\-–]?\s*/i;
+  const COMECO_BAIRRO = /^(?:jd\.?|jardim|vila|vl\.?|parque|pq\.?|residencial|res\.|centro|conjunto|cj\.?|chac[aá]ra|distrito|loteamento|condom[ií]nio|colonia|fraccionamiento|frac\.?|unidad|manzana|mz\.)\b/i;
+  const RUIDO = /\b(?:cep|cp|tel(?:efone)?|fone|cel(?:ular)?|whats(?:app)?|cpf|cnpj|cliente|pedido|total|troco|pagamento)\b.*$/i;
 
   function limparLinha(linha) {
     return String(linha || '').replace(/[|_~^`´¨"“”]+/g, ' ').replace(/\s+/g, ' ').trim()
       .replace(/[,;\s]*\b\d{1,2}[:.]\d{2}\b[\s.,]*$/, '').trim();
   }
 
-  // "R," "R:" e "Av" sem ponto: o leitor costuma errar a pontuacao do tipo da rua.
-  const TOKEN_RUA = /(?:^|[\s,;—–-])((?:rua|r|av|avenida|al|alameda|tv|trav|travessa|est|estr|estrada|rod|rodovia|pra[cç]a)[\s.,:]+(?=[A-Za-zÀ-ú]))/i;
+  // "R," "R:" y "Av" sin punto: el lector suele errar la puntuación del tipo de calle.
+  const TOKEN_RUA = /(?:^|[\s,;—–-])((?:rua|r|av|avenida|al|alameda|tv|trav|travessa|est|estr|estrada|rod|rodovia|pra[cç]a|calle|c|cerrada|privada|andador|blvd|boulevard|circuito|paseo|callej[oó]n)[\s.,:]+(?=[A-Za-zÀ-ú]))/i;
 
-  // Camera mirando num endereco solto (tela do PC, papel): escolhe a UMA linha que mais
-  // parece "rua + numero" e ignora o resto (fundo da tela, horario, lixo da leitura).
+  // Cámara mirando a una dirección suelta (pantalla de la PC, papel): elige la UNA línea que más
+  // parece "calle + número" e ignora el resto (fondo de la pantalla, horario, basura de la lectura).
   function melhorLinhaSolta(linhas) {
     let melhor = null;
     for (const bruta of linhas) {
@@ -119,7 +119,7 @@
       const palavras = antes.split(/\s+/).filter(Boolean);
       const boas = palavras.filter((p) => /^[a-zà-ú][a-zà-ú.,]{1,}$/i.test(p)).length;
       if (!boas || !/[a-zà-ú]{3,}/i.test(antes)) continue;
-      // Depois do numero so fica o que parece bairro (palavras); para no primeiro simbolo estranho.
+      // Después del número solo queda lo que parece colonia (palabras); se detiene en el primer símbolo extraño.
       const depois = linha.slice(numero.index + numero[0].length).match(/^[\s,\-–]*([A-Za-zÀ-ú][A-Za-zÀ-ú\s.]{2,40})?/)?.[1] || '';
       const lixo = (antes.match(/[^a-zà-ú0-9\s,.\-º°]/gi) || []).length;
       const pontos = (tipo ? 3 : 0) + Math.min(boas, 4) - lixo * 1.5 - (palavras.length - boas);
@@ -130,8 +130,8 @@
     return melhor && melhor.pontos >= 2 ? melhor.texto.replace(/^r[,:]\s*/i, 'R. ') : '';
   }
 
-  // Tira do texto lido as linhas que parecem endereco de entrega (rua, numero e bairro).
-  // solto: o texto veio so da moldura da camera; sem "Rua"/"Av" aceita "Nome 123".
+  // Saca del texto leído las líneas que parecen dirección de entrega (calle, número y colonia).
+  // suelto: el texto vino solo del marco de la cámara; sin "Calle"/"Av" acepta "Nombre 123".
   function enderecosDoTexto(texto, { solto = false } = {}) {
     const linhas = String(texto || '').split(/\r?\n/).map(limparLinha).filter(Boolean);
     const bairroSolto = linhas.map((l) => (BAIRRO.test(l) ? l.replace(BAIRRO, '').replace(RUIDO, '').trim() : '')).find((b) => b.length >= 3) || '';
@@ -145,12 +145,12 @@
       resto = resto.replace(RUIDO, '').replace(/[\s,;.\-–]+$/, '').trim();
       if (resto.length < 5) return;
       let seguinte = linhas[i + 1] || '';
-      // Numero ou bairro que a nota imprimiu na linha de baixo.
+      // Número o colonia que la nota imprimió en la línea de abajo.
       if (!/\d/.test(resto) && /^(?:n[º°o.]*\s*)?\d{1,5}[a-z]?\b/i.test(seguinte)) {
         resto += `, ${seguinte.match(/\d{1,5}[a-z]?/i)[0]}`;
         seguinte = linhas[i + 2] || '';
       } else if (!/\d/.test(resto) && /\d/.test(seguinte) && !TIPO.test(seguinte) && !BAIRRO.test(seguinte) && !RUIDO.test(seguinte)) {
-        // Nome da rua que continua na linha de baixo ("R. Eduardo Rogerio" / "Barbosa, 84").
+        // Nombre de la calle que continúa en la línea de abajo ("C. Eduardo Rogerio" / "Barbosa, 84").
         resto = `${resto} ${seguinte}`.replace(/[\s,;.\-–]+$/, '');
         seguinte = linhas[i + 2] || '';
       }
@@ -160,7 +160,7 @@
       achados.push(resto.slice(0, 140));
     });
     if (solto) {
-      // Na camera vale so a melhor linha; o "achado" com rua e numero tem preferencia.
+      // En la cámara vale solo la mejor línea; el "hallazgo" con calle y número tiene preferencia.
       const comNumero = achados.find((a) => /\d/.test(a) && a.length <= 90);
       const linha = comNumero || melhorLinhaSolta(linhas);
       return linha ? [linha] : [];
@@ -180,7 +180,7 @@
   }
 
   // Resultado: { enderecos: [...], fonte: 'celular' | '', aviso }
-  // So leitura no proprio celular (Tesseract.js): a leitura reserva do servidor foi removida.
+  // Solo lectura en el propio celular (Tesseract.js): la lectura de reserva del servidor fue eliminada.
   async function lerEndereco(arquivo, opcoes = {}) {
     const img = await carregarImagem(arquivo);
     try {
@@ -188,14 +188,14 @@
       if (enderecos.length) return { enderecos, fonte: 'celular', aviso: '' };
       return { enderecos: [], fonte: '', aviso: '' };
     } catch (_) {
-      return { enderecos: [], fonte: '', aviso: 'Não consegui abrir o leitor agora. Confira a internet ou digite o endereço.' };
+      return { enderecos: [], fonte: '', aviso: 'No pude abrir el lector ahora. Revisa el internet o escribe la dirección.' };
     }
   }
 
-  // ---------- Camera dentro da propria tela ----------
-  // O app Android (WebView) perde a foto quando abre o app de camera do celular: o Android
-  // pode fechar o MotoJa enquanto a camera esta aberta. Aqui a camera abre dentro da tela,
-  // com uma moldura para o endereco; so a parte da moldura vai para a leitura.
+  // ---------- Cámara dentro de la propia pantalla ----------
+  // La app Android (WebView) pierde la foto cuando abre la app de cámara del celular: Android
+  // puede cerrar PochiDrivers mientras la cámara está abierta. Aquí la cámara abre dentro de la pantalla,
+  // con un marco para la dirección; solo la parte del marco va a la lectura.
   function estiloScanner() {
     if (document.getElementById('mjnota-estilo')) return;
     const style = document.createElement('style');
@@ -220,10 +220,10 @@
 
   const comparavel = (texto) => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
-  // Abre a camera na tela e le sozinha o que esta na moldura (nota, tela do PC, papel).
-  // Mesmo endereco lido duas vezes seguidas: vibra, mostra e preenche (aoEndereco).
-  // "Ler" manda o recorte para a leitura completa (com a reserva do servidor) via aoFoto.
-  // Devolve false se o aparelho/app nao liberar a camera (ai usa a galeria).
+  // Abre la cámara en pantalla y lee sola lo que está en el marco (nota, pantalla de la PC, papel).
+  // Misma dirección leída dos veces seguidas: vibra, muestra y llena (aoEndereco).
+  // "Leer" manda el recorte para la lectura completa via aoFoto.
+  // Devuelve false si el aparato/app no libera la cámara (ahí usa la galería).
   async function abrirCamera({ aoEndereco, aoFoto, aoGaleria, aoFechar }) {
     if (!navigator.mediaDevices?.getUserMedia) return false;
     let stream;
@@ -239,15 +239,15 @@
     const tela = document.createElement('div');
     tela.className = 'mjnota-cam';
     tela.setAttribute('role', 'dialog');
-    tela.setAttribute('aria-label', 'Escanear o endereço');
+    tela.setAttribute('aria-label', 'Escanear la dirección');
     tela.innerHTML = `<video playsinline muted autoplay></video>
-      <div class="mjnota-dica" aria-live="polite">Mire no endereço</div>
+      <div class="mjnota-dica" aria-live="polite">Apunta a la dirección</div>
       <div class="mjnota-moldura"></div>
-      <div class="mjnota-achado" hidden><span></span><button type="button" data-usar>Usar este</button></div>
+      <div class="mjnota-achado" hidden><span></span><button type="button" data-usar>Usar esta</button></div>
       <div class="mjnota-barra">
-        <button type="button" data-galeria>🖼️ Galeria</button>
-        <button type="button" class="mjnota-ler" data-ler aria-label="Ler agora">Ler</button>
-        <button type="button" data-fechar>✕ Fechar</button>
+        <button type="button" data-galeria>🖼️ Galería</button>
+        <button type="button" class="mjnota-ler" data-ler aria-label="Leer ahora">Leer</button>
+        <button type="button" data-fechar>✕ Cerrar</button>
       </div>`;
     document.body.appendChild(tela);
     const video = tela.querySelector('video');
@@ -257,7 +257,7 @@
     video.srcObject = stream;
     video.play().catch(() => {});
     const [faixa] = stream.getVideoTracks();
-    // Lanterna, quando o celular tem (entrega a noite).
+    // Linterna, cuando el celular la tiene (entrega de noche).
     try {
       if (faixa?.getCapabilities?.().torch) {
         const luz = document.createElement('button');
@@ -287,7 +287,7 @@
       aoEndereco?.(texto);
     };
 
-    // Recorta a moldura (com folga) do quadro real da camera (video em object-fit: cover).
+    // Recorta el marco (con holgura) del cuadro real de la cámara (video en object-fit: cover).
     function recortar() {
       const iw = video.videoWidth;
       const ih = video.videoHeight;
@@ -315,9 +315,9 @@
       const quadro = recortar();
       if (quadro) {
         try {
-          const w = await leitor((p) => { if (ativo && !achadoAtual) dica.textContent = `Preparando o leitor... ${Math.round(p * 100)}%`; });
+          const w = await leitor((p) => { if (ativo && !achadoAtual) dica.textContent = `Preparando el lector... ${Math.round(p * 100)}%`; });
           if (!ativo) return;
-          if (!achadoAtual) dica.textContent = 'Lendo... mire no endereço';
+          if (!achadoAtual) dica.textContent = 'Leyendo... apunta a la dirección';
           await w.setParameters({ tessedit_pageseg_mode: '6' }).catch(() => {});
           const { data } = await w.recognize(await paraJpeg(prepararCanvas(quadro, 1600, false)));
           if (!ativo) return;
@@ -327,20 +327,20 @@
             achadoBox.hidden = false;
             achadoBox.querySelector('span').textContent = `✅ ${endereco}`;
             moldura.classList.add('ok');
-            dica.textContent = 'Endereço encontrado! Segure parado...';
+            dica.textContent = '¡Dirección encontrada! Quédate quieto...';
             historico.push(comparavel(endereco));
             if (historico.length > 4) historico.shift();
             const iguais = historico.filter((h) => h === comparavel(endereco)).length;
-            // So confirma sozinho com numero (sem numero costuma ser endereco cortado); "Usar este" aceita.
+            // Solo confirma solo con número (sin número suele ser dirección cortada); "Usar esta" acepta.
             if (iguais >= 2 && /\d/.test(endereco)) {
               try { navigator.vibrate?.(120); } catch (_) {}
               return concluir(endereco);
             }
           } else if (!achadoAtual) {
-            dica.textContent = 'Procurando o endereço... chegue mais perto e com luz';
+            dica.textContent = 'Buscando la dirección... acércate más y con luz';
           }
         } catch (_) {
-          if (ativo) dica.textContent = 'Não consegui abrir o leitor. Use "Ler" ou a Galeria.';
+          if (ativo) dica.textContent = 'No pude abrir el lector. Usa "Leer" o la Galería.';
         }
       }
       if (ativo) timer = setTimeout(ciclo, 350);
